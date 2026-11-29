@@ -24,7 +24,8 @@ export type RecordedExchange = {
 
 /**
  * One scenario of the debug panel, scanned once by the recorder apart from the story: a preset of injected faults
- * (`scenario`) or a mock firm (`domain`). Its exchanges are the scan's start and its last poll.
+ * (`scenario`) or a mock firm (`domain`). Its exchanges are the scan's start and its last poll, then, for a scan with a
+ * result, everything its /score, assessment and results asked, which the demo replays as the scenario's own story.
  */
 export type DemoScenario = {
   label: string;
@@ -47,6 +48,10 @@ const CHAPTER_KEY = "arca.demo.chapter";
 const SCAN_STARTED_KEY = "arca.demo.scanStartedAt";
 /** Which scans of this tab are scenario scans, by scan id: their polls come from the scenario, not from the story. */
 const SCENARIO_SCANS_KEY = "arca.demo.scenarioScans";
+/** How far each scenario's own story has got, by scenario key. */
+const SCENARIO_CHAPTER_PREFIX = "arca.demo.scenarioChapter.";
+/** The ids the back hands out (scans and assessments); a path that names one of a scenario's belongs to that scenario. */
+const RECORDED_ID = /\b(?:sc|as)_[0-9a-z]+\b/g;
 /** How long a scan pretends to run, so the scanning screen shows. */
 export const DEMO_SCAN_MS = 7000;
 /** A small wait on every answer, so loading states show the way they would against the real API. */
@@ -206,14 +211,32 @@ function rememberScenarioScan(scanId: string, key: string): void {
 
 export function createReplay(data: Recording, clock: () => number = Date.now) {
   const { byKey, byRoute } = indexRecording(data.entries);
+  // Each scenario's walk past /score is a story of its own, with its own chapters, found by the ids in the path.
+  const scenarioIndex = new Map<string, ReturnType<typeof indexRecording>>();
+  const scenarioById = new Map<string, string>();
+  for (const [key, item] of Object.entries(data.scenarios ?? {})) {
+    scenarioIndex.set(key, indexRecording(item.exchanges.slice(2)));
+    for (const exchange of item.exchanges) {
+      for (const id of exchange.path.match(RECORDED_ID) ?? []) scenarioById.set(id, key);
+    }
+  }
   const owner = data.seed.users.find(user => user.role === "owner")?.email ?? "";
   const platformAdmin = data.seed.users.find(user => user.role === "platform_admin")?.email ?? "";
+
+  function serve(candidates: Chaptered[], method: string, path: string, chapterKey: string): Response {
+    const chapter = readNumber(chapterKey);
+    if (isWrite(method, path)) {
+      const chosen = pickWrite(candidates, chapter);
+      writeNumber(chapterKey, chosen.chapter + 1);
+      return toResponse(chosen.exchange);
+    }
+    return toResponse(pickRead(candidates, chapter).exchange);
+  }
 
   return function answer(path: string, init: RequestInit = {}): Response {
     const method = (init.method ?? "GET").toUpperCase();
     const auth = headerOf(init, "Authorization");
     const requestBody = typeof init.body === "string" ? init.body : null;
-    const chapter = readNumber(CHAPTER_KEY);
 
     // The scan pretends to run for a few seconds: the scanning screen is part of what the demo shows.
     if (method === "POST" && path === "/scan") {
@@ -224,6 +247,7 @@ export function createReplay(data: Recording, clock: () => number = Date.now) {
       if (key && start) {
         const scanId = (start.body as { scanId?: string } | null)?.scanId;
         if (scanId) rememberScenarioScan(scanId, key);
+        writeNumber(SCENARIO_CHAPTER_PREFIX + key, 0);
         return toResponse(start);
       }
     }
@@ -233,8 +257,16 @@ export function createReplay(data: Recording, clock: () => number = Date.now) {
       const elapsed = clock() - readNumber(SCAN_STARTED_KEY);
       if (elapsed < DEMO_SCAN_MS) return json(200, { ...data.scanning, scanId, elapsed });
       const key = scenarioScans()[scanId];
-      const last = key ? data.scenarios?.[key]?.exchanges.at(-1) : undefined;
-      if (last && last.method === "GET") return toResponse(last);
+      const poll = key ? data.scenarios?.[key]?.exchanges[1] : undefined;
+      if (poll && poll.method === "GET") return toResponse(poll);
+    }
+
+    const scenarioKey = (path.match(RECORDED_ID) ?? []).map(id => scenarioById.get(id)).find(Boolean);
+    const scenario = scenarioKey ? scenarioIndex.get(scenarioKey) : undefined;
+    if (scenarioKey && scenario) {
+      const chapterKey = SCENARIO_CHAPTER_PREFIX + scenarioKey;
+      const found = scenario.byKey.get(exchangeKey(method, path, auth, requestBody)) ?? scenario.byRoute.get(`${method} ${path}`);
+      if (found) return serve(found, method, path, chapterKey);
     }
 
     let candidates = byKey.get(exchangeKey(method, path, auth, requestBody));
@@ -251,12 +283,7 @@ export function createReplay(data: Recording, clock: () => number = Date.now) {
         ? json(404, { error: "not_found", message: "This page has no sample data in the demo." })
         : json(400, { error: "invalid_request", message: "Not available in the demo: nothing is saved here." });
     }
-    if (isWrite(method, path)) {
-      const chosen = pickWrite(candidates, chapter);
-      writeNumber(CHAPTER_KEY, chosen.chapter + 1);
-      return toResponse(chosen.exchange);
-    }
-    return toResponse(pickRead(candidates, chapter).exchange);
+    return serve(candidates, method, path, CHAPTER_KEY);
   };
 }
 
@@ -275,6 +302,9 @@ export function resetDemoStory(): void {
   writeNumber(SCAN_STARTED_KEY, 0);
   try {
     sessionStorage.removeItem(SCENARIO_SCANS_KEY);
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith(SCENARIO_CHAPTER_PREFIX)) sessionStorage.removeItem(key);
+    }
   } catch {
     // Nothing kept, nothing to forget.
   }

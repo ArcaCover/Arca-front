@@ -157,8 +157,8 @@ export default function ScenarioControls({ apiUrl, onScenarioChange, recorded }:
           {injected.length ? `Next scan injects: ${injected.join(" · ")}` : "Next scan: no scenario injected"}
         </p>
         <p className="mt-2">
-          The demo replays scans the recorder made against the mock back: a scenario shows its scan and its Pre-Score, not an
-          assessment. Any other website replays the demo firm.
+          The demo replays scans the recorder made against the mock back: a scenario with a result goes on through its own
+          assessment and results; account sign-up then continues as the demo firm. Any other website replays the demo firm.
         </p>
         {notice && <p className="mt-2">{notice}</p>}
       </div>
