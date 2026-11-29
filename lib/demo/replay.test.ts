@@ -127,6 +127,9 @@ describe("the demo's recorded scenarios", () => {
       blocked: { label: "Website blocks us", kind: "firm", domain: "blocked.arca.example", scenario: null, exchanges: [
         exchange("POST", "/scan", { scanId: "sc_blocked" }, { status: 202 }),
         exchange("GET", "/scan/sc_blocked", { scanId: "sc_blocked", status: "PARTIAL" }),
+        exchange("POST", "/scan/sc_blocked/assessment", { assessmentId: "as_b1" }, { auth: "Bearer blocked" }),
+        exchange("PUT", "/assessment/as_b1/answers/G1", { answered: 1 }, { auth: "Bearer blocked" }),
+        exchange("GET", "/assessment/as_b1/results", { score: 41 }, { auth: "Bearer blocked" }),
       ] },
     },
   };
@@ -148,5 +151,20 @@ describe("the demo's recorded scenarios", () => {
     const answer = createReplay(scenarios, clock);
     expect(await answer("/scan", start({}, "https://www.Blocked.arca.example/")).json()).toEqual({ scanId: "sc_blocked" });
     expect(await answer("/scan", start({})).json()).toEqual({ scanId: "sc_1" });
+  });
+
+  it("walks a scenario's own assessment past /score, in chapters of its own that leave the story where it was", async () => {
+    const answer = createReplay(scenarios, clock);
+    const auth = { Authorization: "Bearer blocked" };
+    await answer("/scan", start({}, "blocked.arca.example"));
+    expect(await answer("/scan/sc_blocked/assessment", { method: "POST", headers: auth }).json()).toEqual({ assessmentId: "as_b1" });
+    expect(await answer("/assessment/as_b1/answers/G1", { method: "PUT", headers: auth, body: "{}" }).json()).toEqual({ answered: 1 });
+    // A reload after the answer reads the assessment as it then stood.
+    expect(await answer("/assessment/as_b1", { headers: auth }).json()).toEqual({ answered: 1 });
+    expect(await answer("/assessment/as_b1/results", { headers: auth }).json()).toEqual({ score: 41 });
+    expect(sessionStorage.getItem("arca.demo.chapter")).toBeNull();
+    // Scanning the scenario again starts its story over.
+    await answer("/scan", start({}, "blocked.arca.example"));
+    expect(sessionStorage.getItem("arca.demo.scenarioChapter.blocked")).toBe("0");
   });
 });

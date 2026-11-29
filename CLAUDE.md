@@ -1698,8 +1698,9 @@ Pre-Score (PDF included) → assessment → results → sign-up → simulated pa
   debug strip at the top ("DEMO · recorded answers · nothing is saved", State button). It **folds** into a small "Debug" tab
   at the top right, and the browser remembers it, so it does not have to sit over the navbar of the pages being redesigned.
   The State panel works from the recording: the page's published state, **Jump to** (Quote, Score, Assessment, Results,
-  App), the **recorded scenarios** (the five fault presets and six mock firms, scanned once each by the recorder; they show
-  the scan and `/score`, not an assessment) and Auto-answer with the recorded answers. Any other website replays the demo
+  App), the **recorded scenarios** (the five fault presets and six mock firms, scanned once each by the recorder; since
+  2026-11-29 every scenario with a result also replays its own assessment and results, each in chapters of its own that
+  leave the story where it was, and sign-up continues as the demo firm) and Auto-answer with the recorded answers. Any other website replays the demo
   firm. A reload mid-assessment now shows the answers saved so far.
 - **When the back changes, record again:** run the mock stack (`npm run stack -- mock` in Arca-back), then
   `npm run demo:record` here, and commit the new `recording.json`. The recorder resets the back's limits, walks the
