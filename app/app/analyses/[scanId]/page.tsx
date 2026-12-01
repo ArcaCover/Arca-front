@@ -9,7 +9,9 @@ import { DOMAIN_LABELS, isUnderwritingResult, type AnalysisView } from "@arca/co
 import { useActions } from "@/components/app/ActionsState";
 import AnalysisCard from "@/components/app/AnalysisCard";
 import { headline, useAnalyses } from "@/components/app/useAnalyses";
-import { Badge, Card, EmptyState, PageHeader, ReadOnlyNotice, Sparkline, Tabs, buttonClass, formatDate } from "@/components/app/ui";
+import {
+  AnalysisDetailSkeleton, Badge, Card, EmptyState, PageHeader, ReadOnlyNotice, Sparkline, Tabs, buttonClass, formatDate,
+} from "@/components/app/ui";
 import { SignalCard } from "@/components/score";
 import { useCan } from "@/lib/app/access";
 import { SAMPLE_SCORE_HISTORY } from "@/lib/app/mock/records";
@@ -39,9 +41,7 @@ export default function AnalysisDetailPage() {
             {error}
           </p>
         ) : (
-          <p role="status" className="rounded-3xl border border-marino/10 bg-white p-6 text-sm text-marino/70">
-            Loading analysis…
-          </p>
+          <AnalysisDetailSkeleton />
         )}
       </>
     );

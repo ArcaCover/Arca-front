@@ -315,36 +315,7 @@ function AssessmentScreen({
       view={view}
       description={view?.intro || undefined}
     >
-      {state === "loading" && (
-        <section className="flex min-h-[410px] flex-col items-center justify-center rounded-[28px] border border-white bg-white/80 p-8 text-center shadow-sm">
-          <AssessmentOrb loading />
-          <h2 className="mt-7 font-heading text-2xl font-medium tracking-tight text-marino">
-            Making this yours.
-          </h2>
-          <p
-            role="status"
-            className="mt-3 max-w-sm text-sm leading-7 text-marino/70"
-          >
-            We’re preparing your questions across six areas of AI governance.
-            Every answer stays yours to confirm.
-          </p>
-          <p className="mt-5 flex items-center gap-2 text-xs text-marino/70">
-            <Loader2
-              aria-hidden
-              className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
-            />
-            Preparing assessment
-          </p>
-          {scanId && (
-            <Link
-              href={`/score?scan=${encodeURIComponent(scanId)}`}
-              className="mt-7 text-xs underline underline-offset-4"
-            >
-              Back to pre-score
-            </Link>
-          )}
-        </section>
-      )}
+      {state === "loading" && <PreparingCard scanId={scanId} />}
       {(state === "failed" || state === "expired") && (
         <section className="rounded-[28px] border border-marino/10 bg-white p-7 shadow-sm sm:p-9">
           <h2 className="font-heading text-2xl font-medium tracking-tight">
@@ -595,15 +566,49 @@ function AssessmentRoute() {
   );
 }
 
+/** The assessment's own waiting card while the API prepares the questions. Also the route's first paint (below). */
+function PreparingCard({ scanId }: { scanId: string | null }) {
+  return (
+    <section className="flex min-h-[410px] flex-col items-center justify-center rounded-[28px] border border-white bg-white/80 p-8 text-center shadow-sm">
+      <AssessmentOrb loading />
+      <h2 className="mt-7 font-heading text-2xl font-medium tracking-tight text-marino">
+        Making this yours.
+      </h2>
+      <p
+        role="status"
+        className="mt-3 max-w-sm text-sm leading-7 text-marino/70"
+      >
+        We’re preparing your questions across six areas of AI governance.
+        Every answer stays yours to confirm.
+      </p>
+      <p className="mt-5 flex items-center gap-2 text-xs text-marino/70">
+        <Loader2
+          aria-hidden
+          className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+        />
+        Preparing assessment
+      </p>
+      {scanId && (
+        <Link
+          href={`/score?scan=${encodeURIComponent(scanId)}`}
+          className="mt-7 text-xs underline underline-offset-4"
+        >
+          Back to pre-score
+        </Link>
+      )}
+    </section>
+  );
+}
+
 export default function AssessmentPage() {
   return (
     <Suspense
       fallback={
-        <div
-          className="min-h-screen bg-canvas"
-          role="status"
-          aria-label="Loading assessment"
-        />
+        // The page as it first paints, before the search params are read: the shell and the same waiting card, instead of
+        // an empty canvas.
+        <AssessmentShell>
+          <PreparingCard scanId={null} />
+        </AssessmentShell>
       }
     >
       <AssessmentRoute />

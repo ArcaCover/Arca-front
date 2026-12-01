@@ -855,3 +855,52 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .assessment-orb-loading .assessment-orb-core { animation: none; }
 }
+
+/*
+ * Skeleton loading (components/ui/Skeleton.tsx). The block is a faint marino; a lighter band sweeps across it. Only the
+ * band's transform animates, so it stays on the compositor. Skeletons last as long as one API read, so they skip the
+ * pause-off-screen rule that long-running loops follow (§11); reduced motion keeps the block still. In the components
+ * layer, so a size or a radius from the utilities (rounded-full) wins over the default corners.
+ */
+@layer components {
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--color-marino) 9%, white);
+  }
+
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, white 65%, transparent) 50%,
+      transparent 100%
+    );
+    animation: skeleton-sweep 1.6s ease-in-out infinite;
+  }
+
+  /* ScoreGauge's place: its 240×140 box, with the inside of the arc cut out so it reads as the gauge, not a dome. */
+  .skeleton-gauge {
+    aspect-ratio: 12 / 7;
+    border-radius: 9999px 9999px 0 0;
+    mask-image: radial-gradient(circle at 50% 100%, transparent 52%, black 53%);
+  }
+}
+
+@keyframes skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    display: none;
+  }
+}

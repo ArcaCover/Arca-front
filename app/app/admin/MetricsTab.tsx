@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { AdminMetricsView } from "@arca/contracts";
 
+import { Skeleton, SkeletonRegion, SkeletonText } from "@/components/app/ui";
 import { adminGetMetrics } from "@/lib/app/client";
 import { ACTION_STATUS_LABEL, BILLING_STATUS_LABEL } from "@/lib/app/labels";
 
@@ -44,9 +45,19 @@ export function MetricsTab() {
   }
   if (!metrics) {
     return (
-      <p role="status" className="text-sm text-marino/70">
-        Loading the metrics…
-      </p>
+      // The intro line and the first block of counts.
+      <SkeletonRegion label="Loading the metrics…">
+        <SkeletonText lines={2} className="max-w-2xl" />
+        <Skeleton className="mt-8 h-5 w-32" />
+        <span aria-hidden className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {[0, 1, 2, 3, 4].map(index => (
+            <span key={index} className="block rounded-3xl border border-marino/10 bg-white p-4">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="mt-2 h-7 w-10" />
+            </span>
+          ))}
+        </span>
+      </SkeletonRegion>
     );
   }
 

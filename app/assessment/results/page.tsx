@@ -14,6 +14,7 @@ import {
 import { isUnderwritingResult, type AssessmentResult } from "@arca/contracts";
 import SaveResultsCta from "@/components/app/SaveResultsCta";
 import AssessmentShell from "@/components/assessment/AssessmentShell";
+import { OutlookSkeleton } from "@/components/assessment/OutlookSkeleton";
 import UnderwritingOutcome from "@/components/assessment/UnderwritingOutcome";
 import { completedOn, versionLine } from "@/components/assessment/result-meta";
 import {
@@ -32,6 +33,11 @@ import { recallSession } from "@/lib/api/session";
 import { recallAssessment } from "@/lib/api/assessment-session";
 import { assessmentHref } from "@/lib/assessment";
 import { publishDebugState } from "@/lib/debug/bridge";
+
+// The shell's heading, shared by the page and its first paint.
+const TITLE = "Small steps. Stronger foundations.";
+const DESCRIPTION =
+  "A clearer view of your AI practices, and practical places to focus next. This is the beginning of better governance.";
 
 const SESSION_ENDED =
   "This session has ended, so the report can no longer be downloaded here.";
@@ -159,19 +165,11 @@ function ResultsScreen() {
     <AssessmentShell
       scanId={scanId}
       results
-      title="Small steps. Stronger foundations."
-      description="A clearer view of your AI practices, and practical places to focus next. This is the beginning of better governance."
+      title={TITLE}
+      description={DESCRIPTION}
     >
       {loading ? (
-        <section className="flex min-h-[350px] flex-col items-center justify-center rounded-[28px] bg-white p-8 text-center">
-          <Loader2
-            aria-hidden
-            className="h-7 w-7 animate-spin text-cielo motion-reduce:animate-none"
-          />
-          <h2 role="status" className="mt-5 font-heading text-xl text-marino">
-            Bringing your outlook together…
-          </h2>
-        </section>
+        <OutlookSkeleton />
       ) : error ? (
         <section className="rounded-[28px] border border-marino/10 bg-white p-7 sm:p-9">
           <h2 className="font-heading text-2xl font-medium tracking-tight">
@@ -436,11 +434,10 @@ export default function AssessmentResultsPage() {
   return (
     <Suspense
       fallback={
-        <div
-          className="min-h-screen bg-canvas"
-          role="status"
-          aria-label="Loading assessment result"
-        />
+        // The page as it first paints, before the search params are read: the shell and the loading card.
+        <AssessmentShell results title={TITLE} description={DESCRIPTION}>
+          <OutlookSkeleton />
+        </AssessmentShell>
       }
     >
       <ResultsScreen />

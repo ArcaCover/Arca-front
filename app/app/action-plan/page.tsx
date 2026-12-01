@@ -11,8 +11,8 @@ import { useActions } from "@/components/app/ActionsState";
 import { useApp, useFailure } from "@/components/app/AppContext";
 import { NewActionDialog } from "@/components/app/NewActionDialog";
 import {
-  Badge, Card, Dialog, LockedState, PageHeader, Progress, ReadOnlyNotice, StatCard, buttonClass, formatDate, inputClass,
-  useToast,
+  Badge, Card, Dialog, LockedState, PageHeader, Progress, ReadOnlyNotice, RowsSkeleton, Skeleton, SkeletonRegion, StatCard,
+  StatTilesSkeleton, buttonClass, formatDate, inputClass, useToast,
 } from "@/components/app/ui";
 import { ApiError } from "@/lib/api/client";
 import { useAccess, useCan } from "@/lib/app/access";
@@ -220,9 +220,25 @@ function ActionPlan({ adding, closeAdding }: { adding: boolean; closeAdding: () 
           </div>
         ) : (
           !planError && (
-            <p role="status" className="rounded-3xl border border-marino/10 bg-white p-6 text-sm text-marino/70">
-              Loading the action plan…
-            </p>
+            // The source line, the three tiles, the filters and a section of actions, as the loaded plan lays them out.
+            <SkeletonRegion label="Loading the action plan…">
+              <Skeleton className="mb-6 h-3.5 w-96 max-w-full" />
+              <StatTilesSkeleton count={3} grid="sm:grid-cols-3" />
+              <span aria-hidden className="mt-6 flex flex-wrap gap-4">
+                {[0, 1].map(index => (
+                  <span key={index} className="block w-48">
+                    <Skeleton className="h-3.5 w-28" />
+                    <Skeleton className="mt-1.5 h-9 w-full rounded-xl" />
+                  </span>
+                ))}
+              </span>
+              <span className="mt-6 block rounded-3xl border border-marino/10 bg-white p-5 sm:p-6">
+                <Skeleton className="h-5 w-32" />
+                <span className="mt-4 block">
+                  <RowsSkeleton rows={3} action />
+                </span>
+              </span>
+            </SkeletonRegion>
           )
         )
       ) : (

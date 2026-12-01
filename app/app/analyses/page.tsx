@@ -8,7 +8,8 @@ import type { AnalysisView } from "@arca/contracts";
 import { summary } from "@/components/app/AnalysisCard";
 import { headline, useAnalyses } from "@/components/app/useAnalyses";
 import {
-  Badge, Card, EmptyState, FilterPills, PageHeader, ReadOnlyNotice, buttonClass, formatDate, inputClass,
+  Badge, Card, EmptyState, FilterPills, PageHeader, ReadOnlyNotice, RowsSkeleton, Skeleton, SkeletonRegion, buttonClass, formatDate,
+  inputClass,
 } from "@/components/app/ui";
 import { DomainBar, TierBadge } from "@/components/score";
 import { useCan } from "@/lib/app/access";
@@ -68,9 +69,22 @@ export default function AnalysesPage() {
 
       {analyses === null ? (
         !error && (
-          <p role="status" className="rounded-3xl border border-marino/10 bg-white p-6 text-sm text-marino/70">
-            Loading analyses…
-          </p>
+          <SkeletonRegion label="Loading analyses…">
+            <span aria-hidden className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              <span className="flex flex-wrap gap-2">
+                <Skeleton className="h-7 w-14 rounded-full" />
+                <Skeleton className="h-7 w-32 rounded-full" />
+                <Skeleton className="h-7 w-24 rounded-full" />
+              </span>
+              <span className="block w-44">
+                <Skeleton className="h-3 w-12" />
+                <Skeleton className="mt-1.5 h-9 w-full rounded-xl" />
+              </span>
+            </span>
+            <span className="block rounded-3xl border border-marino/10 bg-white px-4">
+              <RowsSkeleton rows={3} action />
+            </span>
+          </SkeletonRegion>
         )
       ) : analyses.length === 0 ? (
         <EmptyState
