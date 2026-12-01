@@ -1,6 +1,6 @@
 import { CheckCircle2, XCircle } from "lucide-react";
 
-import type { SignalView } from "@/lib/signals-view";
+import type { SignalView } from "@arca/contracts";
 
 export default function SignalCard({ signal }: { signal: SignalView }) {
   const Icon = signal.positive ? CheckCircle2 : XCircle;

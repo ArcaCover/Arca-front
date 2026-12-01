@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { AnalysisView } from "@arca/contracts";
 
 import { useApp, useFailure } from "@/components/app/AppContext";
-import { adaptScore } from "@/lib/api/adapt";
+import { adaptScore } from "@arca/contracts";
 import { listAnalyses } from "@/lib/app/client";
 import type { TierName } from "@/lib/score-tiers";
 
