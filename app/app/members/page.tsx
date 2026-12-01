@@ -7,7 +7,9 @@ import {
 } from "@arca/contracts";
 
 import { useApp, useFailure } from "@/components/app/AppContext";
-import { Avatar, Badge, Card, PageHeader, ReadOnlyNotice, buttonClass, formatDate, inputClass } from "@/components/app/ui";
+import {
+  Avatar, Badge, Card, CardShape, PageHeader, ReadOnlyNotice, SkeletonRegion, buttonClass, formatDate, inputClass,
+} from "@/components/app/ui";
 import { useAccess } from "@/lib/app/access";
 import { invite, listMembers, removeMember, revokeInvitation, setMemberRole } from "@/lib/app/client";
 import { PERMISSION_LABEL, ROLE_LABEL } from "@/lib/app/labels";
@@ -118,9 +120,11 @@ export default function MembersPage() {
         <div className={`space-y-6 ${canInvite ? "lg:col-span-2" : "lg:col-span-3"}`}>
           {people === null ? (
             !error && (
-              <p role="status" className="rounded-3xl border border-marino/10 bg-white p-6 text-sm text-marino/70">
-                Loading members…
-              </p>
+              // People and Pending invitations, the two cards this column holds once loaded.
+              <SkeletonRegion label="Loading members…" className="space-y-6">
+                <CardShape rows={3} avatar action />
+                <CardShape rows={1} avatar action />
+              </SkeletonRegion>
             )
           ) : (
             <>

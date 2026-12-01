@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 
-import { buttonClass } from "@/components/app/ui";
+import { Skeleton, SkeletonRegion, buttonClass } from "@/components/app/ui";
 import { ApiError } from "@/lib/api/client";
 import { embeddedCheckout } from "@/lib/app/client";
 import { stripePromise } from "@/lib/app/stripe";
@@ -79,9 +79,18 @@ function Session({ orgId, planCode, stripe, onRetry }: {
   }
   if (!options) {
     return (
-      <p role="status" className="rounded-2xl border border-dashed border-marino/20 p-6 text-center text-sm text-marino/70">
-        Opening the secure payment form…
-      </p>
+      // Stripe's form, roughly: a few fields and the pay button, in the frame it is drawn in.
+      <SkeletonRegion label="Opening the secure payment form…" className="rounded-2xl border border-marino/10 bg-white p-6">
+        <span aria-hidden className="block space-y-4">
+          {["w-24", "w-32", "w-28"].map(width => (
+            <span key={width} className="block">
+              <Skeleton className={`h-3 ${width}`} />
+              <Skeleton className="mt-2 h-10 w-full rounded-xl" />
+            </span>
+          ))}
+          <Skeleton className="h-11 w-full rounded-xl" />
+        </span>
+      </SkeletonRegion>
     );
   }
   return (

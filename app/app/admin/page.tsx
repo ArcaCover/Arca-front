@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Check, X } from "lucide-react";
 import type { AdminOrgView, DeletionRequestView, PlanView } from "@arca/contracts";
 
-import { Tabs, type TabItem } from "@/components/app/ui";
+import { Skeleton, SkeletonRegion, Tabs, type TabItem } from "@/components/app/ui";
 import {
   adminListDeletionRequests, adminListOrganizations, adminListPlans, adminReviewDeletion, adminUpdatePlan, getMe,
 } from "@/lib/app/client";
@@ -97,9 +97,23 @@ export default function AdminPage() {
 
   if (state.kind === "loading") {
     return (
-      <p role="status" className="text-sm text-marino/70">
-        Loading…
-      </p>
+      // The heading, the four tabs and the first tab's plans, where the loaded page has them.
+      <SkeletonRegion label="Loading the admin panel…">
+        <Skeleton className="h-8 w-80 max-w-full" />
+        <span aria-hidden className="mt-6 flex gap-4 border-b border-marino/10 px-3 pb-3 pt-2.5">
+          {["w-20", "w-24", "w-12", "w-16"].map((width, index) => (
+            <Skeleton key={index} className={`h-4 ${width}`} />
+          ))}
+        </span>
+        <span aria-hidden className="block pt-6">
+          <Skeleton className="h-5 w-16" />
+          <span className="mt-3 block space-y-3">
+            {[0, 1].map(index => (
+              <Skeleton key={index} className="h-[74px] w-full rounded-3xl" />
+            ))}
+          </span>
+        </span>
+      </SkeletonRegion>
     );
   }
   if (state.kind === "not_admin") {

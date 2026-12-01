@@ -9,6 +9,7 @@ import RefineCta, { useRefine } from "@/components/assessment/RefineCta";
 import { completedOn } from "@/components/assessment/result-meta";
 import { ArcaWordmark } from "@/components/brand/ArcaWordmark";
 import { ScoreDial, displayScore } from "@/components/score";
+import { ScoreSkeleton } from "@/components/score/ScoreSkeleton";
 import {
   WEBSITE_UNREAD_NOTICE,
   adaptScore,
@@ -173,13 +174,7 @@ function ScoreScreen({ scanId }: { scanId: string | null }) {
     };
   }, [scanId, router]);
 
-  if (!scanId || state.kind === "loading") {
-    return (
-      <main className="flex min-h-screen items-center justify-center px-6">
-        <Loader2 aria-label="Loading your results" className="h-8 w-8 animate-spin text-cielo" />
-      </main>
-    );
-  }
+  if (!scanId || state.kind === "loading") return <ScoreSkeleton />;
 
   if (state.kind === "failed") {
     return (
@@ -570,7 +565,7 @@ export default function ScorePage() {
   // useSearchParams needs a boundary above it or the route cannot be
   // prerendered.
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ScoreSkeleton />}>
       <ScoreRoute />
     </Suspense>
   );

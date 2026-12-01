@@ -9,8 +9,8 @@ import { NewActionDialog } from "@/components/app/NewActionDialog";
 import { useSample } from "@/components/app/SampleState";
 import { SampleGate } from "@/components/app/shell/OrgNotices";
 import {
-  Badge, Card, Dialog, EmptyState, FilterPills, LoadFailed, PageHeader, ReadOnlyNotice, SampleBadge, buttonClass, formatDate,
-  usePreview, useToast, type TabItem,
+  Badge, Card, Dialog, EmptyState, FilterPills, LoadFailed, PageHeader, ReadOnlyNotice, SampleBadge, SkeletonRegion, SkeletonText,
+  buttonClass, formatDate, usePreview, useToast, type TabItem,
 } from "@/components/app/ui";
 import { useCan } from "@/lib/app/access";
 import {
@@ -225,9 +225,9 @@ function Monitoring() {
                   onRetry={refresh}
                 />
               ) : (
-                <p role="status" className="text-sm text-marino/70">
-                  Loading the action plan…
-                </p>
+                <SkeletonRegion label="Loading the action plan…">
+                  <SkeletonText lines={2} />
+                </SkeletonRegion>
               ))}
           </div>
         )}

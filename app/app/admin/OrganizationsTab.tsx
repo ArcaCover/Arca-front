@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ScrollText } from "lucide-react";
 import type { AdminOrgDetailView, AdminOrgView } from "@arca/contracts";
 
-import { Badge, Field, buttonClass, formatDate } from "@/components/app/ui";
+import { Badge, Field, Skeleton, SkeletonRegion, SkeletonText, buttonClass, formatDate } from "@/components/app/ui";
 import { adminGetOrganization, adminListOrganizations } from "@/lib/app/client";
 import { BILLING_STATUS_LABEL, ROLE_LABEL } from "@/lib/app/labels";
 
@@ -52,9 +52,15 @@ export function OrganizationsTab({ onAudit }: { onAudit: (orgId: string) => void
   }
   if (!list) {
     return (
-      <p role="status" className="text-sm text-marino/70">
-        Loading organizations…
-      </p>
+      <SkeletonRegion label="Loading organizations…" className="space-y-3">
+        {[0, 1, 2].map(index => (
+          <span key={index} aria-hidden className="flex items-center gap-3 rounded-3xl border border-marino/10 bg-white p-4">
+            <Skeleton className={`h-3.5 flex-1 ${index % 2 ? "max-w-48" : "max-w-64"}`} />
+            <Skeleton className="h-5 w-16 rounded-full" />
+            <Skeleton className="h-9 w-16 rounded-full" />
+          </span>
+        ))}
+      </SkeletonRegion>
     );
   }
   if (list.length === 0) return <p className="text-sm text-marino/70">No organizations yet.</p>;
@@ -116,9 +122,10 @@ function OrganizationDetail({ id, onBack, onAudit }: { id: string; onBack: () =>
             className="mt-4"
           />
         ) : (
-          <p role="status" className="mt-4 text-sm text-marino/70">
-            Loading the organization…
-          </p>
+          <SkeletonRegion label="Loading the organization…" className="mt-4">
+            <Skeleton className="h-6 w-56" />
+            <SkeletonText lines={3} className="mt-4 max-w-md" />
+          </SkeletonRegion>
         )}
       </>
     );
