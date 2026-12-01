@@ -3,7 +3,7 @@ import { isUnderwritingResult, type AnalysisView } from "@arca/contracts";
 
 import { ANSWERS_ONLY_LINE, answersOnly } from "@/components/assessment/result-notes";
 import { DomainBar, ScoreGauge, TierBadge } from "@/components/score";
-import { adaptScore, notRatedText } from "@/lib/api/adapt";
+import { adaptScore, notRatedText } from "@arca/contracts";
 import type { TierName } from "@/lib/score-tiers";
 
 type Bar = { key: string; name: string; score: number | null; max?: number; caption?: string };

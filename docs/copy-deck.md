@@ -434,7 +434,7 @@ mande la API: la API sigue enviando 0 y `CRITICAL`, pero la pantalla no los ense
 ### `/score` — sin evidencia suficiente para puntuar
 
 *Dos estados hermanos, los dos sin número, sin tier y sin el gauge (`notRated` en
-`lib/api/adapt.ts`, con `reason`). El PDF del Quick Scan aplica los mismos (`scoreWithheld`,
+`adaptScore` de `@arca/contracts`, con `reason`). El PDF del Quick Scan aplica los mismos (`scoreWithheld`,
 DN-12 §12 y §14 en Arca-back).*
 
 **Web ilegible (`reason: "website_unavailable"`)** — *caso 3 del aviso; va primero, también para

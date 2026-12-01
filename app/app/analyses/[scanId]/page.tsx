@@ -15,7 +15,7 @@ import {
 import { SignalCard } from "@/components/score";
 import { useCan } from "@/lib/app/access";
 import { SAMPLE_SCORE_HISTORY } from "@/lib/app/mock/records";
-import { signalsToCards } from "@/lib/signals-view";
+import { signalsToCards } from "@arca/contracts";
 
 type Section = "overview" | "signals" | "plan" | "history";
 
