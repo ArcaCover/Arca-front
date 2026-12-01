@@ -456,6 +456,15 @@ describe("the platform admin page", () => {
     }
   });
 
+  it("shows the organization's skeleton while its detail loads", async () => {
+    staff();
+    vi.mocked(adminGetOrganization).mockImplementation(() => new Promise<never>(() => {}));
+    inApp("/app/admin", <AdminPage />);
+    await openTab("Organizations");
+    await userEvent.click(await screen.findByRole("button", { name: "Open Jones Legal" }));
+    expect((await screen.findByRole("status", { name: "Loading the organization…" })).getAttribute("aria-busy")).toBe("true");
+  });
+
   it("offers to try again when the panel cannot load, and opens it then", async () => {
     staff();
     vi.mocked(adminListPlans)
