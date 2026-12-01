@@ -15,7 +15,8 @@ import { useApp, useFailure } from "@/components/app/AppContext";
 import { useSample } from "@/components/app/SampleState";
 import { useAnalyses } from "@/components/app/useAnalyses";
 import {
-  Badge, Card, Dialog, EmptyState, PageHeader, Sparkline, StatCard, buttonClass, formatDate, usePreview, useToast,
+  AnalysisCardSkeleton, Badge, Card, Dialog, EmptyState, PageHeader, Skeleton, SkeletonRegion, Sparkline, StatCard, buttonClass,
+  formatDate, usePreview, useToast,
 } from "@/components/app/ui";
 import { useCan, useOverviewVariant, type OverviewStat, type QuickAction } from "@/lib/app/access";
 import { updateAction } from "@/lib/app/client";
@@ -229,9 +230,13 @@ function Overview() {
         <div className="lg:col-span-2">
           {analyses === null ? (
             !error && (
-              <p role="status" className="rounded-3xl border border-marino/10 bg-white p-6 text-sm text-marino/70">
-                Loading analyses…
-              </p>
+              <SkeletonRegion label="Loading analyses…">
+                <span aria-hidden className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <Skeleton className="h-5 w-36" />
+                  <Skeleton className="h-9 w-32 rounded-full" />
+                </span>
+                <AnalysisCardSkeleton />
+              </SkeletonRegion>
             )
           ) : latest ? (
             <div>
@@ -350,9 +355,22 @@ function Overview() {
               </li>
             ))}
             {items === null ? (
-              <li className="text-sm text-marino/70">
-                {planError ? "The action plan could not be loaded." : "Loading the action plan…"}
-              </li>
+              planError ? (
+                <li className="text-sm text-marino/70">The action plan could not be loaded.</li>
+              ) : (
+                // A list item, not a second status region: the page announces its loads once, above.
+                <li>
+                  <span className="sr-only">Loading the action plan…</span>
+                  <span aria-hidden className="block space-y-3">
+                    {["w-3/4", "w-2/3", "w-4/5"].map(width => (
+                      <span key={width} className="block py-0.5">
+                        <Skeleton className={`h-3.5 ${width}`} />
+                        <Skeleton className="mt-1.5 h-3 w-1/3" />
+                      </span>
+                    ))}
+                  </span>
+                </li>
+              )
             ) : (
               nextActions.length === 0 && (
                 <li className="text-sm text-marino/70">{items.length ? "Every action is done." : "No actions yet."}</li>

@@ -438,6 +438,24 @@ describe("the platform admin page", () => {
     expect(adminGetOrganization).not.toHaveBeenCalled();
   });
 
+  it("shows each tab's skeleton, a busy status, while the tab's data loads", async () => {
+    staff();
+    const pending = () => new Promise<never>(() => {});
+    // The panel itself reads the organizations once; the tab's own read is the one that waits.
+    vi.mocked(adminListOrganizations).mockResolvedValueOnce(ORGS).mockImplementation(pending);
+    vi.mocked(adminListAudit).mockImplementation(pending);
+    vi.mocked(adminGetMetrics).mockImplementation(pending);
+    inApp("/app/admin", <AdminPage />);
+    for (const [name, label] of [
+      ["Organizations", "Loading organizations…"],
+      ["Audit", "Loading the audit…"],
+      ["Metrics", "Loading the metrics…"],
+    ]) {
+      await openTab(name);
+      expect((await screen.findByRole("status", { name: label })).getAttribute("aria-busy")).toBe("true");
+    }
+  });
+
   it("offers to try again when the panel cannot load, and opens it then", async () => {
     staff();
     vi.mocked(adminListPlans)

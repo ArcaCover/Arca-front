@@ -5,7 +5,9 @@ import { Download, FileText, Upload, X } from "lucide-react";
 
 import { SampleGate } from "@/components/app/shell/OrgNotices";
 import { useAnalyses } from "@/components/app/useAnalyses";
-import { Badge, Card, EmptyState, PageHeader, ReadOnlyNotice, buttonClass, formatDate, usePreview } from "@/components/app/ui";
+import {
+  Badge, Card, EmptyState, PageHeader, ReadOnlyNotice, RowsSkeleton, SkeletonRegion, buttonClass, formatDate, usePreview,
+} from "@/components/app/ui";
 import { useCan } from "@/lib/app/access";
 import { SAMPLE_TEMPLATES } from "@/lib/app/mock/records";
 
@@ -39,9 +41,9 @@ function Documents() {
         )}
         {analyses === null ? (
           !error && (
-            <p role="status" className="text-sm text-marino/70">
-              Loading analyses…
-            </p>
+            <SkeletonRegion label="Loading analyses…">
+              <RowsSkeleton rows={1} action />
+            </SkeletonRegion>
           )
         ) : analyses.length === 0 ? (
           <EmptyState icon={FileText} title="No analyses saved yet." description="Reports appear here once an analysis is saved." />
