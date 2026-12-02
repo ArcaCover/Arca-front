@@ -93,7 +93,7 @@ export default function BillingPage() {
       <Card title="Current plan">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-bruma">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-bruma">
               <CreditCard aria-hidden className="h-5 w-5" />
             </span>
             <div className="text-sm">

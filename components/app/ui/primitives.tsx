@@ -84,15 +84,15 @@ export function StatCard({
     <>
       {/* The label is the cell's own child and the sample mark sits apart in the corner, so the label reads alone. */}
       {sample && (
-        <span className="absolute right-5 top-5 sm:right-6 sm:top-6">
+        <span className="mb-2 block sm:absolute sm:right-6 sm:top-6 sm:mb-0">
           <SampleBadge />
         </span>
       )}
-      <p className={`flex items-center gap-2 text-sm text-marino/75 ${sample ? "pr-24" : ""}`}>
+      <p className={`flex items-center gap-2 text-sm text-marino/75 ${sample ? "sm:pr-24" : ""}`}>
         <IconCmp aria-hidden className="h-4 w-4 shrink-0 text-marino/65" />
         {label}
       </p>
-      <p className="mt-4 font-heading text-[32px] font-medium leading-none tabular-nums">{value}</p>
+      <p className="mt-4 font-heading text-2xl font-medium leading-none tabular-nums sm:text-[32px]">{value}</p>
       {hint && <p className="mt-2.5 text-xs text-marino/65">{hint}</p>}
     </>
   );

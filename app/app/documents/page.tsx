@@ -76,7 +76,7 @@ function Documents() {
         <ul aria-label="Firm documents" className="divide-y divide-marino/[0.08]">
           {SAMPLE_TEMPLATES.map(doc => (
             <li key={doc.id} className="flex flex-wrap items-center gap-3 py-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-bruma">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-bruma">
                 <FileText aria-hidden className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">

@@ -26,7 +26,7 @@ function Coverage() {
       )}
       <Card>
         <div className="flex flex-wrap items-start gap-4">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-bruma">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-bruma">
             <ShieldOff aria-hidden className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">

@@ -320,7 +320,7 @@ export default function SettingsPage() {
                   const Icon = session.device.includes("iPhone") ? Smartphone : Laptop;
                   return (
                     <li key={session.id} className="flex items-center gap-3 py-3 text-sm">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-bruma">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-bruma">
                         <Icon aria-hidden className="h-4 w-4" />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -350,7 +350,7 @@ export default function SettingsPage() {
                 {INTEGRATIONS.map(({ name, hint, icon: Icon }) => (
                   <li key={name} className="rounded-2xl border border-marino/[0.08] p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="grid h-9 w-9 place-items-center rounded-2xl bg-bruma">
+                      <span className="grid h-9 w-9 place-items-center rounded-full bg-bruma">
                         <Icon aria-hidden className="h-4 w-4" />
                       </span>
                       <Badge>Coming soon</Badge>
