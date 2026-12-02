@@ -9,6 +9,7 @@ import { ApiError, startScan } from "@/lib/api/client";
 import { rememberSession } from "@/lib/api/session";
 import { publishDebugState, sentDebugScenario } from "@/lib/debug/bridge";
 import { isEmailProviderAddress, isEmailProviderDomain } from "@/lib/email-providers";
+import { lockedMessage } from "@/lib/reassessment-locked";
 
 // Enough to catch a typo, not enough to argue with RFC 5322.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -110,6 +111,10 @@ export default function QuotePage() {
       }
       if (error.code === "invalid_domain" || error.code === "invalid_request") {
         setDomainRejected("We could not reach that website. Check the address and try again.");
+        return;
+      }
+      if (error.code === "reassessment_locked") {
+        setFormError(lockedMessage(error.availableFrom));
         return;
       }
       setFormError(error.code === "rate_limited" ? waitMessage(error.retryAfter) : error.message);
