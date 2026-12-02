@@ -1,4 +1,4 @@
-import { ATTORNEY_RANGES, ORG_CONTACT_ROLES, type AttorneyRange, type OrgContactRole, type OrgProfileInput } from "./checkout-contract";
+import { ATTORNEY_COUNT_MAX, ATTORNEY_COUNT_MIN, ORG_CONTACT_ROLES, type OrgContactRole, type OrgProfileInput } from "./checkout-contract";
 import { isUsState, type UsStateCode } from "./us-states";
 
 // The pre-checkout (DN-13 §19): what a firm says before paying, kept in this tab until the emailed code makes the account, then sent
@@ -14,12 +14,13 @@ export type ProfileDraft = {
   city: string;
   state: UsStateCode | "";
   postalCode: string;
-  attorneyRange: AttorneyRange | "";
+  /** The exact count as typed (contracts 0.6.2): the bounds of the assessment's B1, so the form and the premium count alike. */
+  attorneyCount: string;
   practiceStates: UsStateCode[];
 };
 
 export const EMPTY_DRAFT: ProfileDraft = {
-  contactName: "", contactRole: "", phone: "", legalName: "", ein: "", line1: "", city: "", state: "", postalCode: "", attorneyRange: "",
+  contactName: "", contactRole: "", phone: "", legalName: "", ein: "", line1: "", city: "", state: "", postalCode: "", attorneyCount: "",
   practiceStates: [],
 };
 
@@ -29,13 +30,19 @@ export type FieldErrors = Partial<Record<DraftField, string>>;
 export const CONTACT_ROLE_LABEL: Record<OrgContactRole, string> = {
   managing_partner: "Managing partner", partner: "Partner", office_manager: "Office manager", other: "Other",
 };
-// The bands as people write them, with an en dash.
-export const ATTORNEY_RANGE_LABEL: Record<AttorneyRange, string> = { "1": "1", "2-5": "2–5", "6-20": "6–20", "21-50": "21–50", "50+": "50+" };
 
 const PHONE = /^\+?[0-9 ().-]+$/;
 const EIN = /^\d{2}-?\d{7}$/;
 const ZIP = /^\d{5}(-\d{4})?$/;
 const digits = (value: string) => value.replace(/\D/g, "").length;
+
+const WHOLE = /^[0-9]+$/;
+/** The draft's attorney count as a number, or null when it is not a whole number within the bounds. */
+export function attorneyCountOf(draft: ProfileDraft): number | null {
+  const value = draft.attorneyCount.trim();
+  const count = WHOLE.test(value) ? Number(value) : NaN;
+  return count >= ATTORNEY_COUNT_MIN && count <= ATTORNEY_COUNT_MAX ? count : null;
+}
 
 function text(value: string, max: number, missing: string): string | undefined {
   const trimmed = value.trim();
@@ -67,7 +74,8 @@ export function validateFirm(draft: ProfileDraft): FieldErrors {
     city: text(draft.city, 100, "Enter the city."),
     state: draft.state && isUsState(draft.state) ? undefined : "Choose the state.",
     postalCode: ZIP.test(draft.postalCode.trim()) ? undefined : "Enter a 5-digit ZIP code, or ZIP+4.",
-    attorneyRange: (ATTORNEY_RANGES as readonly string[]).includes(draft.attorneyRange) ? undefined : "Choose how many attorneys work at the firm.",
+    attorneyCount: attorneyCountOf(draft) !== null ? undefined
+      : `Enter how many licensed attorneys work at the firm, from ${ATTORNEY_COUNT_MIN} to ${ATTORNEY_COUNT_MAX}.`,
     practiceStates: draft.practiceStates.length > 0 ? undefined : "Choose at least one state where the firm practices.",
   });
 }
@@ -82,7 +90,7 @@ export function profileOf(draft: ProfileDraft): OrgProfileInput {
     legalName: draft.legalName.trim(),
     ein: ein ? `${ein.slice(0, 2)}-${ein.slice(2)}` : null,
     billingAddress: { line1: draft.line1.trim(), city: draft.city.trim(), state: draft.state as UsStateCode, postalCode: draft.postalCode.trim() },
-    attorneyRange: draft.attorneyRange as AttorneyRange,
+    attorneyCount: attorneyCountOf(draft)!,
     practiceStates: [...draft.practiceStates],
   };
 }
@@ -111,6 +119,15 @@ export function saveDraft(claimId: string, saved: Saved): void {
   } catch {
     // Storage full or blocked: the form still works, it only forgets on a reload.
   }
+}
+
+/**
+ * The attorney count the assessment priced the quote on, written into a fresh draft so step 2 opens with it filled in. A draft the
+ * person already started is left as it is.
+ */
+export function seedAttorneyCount(claimId: string, count: number): void {
+  if (loadDraft(claimId) || !Number.isInteger(count) || count < ATTORNEY_COUNT_MIN || count > ATTORNEY_COUNT_MAX) return;
+  saveDraft(claimId, { draft: { ...EMPTY_DRAFT, attorneyCount: String(count) }, planCode: null, step: 1 });
 }
 
 export function clearDraft(claimId: string): void {

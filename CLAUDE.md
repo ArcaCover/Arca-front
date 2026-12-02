@@ -1729,3 +1729,7 @@ Sustituye lo que digan sobre la Capa 2 las secciones de arriba. Diseño y decisi
 - **El plan de acción** incluye todas las respuestas que perdieron puntos. Si el paso no sube el score, porque la evidencia
   pública ya llena la categoría, no se muestra la insignia "+0".
 - **Las acciones nuevas** de la webapp se asignan a las tres categorías (`ACTION_DOMAINS`).
+- **Número exacto de abogados** (2 de diciembre de 2026, config 1.2.0 y contratos 0.6.2): la Capa 2 pregunta la B1 de la skill
+  ("How many actively licensed attorneys…", un número de 1 a 500, sin puntos, con la cifra de la web como sugerencia) y la prima
+  se calcula con ese número. El alta pide "Licensed attorneys at the firm" (número, 1 a 500) en vez de rangos, y viene rellena con
+  el número con el que se calculó la cotización (`seedAttorneyCount`), salvo que fuera supuesto.

@@ -12,11 +12,11 @@ import FunnelFrame, { FunnelCard, IdentityChip } from "@/components/app/FunnelFr
 import { buttonClass, inputClass } from "@/components/app/ui";
 import { ApiError } from "@/lib/api/client";
 import { requestCode, signIn } from "@/lib/app/auth";
-import { ATTORNEY_RANGES, ORG_CONTACT_ROLES } from "@/lib/app/checkout-contract";
+import { ATTORNEY_COUNT_MAX, ATTORNEY_COUNT_MIN, ORG_CONTACT_ROLES } from "@/lib/app/checkout-contract";
 import { checkout, createOrg, enroll, getPlans } from "@/lib/app/client";
 import { CODE_NOT_SENT, enrollFailure } from "@/lib/app/enroll-failure";
 import {
-  ATTORNEY_RANGE_LABEL, CONTACT_ROLE_LABEL, EMPTY_DRAFT, clearDraft, loadDraft, profileOf, saveDraft, validateFirm, validateYou,
+  CONTACT_ROLE_LABEL, EMPTY_DRAFT, clearDraft, loadDraft, profileOf, saveDraft, validateFirm, validateYou,
   type DraftField, type FieldErrors, type ProfileDraft,
 } from "@/lib/app/pre-checkout";
 import { formatPrice } from "@/lib/app/price";
@@ -26,7 +26,7 @@ import { US_STATES, stateName, type UsStateCode } from "@/lib/app/us-states";
 const STEPS = ["You", "Your firm", "Plan", "Verify email", "Payment"] as const;
 type Step = 1 | 2 | 3 | 4 | 5;
 const YOU_FIELDS: DraftField[] = ["contactName", "contactRole", "phone"];
-const FIRM_FIELDS: DraftField[] = ["legalName", "ein", "line1", "city", "state", "postalCode", "attorneyRange", "practiceStates"];
+const FIRM_FIELDS: DraftField[] = ["legalName", "ein", "line1", "city", "state", "postalCode", "attorneyCount", "practiceStates"];
 const fieldId = (field: DraftField) => `pc-${field}`;
 
 /**
@@ -138,8 +138,9 @@ export default function PreCheckout({ claimId, email, signedInAs, real, notice, 
               <StateSelect {...field} />
               <Text name="postalCode" label="ZIP code" autoComplete="postal-code" inputMode="numeric" maxLength={10} {...field} />
             </div>
-            <Choice name="attorneyRange" legend="Attorneys at the firm" options={ATTORNEY_RANGES.map(range => [range, ATTORNEY_RANGE_LABEL[range]])}
-              {...field} />
+            <Text name="attorneyCount" label="Licensed attorneys at the firm" type="number" inputMode="numeric" min={ATTORNEY_COUNT_MIN}
+              max={ATTORNEY_COUNT_MAX} step={1} className={`${inputClass} sm:max-w-40`}
+              hint="The exact number. It is the count your premium is priced on." {...field} />
             <PracticeStates {...field} />
             <Actions onBack={() => setStep(1)} />
           </form>
@@ -228,13 +229,14 @@ function FieldError({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-function Text({ name, draft, errors, set, ...rest }: FieldProps & { name: "contactName" | "phone" | "legalName" | "ein" | "line1" | "city" | "postalCode";
+function Text({ name, draft, errors, set, ...rest }: FieldProps & { name: "contactName" | "phone" | "legalName" | "ein" | "line1" | "city" | "postalCode"
+  | "attorneyCount";
   label: string; optional?: boolean; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
   return <TextField id={fieldId(name)} value={draft[name]} onChange={event => set(name, event.target.value)} error={errors[name]} {...rest} />;
 }
 
-// A group of pill-shaped radios: the role, the attorneys. The radios themselves stay focusable for the keyboard.
-function Choice<N extends "contactRole" | "attorneyRange">({ name, legend, options, draft, errors, set }: FieldProps & {
+// A group of pill-shaped radios: the role. The radios themselves stay focusable for the keyboard.
+function Choice<N extends "contactRole">({ name, legend, options, draft, errors, set }: FieldProps & {
   name: N; legend: string; options: Array<[ProfileDraft[N], string]>;
 }) {
   const error = errors[name];

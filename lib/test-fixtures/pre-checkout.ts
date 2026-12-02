@@ -13,7 +13,7 @@ export const PROFILE: OrgProfileInput = {
   legalName: "Smith Law LLP",
   ein: "12-3456789",
   billingAddress: { line1: "100 Main St", city: "Miami", state: "FL", postalCode: "33101" },
-  attorneyRange: "6-20",
+  attorneyCount: 12,
   practiceStates: ["FL", "NY"],
 };
 
@@ -35,7 +35,7 @@ export async function fillFirm(values: { ein?: string } = {}) {
   await userEvent.type(screen.getByLabelText("City"), "Miami");
   await userEvent.selectOptions(screen.getByLabelText("State"), "FL");
   await userEvent.type(screen.getByLabelText("ZIP code"), "33101");
-  await userEvent.click(screen.getByRole("radio", { name: "6–20" }));
+  await userEvent.type(screen.getByLabelText("Licensed attorneys at the firm"), "12");
   await userEvent.click(screen.getByRole("checkbox", { name: "Florida" }));
   await userEvent.click(screen.getByRole("checkbox", { name: "New York" }));
   await userEvent.click(button("Continue"));
