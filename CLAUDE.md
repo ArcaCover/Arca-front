@@ -765,8 +765,8 @@ Toda pantalla que lea `useSearchParams` necesita un `<Suspense>` por encima o la
 no se puede prerenderizar. El patrón está en las cinco.
 
 **Capa 1 (real):** `lib/api/client.ts` (cliente y errores tipados), `lib/api/session.ts`
-(token), `lib/api/adapt.ts` (payload → pantalla), `lib/api/download.ts` (entrega un PDF de
-la API al navegador) y `lib/signals-view.ts` (señales → tarjetas). Los tipos y la validación en runtime vienen de **`@arca/contracts`**, el
+(token), `adaptScore` y `signalsToCards` de `@arca/contracts` (payload → pantalla y señales → tarjetas, desde la 0.6.1;
+antes eran `lib/api/adapt.ts` y `lib/signals-view.ts`) y `lib/api/download.ts` (entrega un PDF de la API al navegador). Los tipos y la validación en runtime vienen de **`@arca/contracts`**, el
 paquete del backend: no se reescriben aquí (§3).
 
 **Capa 2 (mock):** `lib/mock/assessment-questions.ts` (las 10 preguntas) y
@@ -816,7 +816,7 @@ web nos bloqueó. Dominios mock: `blocked.arca.example` (negativa definitiva) y
 **Con muy poca evidencia, `/score` no muestra número ni tier** (noviembre 2026, decisión del
 fundador). Un scan real de hklaw.com dio "3 / 100 CRITICAL" con una sola categoría evaluada, y
 a medias, y confianza baja: se leía como un veredicto sobre la firma y era un hueco en lo que
-pudimos ver. **Regla** (`hasInsufficientEvidence` en `lib/api/adapt.ts`, la misma que aplica el
+pudimos ver. **Regla** (`hasInsufficientEvidence` en `@arca/contracts`, la misma que aplica el
 PDF del Quick Scan en Arca-back, DN-12 §12): confianza `LOW` **y** menos de 2 de las 4
 categorías con estado distinto de `UNKNOWN`. La web ilegible (flag `WEBSITE_UNAVAILABLE`, o la
 web caída sin flag) no entra en esta regla sino en su estado hermano: `notRated` lleva `reason`
@@ -1156,13 +1156,10 @@ pendientes de producto. **Al añadir un `TODO` nuevo, añadirlo también aquí.*
 - **`SignalCard` pinta las señales negativas en rojo**, y la §5 reserva el rojo para
   errores y alertas. `/assessment/results` usa oro oscuro para lo mismo citando esa
   regla. Es incoherencia previa a esta sesión; decidir cuál de las dos manda.
-- **Pasar `/score` a las vistas de `@arca/contracts`** cuando se publique la versión de
-  los contratos que las trae. `adaptScore` y `signalsToCards` se copiaron tal cual al
-  backend para el PDF del Quick Scan; hasta entonces hay dos copias
-  (`lib/api/adapt.ts`, `lib/signals-view.ts`) y **cualquier cambio de texto se hace en las
-  dos** o el PDF y la pantalla dirán cosas distintas. Ojo: el aviso de evidencia de
-  noviembre 2026 (`evidence` en `adaptScore`) existe **solo en la copia del front**; las
-  notas del PDF las escribe la API por su cuenta.
+- ~~Pasar `/score` a las vistas de `@arca/contracts`~~ — hecho el 2026-12-01 (contracts 0.6.1): `adaptScore`,
+  `signalsToCards` y la regla de evidencia insuficiente viven **solo** en `packages/contracts/src/views.ts` de
+  Arca-back, con sus tests. El front las importa y el PDF del Quick Scan también. **Un cambio de texto de `/score` se
+  hace allí**: nueva versión de los contratos y subir aquí la dependencia.
 - **Arrancar el checkout de Stripe** desde los resultados. El botón "Get coverage" ya no
   existe: salió con el prototipo de Capa 2 y vuelve cuando haya checkout.
 - **Enrutar la derivación a broker** desde los resultados — es la rama REFERRAL del
