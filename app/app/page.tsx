@@ -15,7 +15,7 @@ import { useApp, useFailure } from "@/components/app/AppContext";
 import { useSample } from "@/components/app/SampleState";
 import { useAnalyses } from "@/components/app/useAnalyses";
 import {
-  AnalysisCardSkeleton, Badge, Card, Dialog, EmptyState, PageHeader, Skeleton, SkeletonRegion, Sparkline, StatCard, buttonClass,
+  AnalysisCardSkeleton, Badge, Card, Dialog, EmptyState, PageHeader, Skeleton, SkeletonRegion, Sparkline, StatCard, StatGrid, buttonClass,
   formatDate, usePreview, useToast,
 } from "@/components/app/ui";
 import { useCan, useOverviewVariant, type OverviewStat, type QuickAction } from "@/lib/app/access";
@@ -25,6 +25,11 @@ import { SAMPLE_BENCHMARK, SAMPLE_SCORE_HISTORY } from "@/lib/app/mock/records";
 import { SAMPLE_TEAM } from "@/lib/app/mock/team";
 
 const CALENDLY = "https://calendly.com/arcacover/discovery";
+
+// One row of Quick actions: a quiet line that lifts to a tint on hover, its arrow nudging toward where it leads.
+const QUICK_ROW =
+  "group flex h-10 w-full items-center gap-3 rounded-full px-3 text-left transition-colors hover:bg-marino/[0.04] " +
+  "focus-visible:outline-2 focus-visible:outline-cielo";
 
 // A role gets two, three or four indicators (DN-11 §6.3); the row keeps them on one line from the width that fits them.
 // Three on a phone would leave one alone in the second row, so the first one takes the whole first row.
@@ -161,8 +166,8 @@ function Overview() {
       case "download_report":
         return (
           <li key={kind}>
-            <button type="button" disabled className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-marino/50">
-              <Download aria-hidden className="h-4 w-4" />
+            <button type="button" disabled className="flex h-10 w-full items-center gap-3 rounded-full px-3 text-left text-marino/65">
+              <Download aria-hidden className="h-4 w-4 shrink-0" />
               <span className="flex-1">Download full report</span>
               <Badge>Coming soon</Badge>
             </button>
@@ -171,20 +176,20 @@ function Overview() {
       case "broker":
         return (
           <li key={kind}>
-            <button type="button" onClick={() => setBroker(true)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-bruma">
-              <Handshake aria-hidden className="h-4 w-4" />
+            <button type="button" onClick={() => setBroker(true)} className={QUICK_ROW}>
+              <Handshake aria-hidden className="h-4 w-4 shrink-0 text-marino/65" />
               <span className="flex-1">Talk to a broker</span>
-              <ArrowRight aria-hidden className="h-4 w-4 text-marino/40" />
+              <ArrowRight aria-hidden className="h-4 w-4 text-marino/40 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </button>
           </li>
         );
       case "book_call":
         return (
           <li key={kind}>
-            <a href={CALENDLY} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-2xl px-3 py-2 hover:bg-bruma">
-              <CalendarClock aria-hidden className="h-4 w-4" />
+            <a href={CALENDLY} target="_blank" rel="noreferrer" className={QUICK_ROW}>
+              <CalendarClock aria-hidden className="h-4 w-4 shrink-0 text-marino/65" />
               <span className="flex-1">Book a call with ARCA</span>
-              <ArrowRight aria-hidden className="h-4 w-4 text-marino/40" />
+              <ArrowRight aria-hidden className="h-4 w-4 text-marino/40 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </a>
           </li>
         );
@@ -222,12 +227,12 @@ function Overview() {
         </p>
       )}
 
-      <section aria-label="Key figures" className={`grid gap-4 ${STAT_GRID[stats.length] ?? STAT_GRID[4]}`}>
+      <StatGrid label="Key figures" className={STAT_GRID[stats.length] ?? STAT_GRID[4]}>
         {stats.map(stat)}
-      </section>
+      </StatGrid>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+        <div className="flex flex-col lg:col-span-2">
           {analyses === null ? (
             !error && (
               <SkeletonRegion label="Loading analyses…">
@@ -239,9 +244,9 @@ function Overview() {
               </SkeletonRegion>
             )
           ) : latest ? (
-            <div>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-heading text-lg font-semibold">Latest analysis</h2>
+            <div className="flex flex-1 flex-col">
+              <div className="mb-3 flex min-h-9 flex-wrap items-center justify-between gap-2">
+                <h2 className="font-heading text-lg font-medium">Latest analysis</h2>
                 <div className="flex gap-2">
                   <Link href={`/app/analyses/${latest.scanId}`} className={buttonClass.secondary}>
                     View analysis
@@ -253,7 +258,7 @@ function Overview() {
                   )}
                 </div>
               </div>
-              <AnalysisCard analysis={latest} current={latest.scanId === source?.scanId} />
+              <AnalysisCard analysis={latest} current={latest.scanId === source?.scanId} className="flex-1" />
             </div>
           ) : (
             <EmptyState
@@ -280,10 +285,10 @@ function Overview() {
           <Card title="Quick actions">
             {canRun ? (
               <>
-                <p className="text-sm text-marino/70">
+                <p className="text-sm leading-relaxed text-marino/70">
                   Run a new scan and assessment. When the results are ready, save them to {org.name}.
                 </p>
-                <Link href="/quote" className={`${buttonClass.primary} mt-4 w-full`}>
+                <Link href="/quote" className={`${buttonClass.secondary} mt-4 w-full`}>
                   <Plus aria-hidden className="h-4 w-4" />
                   Add an analysis
                 </Link>
@@ -291,29 +296,29 @@ function Overview() {
             ) : (
               <p className="text-sm text-marino/70">New analyses are run by an owner or admin of {org.name}.</p>
             )}
-            <ul aria-label="Quick actions" className="mt-4 space-y-2 text-sm">
+            <ul aria-label="Quick actions" className="-mx-3 mt-4 space-y-0.5 text-sm">
               {quickActions.map(quickAction)}
             </ul>
           </Card>
           <Card title="Benchmark" sample="illustrative">
-            <p className="font-heading text-4xl font-semibold">
+            <p className="font-heading text-[40px] font-medium leading-none tabular-nums">
               {SAMPLE_BENCHMARK.percentile}
-              <span className="text-lg text-marino/60">th percentile</span>
+              <span className="text-lg font-normal text-marino/70">th percentile</span>
             </p>
-            <p className="mt-2 text-sm text-marino/70">Among {SAMPLE_BENCHMARK.peers}.</p>
-            <p className="mt-3 text-xs text-marino/60">Illustrative: not computed from real firms.</p>
+            <p className="mt-3 text-sm text-marino/75">Among {SAMPLE_BENCHMARK.peers}.</p>
+            <p className="mt-3 text-xs text-marino/65">Illustrative: not computed from real firms.</p>
           </Card>
         </div>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card
-          className="lg:col-span-2"
+          className="flex flex-col lg:col-span-2"
           title="Score trend"
           description="Monthly re-scans show whether the changes you make move the score."
           sample="illustrative"
         >
-          <Sparkline points={SAMPLE_SCORE_HISTORY} label="Score over the last six months (sample)" />
+          <Sparkline points={SAMPLE_SCORE_HISTORY} label="Score over the last six months (sample)" fill />
         </Card>
         <Card
           title="Next actions"
@@ -328,10 +333,10 @@ function Overview() {
             ref={nextList}
             tabIndex={-1}
             aria-label="Next actions"
-            className="space-y-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cielo"
+            className="divide-y divide-marino/[0.08] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cielo"
           >
             {nextActions.map(item => (
-              <li key={item.key} className="flex items-start gap-3">
+              <li key={item.key} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                 {next.checkboxes && (
                   // Ticked rather than disabled while it is sent, so the focus stays on it.
                   <input
@@ -345,8 +350,8 @@ function Overview() {
                   />
                 )}
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold">{item.title}</p>
-                  <p className="text-xs text-marino/60">
+                  <p className="text-sm font-semibold leading-snug">{item.title}</p>
+                  <p className="mt-1 text-xs text-marino/65">
                     {item.pointsGain !== null && `+${item.pointsGain} demo pts · `}
                     {mine(item) ? "Assigned to you" : (item.assignee?.email ?? "Unassigned")}
                     {item.dueDate && ` · due ${formatDate(item.dueDate)}`}
@@ -379,7 +384,7 @@ function Overview() {
           </ul>
           {/* The plan tracks the work; the points only move once a new analysis measures it (DN-11 D16). */}
           {nextActions.length > 0 && (
-            <p className="mt-4 text-xs text-marino/60">
+            <p className="mt-5 border-t border-marino/[0.08] pt-4 text-xs text-marino/65">
               Marking an action done doesn&apos;t change your score. A new analysis updates the score.
             </p>
           )}
@@ -397,14 +402,18 @@ function Overview() {
           </Link>
         }
       >
-        <ul aria-label="Recent alerts" className="divide-y divide-marino/10">
+        <ul aria-label="Recent alerts" className="divide-y divide-marino/[0.08]">
           {recentAlerts.map(alert => (
-            <li key={alert.id} className="flex flex-wrap items-center gap-3 py-3">
-              <Badge tone={alert.severity === "high" ? "danger" : alert.severity === "medium" ? "warning" : "neutral"}>
-                {ALERT_CATEGORY[alert.category]}
-              </Badge>
-              <p className={`min-w-0 flex-1 text-sm ${alert.read ? "text-marino/70" : "font-semibold"}`}>{alert.title}</p>
-              <span className="text-xs text-marino/50">{formatDate(alert.at)}</span>
+            <li key={alert.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8.5rem_1fr_auto]">
+              <span className="col-start-1 row-start-1">
+                <Badge tone={alert.severity === "high" ? "danger" : alert.severity === "medium" ? "warning" : "neutral"}>
+                  {ALERT_CATEGORY[alert.category]}
+                </Badge>
+              </span>
+              <p className={`col-span-2 col-start-1 row-start-2 min-w-0 text-sm sm:col-span-1 sm:col-start-2 sm:row-start-1 ${alert.read ? "text-marino/70" : "font-semibold"}`}>
+                {alert.title}
+              </p>
+              <span className="col-start-2 row-start-1 text-xs tabular-nums text-marino/65 sm:col-start-3">{formatDate(alert.at)}</span>
             </li>
           ))}
         </ul>
@@ -445,10 +454,10 @@ function Overview() {
 function QuickLink({ href, icon: Icon, label }: { href: string; icon: typeof Plus; label: string }) {
   return (
     <li>
-      <Link href={href} className="flex items-center gap-3 rounded-2xl px-3 py-2 hover:bg-bruma">
-        <Icon aria-hidden className="h-4 w-4" />
+      <Link href={href} className={QUICK_ROW}>
+        <Icon aria-hidden className="h-4 w-4 shrink-0 text-marino/65" />
         <span className="flex-1">{label}</span>
-        <ArrowRight aria-hidden className="h-4 w-4 text-marino/40" />
+        <ArrowRight aria-hidden className="h-4 w-4 text-marino/40 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
       </Link>
     </li>
   );
