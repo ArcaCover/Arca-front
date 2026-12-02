@@ -7,7 +7,7 @@ import { AlertTriangle, Download, HelpCircle, Info, Loader2 } from "lucide-react
 import RefineCta from "@/components/assessment/RefineCta";
 import { ArcaWordmark } from "@/components/brand/ArcaWordmark";
 import { DomainBar, ScoreGauge, SignalCard, TierBadge } from "@/components/score";
-import { WEBSITE_UNREAD_NOTICE, adaptScore, notRatedSentence, type ScoreView } from "@/lib/api/adapt";
+import { WEBSITE_UNREAD_NOTICE, adaptScore, notRatedSentence, type ScoreView } from "@arca/contracts";
 import { ApiError, downloadReport, pollScan } from "@/lib/api/client";
 import { saveFile } from "@/lib/api/download";
 import { forgetSession, recallSession } from "@/lib/api/session";
