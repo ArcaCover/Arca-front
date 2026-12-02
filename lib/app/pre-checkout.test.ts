@@ -8,7 +8,7 @@ import { US_STATES } from "./us-states";
 // form the page lets through is one POST /orgs takes. The front keeps its own copy until contracts 0.5.0.
 const DRAFT: ProfileDraft = {
   contactName: " Ana Smith ", contactRole: "managing_partner", phone: "+1 (305) 555-0100", legalName: " Smith Law LLP ", ein: "123456789",
-  line1: " 100 Main St ", city: " Miami ", state: "FL", postalCode: "33101", attorneyRange: "6-20", practiceStates: ["FL", "NY"],
+  line1: " 100 Main St ", city: " Miami ", state: "FL", postalCode: "33101", attorneyCount: "12", practiceStates: ["FL", "NY"],
 };
 
 describe("the pre-checkout's rules", () => {
@@ -17,7 +17,7 @@ describe("the pre-checkout's rules", () => {
     expect(validateFirm(DRAFT)).toEqual({});
     expect(profileOf(DRAFT)).toEqual({
       contactName: "Ana Smith", contactRole: "managing_partner", phone: "+1 (305) 555-0100", legalName: "Smith Law LLP", ein: "12-3456789",
-      billingAddress: { line1: "100 Main St", city: "Miami", state: "FL", postalCode: "33101" }, attorneyRange: "6-20", practiceStates: ["FL", "NY"],
+      billingAddress: { line1: "100 Main St", city: "Miami", state: "FL", postalCode: "33101" }, attorneyCount: 12, practiceStates: ["FL", "NY"],
     });
   });
 
@@ -39,7 +39,7 @@ describe("the pre-checkout's rules", () => {
   it("says what is missing in step 2, field by field", () => {
     expect(validateFirm(EMPTY_DRAFT)).toEqual({
       legalName: "Enter the firm's legal name.", line1: "Enter the street address.", city: "Enter the city.", state: "Choose the state.",
-      postalCode: "Enter a 5-digit ZIP code, or ZIP+4.", attorneyRange: "Choose how many attorneys work at the firm.",
+      postalCode: "Enter a 5-digit ZIP code, or ZIP+4.", attorneyCount: "Enter how many licensed attorneys work at the firm, from 1 to 500.",
       practiceStates: "Choose at least one state where the firm practices.",
     });
     expect(validateFirm({ ...DRAFT, ein: "12-34" })).toEqual({ ein: "An EIN has 9 digits, like 12-3456789. You can leave it empty." });
