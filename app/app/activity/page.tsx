@@ -169,7 +169,7 @@ export default function ActivityPage() {
               <FilterPills items={pills} active={kind} onChange={setKind} label="Filter by event type" />
             </div>
             {next !== null && (
-              <p className="mt-3 text-xs text-marino/60">The filters apply to the events loaded so far.</p>
+              <p className="mt-3 text-xs text-marino/65">The filters apply to the events loaded so far.</p>
             )}
 
             {days.length === 0 ? (
@@ -180,8 +180,8 @@ export default function ActivityPage() {
               <div className="mt-6 space-y-6">
                 {days.map(day => (
                   <section key={day.key} aria-label={day.label}>
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-marino/55">{day.label}</h3>
-                    <ol className="mt-3 space-y-4 border-l border-marino/10 pl-5">
+                    <h3 className="text-xs font-medium text-marino/65">{day.label}</h3>
+                    <ol className="mt-3 space-y-4 border-l border-marino/[0.08] pl-5">
                       {day.rows.map(({ event, actor, kind: eventKind, text }) => (
                         <li key={event.id} className="relative flex items-start gap-3">
                           <span aria-hidden className="absolute -left-[25px] top-3 h-2 w-2 rounded-full bg-cielo" />
@@ -195,7 +195,7 @@ export default function ActivityPage() {
                                 {describeChange(event.action, event.change)}
                               </p>
                             )}
-                            <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-marino/60">
+                            <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-marino/65">
                               <Badge>{EVENT_KINDS[eventKind]}</Badge>
                               <time dateTime={event.at}>{formatTime(event.at)}</time>
                             </p>
@@ -224,7 +224,7 @@ export default function ActivityPage() {
               </button>
             )
           ) : (
-            rows.length > 0 && <p className="text-xs text-marino/60">That is the whole log.</p>
+            rows.length > 0 && <p className="text-xs text-marino/65">That is the whole log.</p>
           )}
         </div>
       </Card>

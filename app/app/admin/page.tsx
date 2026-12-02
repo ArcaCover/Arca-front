@@ -100,7 +100,7 @@ export default function AdminPage() {
       // The heading, the four tabs and the first tab's plans, where the loaded page has them.
       <SkeletonRegion label="Loading the admin panel…">
         <Skeleton className="h-8 w-80 max-w-full" />
-        <span aria-hidden className="mt-6 flex gap-4 border-b border-marino/10 px-3 pb-3 pt-2.5">
+        <span aria-hidden className="mt-6 flex gap-6 border-b border-marino/[0.08] pb-3 pt-1">
           {["w-20", "w-24", "w-12", "w-16"].map((width, index) => (
             <Skeleton key={index} className={`h-4 ${width}`} />
           ))}
@@ -119,7 +119,7 @@ export default function AdminPage() {
   if (state.kind === "not_admin") {
     return (
       <section>
-        <h1 className="font-heading text-2xl">Not available</h1>
+        <h1 className="font-heading text-[28px] font-medium leading-tight tracking-[-0.01em] sm:text-[34px]">Not available</h1>
         <p className="mt-2 text-sm text-marino/70">This page is for ARCA platform admins.</p>
       </section>
     );
@@ -150,13 +150,13 @@ export default function AdminPage() {
         </p>
       )}
 
-      <h2 className="font-heading text-lg">Plans</h2>
+      <h2 className="font-heading text-lg font-medium">Plans</h2>
       <p className="mt-1 text-sm text-marino/70">The next checkout charges the price saved here.</p>
       <ul className="mt-3 space-y-3">
         {plans.map(plan => {
           const currency = plan.currency.toUpperCase();
           return (
-            <li key={plan.code} className="rounded-3xl border border-marino/10 bg-white p-4 text-sm">
+            <li key={plan.code} className="rounded-3xl border border-marino/[0.08] bg-white p-4 text-sm">
               {/* Keyed by price, so the field shows the saved value again after a save. */}
               <form key={plan.amountCents} onSubmit={event => savePrice(event, plan)} className="flex flex-wrap items-end gap-3">
                 <span className="flex-1">
@@ -187,13 +187,13 @@ export default function AdminPage() {
         })}
       </ul>
 
-      <h2 className="mt-8 font-heading text-lg">Deletion requests</h2>
+      <h2 className="mt-8 font-heading text-lg font-medium">Deletion requests</h2>
       {requests.length === 0 && <p className="mt-2 text-sm text-marino/70">None.</p>}
       <ul className="mt-3 space-y-3">
         {requests.map(request => {
           const name = orgNames.get(request.orgId) ?? request.orgId;
           return (
-            <li key={request.id} className="rounded-3xl border border-marino/10 bg-white p-4 text-sm">
+            <li key={request.id} className="rounded-3xl border border-marino/[0.08] bg-white p-4 text-sm">
               <p>
                 <strong>{name}</strong> · requested{" "}
                 {new Date(request.requestedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })} ·{" "}
@@ -231,7 +231,7 @@ export default function AdminPage() {
 
   return (
     <>
-      <h1 className="font-heading text-2xl">Platform admin (proof of concept)</h1>
+      <h1 className="font-heading text-[28px] font-medium leading-tight tracking-[-0.01em] sm:text-[34px]">Platform admin (proof of concept)</h1>
       <div className="mt-6">
         <Tabs
           items={TABS}

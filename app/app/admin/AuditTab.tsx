@@ -106,7 +106,7 @@ export function AuditTab({
         ) : (
           <SkeletonRegion label="Loading the audit…" className="mt-6 space-y-3">
             {[0, 1, 2].map(index => (
-              <span key={index} aria-hidden className="block rounded-3xl border border-marino/10 bg-white p-4">
+              <span key={index} aria-hidden className="block rounded-3xl border border-marino/[0.08] bg-white p-4">
                 <Skeleton className={`h-3.5 ${index % 2 ? "w-1/2" : "w-2/3"}`} />
                 <Skeleton className="mt-2 h-3 w-1/3" />
               </span>
@@ -117,11 +117,11 @@ export function AuditTab({
       {log && log.events.length > 0 && (
         <ol aria-label="Audit events" className="mt-6 space-y-3">
           {log.events.map(event => (
-            <li key={event.id} className="rounded-3xl border border-marino/10 bg-white p-4 text-sm">
+            <li key={event.id} className="rounded-3xl border border-marino/[0.08] bg-white p-4 text-sm">
               <p className="break-words">
                 <span className="font-semibold">{actorOf(event)}</span> {sentenceOf(event)}
               </p>
-              <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-marino/60">
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-marino/65">
                 <Badge>{ACTOR_KIND_LABEL[event.actorKind]}</Badge>
                 <span>{event.orgId === null ? "Platform" : event.orgName ?? event.orgId}</span>
                 <time dateTime={event.at}>

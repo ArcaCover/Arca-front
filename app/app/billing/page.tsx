@@ -139,7 +139,7 @@ export default function BillingPage() {
             // The plan cards below, two to a row from sm.
             <SkeletonRegion label="Loading plans…" className="mt-6 grid gap-4 sm:grid-cols-2">
               {[0, 1].map(index => (
-                <span key={index} aria-hidden className="block rounded-3xl border border-marino/10 bg-white p-6">
+                <span key={index} aria-hidden className="block rounded-3xl border border-marino/[0.08] bg-white p-6">
                   <Skeleton className="h-5 w-32" />
                   <Skeleton className="mt-2 h-7 w-28" />
                   <Skeleton className="mt-3 h-3.5 w-full" />
@@ -151,9 +151,9 @@ export default function BillingPage() {
         ) : (
           <ul aria-label="Plans" className="mt-6 grid gap-4 sm:grid-cols-2">
             {plans.map(plan => (
-              <li key={plan.code} className="flex flex-col rounded-3xl border border-marino/10 bg-white p-6">
-                <h2 className="font-heading text-lg font-semibold">{plan.name}</h2>
-                <p className="mt-1 font-heading text-2xl font-semibold">{formatPrice(plan)}</p>
+              <li key={plan.code} className="flex flex-col rounded-3xl border border-marino/[0.08] bg-white p-6">
+                <h2 className="font-heading text-lg font-medium">{plan.name}</h2>
+                <p className="mt-1 font-heading text-2xl font-medium">{formatPrice(plan)}</p>
                 <p className="mt-2 flex-1 text-sm text-marino/70">Opens the organization&apos;s analyses for every member.</p>
                 {canPay && (
                   <button
@@ -183,7 +183,7 @@ export default function BillingPage() {
               <div className="overflow-x-auto">
                 <table aria-label="Invoices" className="w-full min-w-[30rem] text-left text-sm">
                   <thead>
-                    <tr className="border-b border-marino/10 text-xs uppercase tracking-wide text-marino/55">
+                    <tr className="border-b border-marino/[0.08] text-xs text-marino/65">
                       <th scope="col" className="py-2 pr-4 font-semibold">Invoice</th>
                       <th scope="col" className="py-2 pr-4 font-semibold">Period</th>
                       <th scope="col" className="py-2 pr-4 font-semibold">Issued</th>
@@ -193,7 +193,7 @@ export default function BillingPage() {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-marino/10">
+                  <tbody className="divide-y divide-marino/[0.08]">
                     {SAMPLE_INVOICES.map(invoice => (
                       <tr key={invoice.id}>
                         <td className="py-3 pr-4 font-semibold">{invoice.id}</td>

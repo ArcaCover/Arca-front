@@ -148,20 +148,20 @@ function Detail({ analysis, back }: { analysis: AnalysisView; back: ReactNode })
                 }
               >
                 {/* Not named "Action plan": that list name belongs to AnalysisCard, on the Overview tab. */}
-                <ol aria-label="Recommended actions" className="divide-y divide-marino/10">
+                <ol aria-label="Recommended actions" className="divide-y divide-marino/[0.08]">
                   {plan.map(item => (
                     <li key={item.id} className="flex flex-wrap items-start gap-3 py-3">
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold">{item.title}</p>
                         <p className="mt-0.5 text-sm text-marino/70">{item.detail}</p>
-                        <p className="mt-1 text-xs text-marino/55">{domainLabel(item.domain)}</p>
+                        <p className="mt-1 text-xs text-marino/65">{domainLabel(item.domain)}</p>
                       </div>
                       <Badge tone="info">up to +{item.pointsGain} demo points</Badge>
                     </li>
                   ))}
                 </ol>
                 {!current && source && (
-                  <p className="mt-4 text-xs text-marino/60">
+                  <p className="mt-4 text-xs text-marino/65">
                     The Action plan follows the most recent analysis with an assessment, so these actions are not tracked there.
                   </p>
                 )}
@@ -200,7 +200,7 @@ function Detail({ analysis, back }: { analysis: AnalysisView; back: ReactNode })
                   </li>
                 ))}
               </ol>
-              <p className="mt-4 text-xs text-marino/60">Illustrative: not this analysis&apos;s real history.</p>
+              <p className="mt-4 text-xs text-marino/65">Illustrative: not this analysis&apos;s real history.</p>
             </Card>
           )
         }

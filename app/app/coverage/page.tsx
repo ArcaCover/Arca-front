@@ -30,7 +30,7 @@ function Coverage() {
             <ShieldOff aria-hidden className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="font-heading text-lg font-semibold">No active policy</h2>
+            <h2 className="font-heading text-lg font-medium">No active policy</h2>
             <p className="mt-1 max-w-2xl text-sm text-marino/70">
               ARCA does not have an agreement with an insurance carrier yet, so it cannot bind or issue policies. Scoring
               works today; coverage opens once a carrier partner is in place.
@@ -65,7 +65,7 @@ function Coverage() {
         <div className="grid gap-6 md:grid-cols-2">
           {[THIRD_PARTY_GROUP, FIRST_PARTY_GROUP].map(group => (
             <div key={group.id}>
-              <h3 className="font-heading text-base font-semibold">{group.label}</h3>
+              <h3 className="font-heading text-base font-medium">{group.label}</h3>
               <ul className="mt-3 space-y-3">
                 {group.coverages.map(coverage => (
                   <li key={coverage.number} className="rounded-2xl bg-bruma/60 p-4">
@@ -87,23 +87,23 @@ function Coverage() {
       >
         <ul className="grid gap-4 sm:grid-cols-3">
           {ILLUSTRATIVE_LIMITS.map(limit => (
-            <li key={limit.key} className="rounded-2xl border border-marino/10 p-4">
-              <p className="font-heading text-base font-semibold">{limit.name}</p>
+            <li key={limit.key} className="rounded-2xl border border-marino/[0.08] p-4">
+              <p className="font-heading text-base font-medium">{limit.name}</p>
               <dl className="mt-3 space-y-2 text-sm">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-marino/60">Per claim</dt>
+                  <dt className="text-marino/65">Per claim</dt>
                   <dd className="font-semibold">{limit.perClaim}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-marino/60">Aggregate</dt>
+                  <dt className="text-marino/65">Aggregate</dt>
                   <dd className="font-semibold">{limit.aggregate}</dd>
                 </div>
               </dl>
-              <p className="mt-3 text-xs text-marino/60">{limit.note}</p>
+              <p className="mt-3 text-xs text-marino/65">{limit.note}</p>
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-xs text-marino/60">Illustrative: final limits depend on the carrier partner.</p>
+        <p className="mt-4 text-xs text-marino/65">Illustrative: final limits depend on the carrier partner.</p>
       </Card>
 
       <Dialog

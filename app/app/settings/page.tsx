@@ -170,7 +170,7 @@ export default function SettingsPage() {
                 <dd>{BILLING_STATUS_LABEL[org.billingStatus]}</dd>
               </dl>
               {canEdit && (
-                <form onSubmit={rename} className="mt-5 flex flex-wrap items-end gap-3 border-t border-marino/10 pt-5 text-sm">
+                <form onSubmit={rename} className="mt-5 flex flex-wrap items-end gap-3 border-t border-marino/[0.08] pt-5 text-sm">
                   <label className="block min-w-[14rem] flex-1">
                     Organization name
                     <input
@@ -264,14 +264,14 @@ export default function SettingsPage() {
 
           <div id="notifications" className="scroll-mt-24">
             <Card title="Notifications" description="Which alerts reach you by email, and how often the summary arrives." sample>
-              <ul className="divide-y divide-marino/10">
+              <ul className="divide-y divide-marino/[0.08]">
                 {NOTIFICATIONS.map(item => (
                   <li key={item.key} className="flex items-center gap-4 py-3">
                     <div className="min-w-0 flex-1">
                       <p id={`notify-${item.key}`} className="text-sm font-semibold">
                         {item.label}
                       </p>
-                      <p className="text-xs text-marino/60">{item.hint}</p>
+                      <p className="text-xs text-marino/65">{item.hint}</p>
                     </div>
                     <button
                       type="button"
@@ -312,10 +312,10 @@ export default function SettingsPage() {
           <div id="security" className="scroll-mt-24">
             <Card title="Security" description="ARCA signs you in with a 6-digit code sent to your email. There is no password to set, change or leak.">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-heading text-base font-semibold">Recent sessions</h3>
+                <h3 className="font-heading text-base font-medium">Recent sessions</h3>
                 <SampleBadge />
               </div>
-              <ul className="mt-2 divide-y divide-marino/10">
+              <ul className="mt-2 divide-y divide-marino/[0.08]">
                 {SAMPLE_SESSIONS.map(session => {
                   const Icon = session.device.includes("iPhone") ? Smartphone : Laptop;
                   return (
@@ -325,7 +325,7 @@ export default function SettingsPage() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold">{session.device}</p>
-                        <p className="text-xs text-marino/60">
+                        <p className="text-xs text-marino/65">
                           {session.place} · last active {formatDate(session.at)}
                         </p>
                       </div>
@@ -348,7 +348,7 @@ export default function SettingsPage() {
             <Card title="Integrations" description="Connections to the tools a firm already uses.">
               <ul className="grid gap-3 sm:grid-cols-3">
                 {INTEGRATIONS.map(({ name, hint, icon: Icon }) => (
-                  <li key={name} className="rounded-2xl border border-marino/10 p-4">
+                  <li key={name} className="rounded-2xl border border-marino/[0.08] p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="grid h-9 w-9 place-items-center rounded-2xl bg-bruma">
                         <Icon aria-hidden className="h-4 w-4" />
@@ -356,7 +356,7 @@ export default function SettingsPage() {
                       <Badge>Coming soon</Badge>
                     </div>
                     <p className="mt-3 text-sm font-semibold">{name}</p>
-                    <p className="mt-1 text-xs text-marino/60">{hint}</p>
+                    <p className="mt-1 text-xs text-marino/65">{hint}</p>
                   </li>
                 ))}
               </ul>
@@ -365,7 +365,7 @@ export default function SettingsPage() {
 
           <div id="data-privacy" className="scroll-mt-24 space-y-6">
             <Card title="Data & privacy" description="Closing the organization starts with a request that ARCA reviews.">
-              <h3 className="font-heading text-base font-semibold">{canRequest ? "Request deletion" : "Deletion"}</h3>
+              <h3 className="font-heading text-base font-medium">{canRequest ? "Request deletion" : "Deletion"}</h3>
               {pending ? (
                 <p role="status" className="mt-2 rounded-2xl bg-oro/20 p-4 text-sm">
                   A deletion request is pending review by ARCA. Nothing is deleted until then, and access continues meanwhile.
@@ -397,8 +397,8 @@ export default function SettingsPage() {
                 </p>
               )}
               {canTransfer && (
-                <div className="mt-6 border-t border-marino/10 pt-6">
-                  <h3 className="font-heading text-base font-semibold">Transfer ownership</h3>
+                <div className="mt-6 border-t border-marino/[0.08] pt-6">
+                  <h3 className="font-heading text-base font-medium">Transfer ownership</h3>
                   <p className="mt-2 text-sm text-marino/70">Handing the organization to another member is not available yet.</p>
                 </div>
               )}

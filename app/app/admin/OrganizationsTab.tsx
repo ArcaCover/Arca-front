@@ -54,7 +54,7 @@ export function OrganizationsTab({ onAudit }: { onAudit: (orgId: string) => void
     return (
       <SkeletonRegion label="Loading organizations…" className="space-y-3">
         {[0, 1, 2].map(index => (
-          <span key={index} aria-hidden className="flex items-center gap-3 rounded-3xl border border-marino/10 bg-white p-4">
+          <span key={index} aria-hidden className="flex items-center gap-3 rounded-3xl border border-marino/[0.08] bg-white p-4">
             <Skeleton className={`h-3.5 flex-1 ${index % 2 ? "max-w-48" : "max-w-64"}`} />
             <Skeleton className="h-5 w-16 rounded-full" />
             <Skeleton className="h-9 w-16 rounded-full" />
@@ -67,7 +67,7 @@ export function OrganizationsTab({ onAudit }: { onAudit: (orgId: string) => void
   return (
     <ul aria-label="Organizations" className="space-y-3">
       {list.map(org => (
-        <li key={org.id} className="flex flex-wrap items-center gap-3 rounded-3xl border border-marino/10 bg-white p-4 text-sm">
+        <li key={org.id} className="flex flex-wrap items-center gap-3 rounded-3xl border border-marino/[0.08] bg-white p-4 text-sm">
           <span className="min-w-0 flex-1 break-words">
             <strong>{nameOf(org)}</strong> · {count(org.members, "member", "members")}
           </span>
@@ -136,11 +136,11 @@ function OrganizationDetail({ id, onBack, onAudit }: { id: string; onBack: () =>
     <section aria-label={nameOf(detail)}>
       {back}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <h2 className="break-words font-heading text-lg">{nameOf(detail)}</h2>
+        <h2 className="break-words font-heading text-lg font-medium">{nameOf(detail)}</h2>
         <Badge>{BILLING_STATUS_LABEL[detail.billingStatus]}</Badge>
         {detail.deleted && <Badge tone="danger">Deleted</Badge>}
       </div>
-      <dl className="mt-4 grid gap-4 rounded-3xl border border-marino/10 bg-white p-4 sm:grid-cols-3">
+      <dl className="mt-4 grid gap-4 rounded-3xl border border-marino/[0.08] bg-white p-4 sm:grid-cols-3">
         <Field label="Domain">{detail.domain ?? "None"}</Field>
         <Field label="Created">{formatDate(detail.createdAt)}</Field>
         <Field label="Plan">{detail.planCode ?? "No subscription"}</Field>
@@ -153,16 +153,16 @@ function OrganizationDetail({ id, onBack, onAudit }: { id: string; onBack: () =>
         </Field>
       </dl>
 
-      <h3 className="mt-6 font-heading text-base">Members</h3>
+      <h3 className="mt-6 font-heading text-base font-medium">Members</h3>
       {detail.members.length === 0 ? (
         <p className="mt-2 text-sm text-marino/70">None.</p>
       ) : (
-        <ul aria-label="Members" className="mt-3 divide-y divide-marino/10 rounded-3xl border border-marino/10 bg-white text-sm">
+        <ul aria-label="Members" className="mt-3 divide-y divide-marino/[0.08] rounded-3xl border border-marino/[0.08] bg-white text-sm">
           {detail.members.map(member => (
             <li key={member.email} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
               <span className="min-w-0 flex-1 break-all">{member.email}</span>
               <Badge>{ROLE_LABEL[member.role]}</Badge>
-              <span className="text-xs text-marino/60">Joined {formatDate(member.joinedAt)}</span>
+              <span className="text-xs text-marino/65">Joined {formatDate(member.joinedAt)}</span>
             </li>
           ))}
         </ul>

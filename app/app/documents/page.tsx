@@ -48,12 +48,12 @@ function Documents() {
         ) : analyses.length === 0 ? (
           <EmptyState icon={FileText} title="No analyses saved yet." description="Reports appear here once an analysis is saved." />
         ) : (
-          <ul aria-label="Reports" className="divide-y divide-marino/10">
+          <ul aria-label="Reports" className="divide-y divide-marino/[0.08]">
             {analyses.map(analysis => (
               <li key={analysis.scanId} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{analysis.domain}</p>
-                  <p className="text-xs text-marino/60">Saved {formatDate(analysis.claimedAt)}</p>
+                  <p className="text-xs text-marino/65">Saved {formatDate(analysis.claimedAt)}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" disabled className={buttonClass.secondary}>
@@ -73,7 +73,7 @@ function Documents() {
       </Card>
 
       <Card className="mt-6" title="Firm documents" description="Templates to adapt to your firm's practice." sample>
-        <ul aria-label="Firm documents" className="divide-y divide-marino/10">
+        <ul aria-label="Firm documents" className="divide-y divide-marino/[0.08]">
           {SAMPLE_TEMPLATES.map(doc => (
             <li key={doc.id} className="flex flex-wrap items-center gap-3 py-3">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-bruma">
@@ -81,7 +81,7 @@ function Documents() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{doc.name}</p>
-                <p className="text-xs text-marino/60">
+                <p className="text-xs text-marino/65">
                   {doc.description} Updated {formatDate(doc.updated)}.
                 </p>
               </div>
@@ -143,16 +143,16 @@ function EvidenceZone() {
       >
         <Upload aria-hidden className="h-5 w-5" />
         <span className="mt-2 text-sm font-semibold">Add evidence files</span>
-        <span className="mt-1 text-xs text-marino/60">Drop files here or choose them. Nothing leaves your browser.</span>
+        <span className="mt-1 text-xs text-marino/65">Drop files here or choose them. Nothing leaves your browser.</span>
         <input type="file" multiple onChange={onChange} className="sr-only" />
       </label>
       {files.length > 0 && (
-        <ul aria-label="Picked files" className="mt-4 divide-y divide-marino/10">
+        <ul aria-label="Picked files" className="mt-4 divide-y divide-marino/[0.08]">
           {files.map(file => (
             <li key={file.key} className="flex items-center gap-3 py-2">
               <FileText aria-hidden className="h-4 w-4 shrink-0" />
               <span className="min-w-0 flex-1 truncate text-sm">{file.name}</span>
-              <span className="text-xs text-marino/60">{formatSize(file.size)}</span>
+              <span className="text-xs text-marino/65">{formatSize(file.size)}</span>
               <button
                 type="button"
                 aria-label={`Remove ${file.name}`}

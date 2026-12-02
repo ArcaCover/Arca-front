@@ -51,7 +51,7 @@ export function MetricsTab() {
         <Skeleton className="mt-8 h-5 w-32" />
         <span aria-hidden className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {[0, 1, 2, 3, 4].map(index => (
-            <span key={index} className="block rounded-3xl border border-marino/10 bg-white p-4">
+            <span key={index} className="block rounded-3xl border border-marino/[0.08] bg-white p-4">
               <Skeleton className="h-3 w-20" />
               <Skeleton className="mt-2 h-7 w-10" />
             </span>
@@ -101,12 +101,12 @@ export function MetricsTab() {
 function Counts({ title, items }: { title: string; items: [string, number][] }) {
   return (
     <section aria-label={title}>
-      <h2 className="font-heading text-lg">{title}</h2>
+      <h2 className="font-heading text-lg font-medium">{title}</h2>
       <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {items.map(([label, value]) => (
-          <div key={label} className="rounded-3xl border border-marino/10 bg-white p-4">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-marino/55">{label}</dt>
-            <dd className="mt-1 font-heading text-2xl font-semibold">{value}</dd>
+          <div key={label} className="rounded-3xl border border-marino/[0.08] bg-white p-4">
+            <dt className="text-xs font-medium text-marino/65">{label}</dt>
+            <dd className="mt-1 font-heading text-2xl font-medium">{value}</dd>
           </div>
         ))}
       </dl>

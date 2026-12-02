@@ -71,7 +71,7 @@ function Faq() {
   const [open, setOpen] = useState<number | null>(null);
   return (
     <Card title="Frequently asked questions">
-      <ul className="divide-y divide-marino/10">
+      <ul className="divide-y divide-marino/[0.08]">
         {FAQ.map((item, index) => {
           const expanded = open === index;
           const panel = `${base}-answer-${index}`;
@@ -114,7 +114,7 @@ function Feedback() {
           Your feedback
         </label>
         <textarea id={`${id}-feedback`} name="feedback" rows={4} required className={inputClass} />
-        <p className="mt-2 text-xs text-marino/60">Preview only: nothing is sent from this form yet.</p>
+        <p className="mt-2 text-xs text-marino/65">Preview only: nothing is sent from this form yet.</p>
         <button type="submit" className={`${buttonClass.primary} mt-4`}>
           Send feedback
         </button>
