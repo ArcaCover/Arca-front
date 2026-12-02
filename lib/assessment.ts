@@ -22,8 +22,11 @@ export function answerLabel(
           question.options?.find((option) => option.id === id)?.label ?? id,
       )
       .join(", ");
-  if (answer.kind === "number")
-    return `${answer.value} ${question.number?.unit ?? ""}`.trim();
+  if (answer.kind === "number") {
+    // The units are plural ("attorneys"); one of them reads in the singular.
+    const unit = question.number?.unit ?? "";
+    return `${answer.value} ${answer.value === 1 ? unit.replace(/s$/, "") : unit}`.trim();
+  }
   if (answer.kind === "text") return answer.value;
   if (answer.value === question.scale?.min)
     return `${answer.value} · ${question.scale.minLabel}`;
