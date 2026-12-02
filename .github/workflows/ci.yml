@@ -1,0 +1,42 @@
+name: CI
+
+# Checks every pull request to a long-lived branch: types, lint, unit tests and a production build, whose last step
+# (scripts/check-no-debug.mjs) fails on any debug code or server secret in the bundle. Vercel builds the previews and
+# production on its own; this is the gate before the merge. The job's name, `checks`, is the required status check on
+# main and pilot: renaming it breaks branch protection.
+on:
+  pull_request:
+    branches: [main, dev, pilot]
+
+# Read-only: this job runs npm ci and the build, so a compromised dependency must not get a token that can write.
+permissions:
+  contents: read
+
+# A new push to the same pull request makes the run in progress obsolete.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The build that ships: lib/arca-mode.ts resolves production when nothing else is set, but CI says so explicitly, and
+      # without VERCEL in the environment no Vercel rule applies. The API URL is public and only inlined, never called.
+      NEXT_PUBLIC_ARCA_MODE: production
+      NEXT_PUBLIC_API_URL: https://api.arcacover.com
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      # The only install script in the lockfile is fsevents', which is macOS-only: the runner skips it either way.
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npx vitest run
+      # next build, then scripts/check-no-debug.mjs on the output.
+      - run: npm run build
