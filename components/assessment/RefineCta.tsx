@@ -103,7 +103,7 @@ export default function RefineCta({ scanId }: { scanId: string }) {
         </p>
       )}
       <p className="mt-4 text-xs leading-6 text-marino/70">
-        Provisional rules · at most 10 questions
+        At most 10 questions
         <br />
         The pre-score is not a coverage decision.
       </p>

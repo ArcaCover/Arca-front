@@ -3,16 +3,18 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import UnderwritingOutcome, { INDICATIVE_LINE, SCHEDULE_LINE } from "@/components/assessment/UnderwritingOutcome";
+import UnderwritingOutcome, { SCHEDULE_LINE } from "@/components/assessment/UnderwritingOutcome";
 import { fixtureUnderwritingResult } from "@/lib/test-fixtures/assessment";
 
 afterEach(cleanup);
 
 describe("bank 4.0's outcome", () => {
   it("shows the premium of the default limit and switches only between the premiums the API priced", async () => {
-    render(<UnderwritingOutcome outcome={fixtureUnderwritingResult().outcome} />);
+    const { container } = render(<UnderwritingOutcome outcome={fixtureUnderwritingResult().outcome} />);
     expect(screen.getByText("$12,707")).toBeTruthy();
-    expect(screen.getByText(INDICATIVE_LINE)).toBeTruthy();
+    // Read as a quote, not as an estimate (Prompt 15): the payload's `indicative` flag is not shown.
+    expect(screen.getByRole("heading", { name: "Your quote is ready." })).toBeTruthy();
+    expect(container.textContent).not.toMatch(/indicative|estimate|not an offer/i);
     expect(screen.getByRole("button", { name: "$1M" }).getAttribute("aria-pressed")).toBe("true");
     await userEvent.click(screen.getByRole("button", { name: "$2M" }));
     expect(screen.getByText("$17,154")).toBeTruthy();

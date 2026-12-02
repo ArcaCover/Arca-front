@@ -560,7 +560,15 @@ quedaron en noviembre de 2026, tras el primer scan real del fundador. Las pregun
 opciones, las ayudas y el texto de cada paso del plan los manda la API (banco de preguntas
 provisional) y no se transcriben aquí.*
 
-### Aviso de demo — uno solo por pantalla
+### Aviso de demo — retirado (Prompt 15, 2026-12-02)
+
+*Decisión del CEO para la demo de Lloyd's Lab, en todos los entornos (también arcacover.com): el flujo se lee como una
+cotización en firme. Ninguna pantalla de Capa 2 lleva aviso, y un test exige que ninguna diga "demo", "provisional",
+"illustrative", "indicative", "estimate" ni "not an offer". El campo `indicative: true` del contrato sigue llegando y no se
+muestra. Lo que sigue es el histórico del aviso.*
+
+> Último texto, retirado: **Provisional assessment.** The questions, the weights and the rates are provisional until a
+> carrier sets them. Any premium shown is an indicative estimate, not an offer of insurance.
 
 *Bloque dorado suave con icono de escudo, arriba de la columna principal, en **todas** las
 pantallas de Capa 2 (carga, pregunta, repaso, error, resultados). Es el único sitio donde la
@@ -717,15 +725,13 @@ decision on its own"). Antes las tres flags compartían la primera frase, que da
 fallo de recogida que no había ocurrido (hallazgo 12). Ninguna de las dos sale con la web
 ilegible: la línea "Based only on your answers…" ya lo dice.*
 
-**Pie** — *dos líneas pequeñas*
+**Pie** — *una línea pequeña*
 
 > Completed *[fecha]*
->
-> Question bank *[versión]* · Scoring model *[versión]*
 
 *La fecha va en la zona horaria del visitante, no en UTC: una firma de Florida que termina por
-la noche ya no lee la fecha de mañana. Las versiones son solo el número (`0.1.0`), sin la
-palabra "demo", que ya dice el aviso.*
+la noche ya no lee la fecha de mañana. La línea "Question bank [versión] · Scoring model [versión]" se retiró en el
+Prompt 15: se leía como build interno. Las versiones siguen en el PDF y en el panel State.*
 
 ### `/assessment/results` — guardar los resultados
 
@@ -771,6 +777,17 @@ muestran ninguna cifra monetaria.*
 
 *Los textos de `message`, `what`, `why` y los pasos del plan los escribe la API; aquí solo están los de la pantalla.*
 
+**`quote` — cotización** (Prompt 15: lenguaje de cotización en firme):
+
+| Elemento | Texto |
+|---|---|
+| Antetítulo | Your quote |
+| Titular | Your quote is ready. |
+| Prima | {prima} per year (sin línea debajo) |
+
+*Antes: "Your estimate" / "Your indicative estimate." (o "…, with a few steps.") y la línea "Indicative estimate, not an
+offer of insurance." bajo la prima.*
+
 **`quote` — condiciones**, en la misma tarjeta, debajo de la prima:
 
 | Elemento | Texto |
@@ -791,6 +808,12 @@ muestran ninguna cifra monetaria.*
 | Botón | Book a time |
 
 *Antes: "Let's talk it through."*
+
+**Plan de acción — bajada** (Prompt 15): Suggested improvements based on your answers. Each point gain is counted on its
+own, so gains do not simply add up. *(Antes: "…is an estimate on its own, not a promised outcome.")*
+
+**`/score` — debajo de "Refine your score"** (Prompt 15): At most 10 questions · The pre-score is not a coverage
+decision. *(Antes: "Provisional rules · at most 10 questions".)*
 
 **`declined`** — la pantalla entera. Sin score, tier, desglose, cifras, notas, informe PDF ni "New scan":
 

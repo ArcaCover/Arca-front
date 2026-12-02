@@ -16,7 +16,7 @@ import SaveResultsCta from "@/components/app/SaveResultsCta";
 import AssessmentShell from "@/components/assessment/AssessmentShell";
 import DeclinedResult from "@/components/assessment/DeclinedResult";
 import UnderwritingOutcome from "@/components/assessment/UnderwritingOutcome";
-import { completedOn, versionLine } from "@/components/assessment/result-meta";
+import { completedOn } from "@/components/assessment/result-meta";
 import {
   ANSWERS_ONLY_LINE,
   answersOnly,
@@ -364,7 +364,7 @@ function ResultsScreen() {
               </h2>
               <p className="mt-2 text-sm leading-7 text-marino/70">
                 Suggested improvements based on your answers. Each point gain is
-                an estimate on its own, not a promised outcome.
+                counted on its own, so gains do not simply add up.
               </p>
               {result.actionPlan.length ? (
                 <ol className="mt-5 space-y-3">
@@ -428,11 +428,8 @@ function ResultsScreen() {
               scanId && (outcome === null || outcome.type === "quote") && <SaveResultsCta scanId={scanId} result={result} />}
             <div className="mt-8 flex items-center justify-between gap-3 border-t border-marino/10 pt-5">
               <span className="text-[10px] leading-5 text-marino/70">
+                {/* The bank and scoring versions read as an internal build here; they stay in the PDF and the State panel. */}
                 Completed {completedOn(result.completedAt)}
-                <br />
-                {isUnderwritingResult(result)
-                  ? versionLine(result.bankVersion, result.configVersion)
-                  : versionLine(result.bankVersion, result.scoringVersion)}
               </span>
               {/* A decline says when a new assessment can run, so it offers no immediate new scan. */}
               {!declined && (

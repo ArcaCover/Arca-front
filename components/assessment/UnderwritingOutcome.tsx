@@ -6,7 +6,6 @@ import type { UnderwritingResult } from "@arca/contracts";
 
 // Bank 4.0's outcome (DN-14 in Arca-back) beside the score: a quote or a booking link. A decline has its own screen
 // (DeclinedResult). Only a quote shows a number, and every figure comes from the API: the limit selector only switches between the premiums it already priced.
-export const INDICATIVE_LINE = "Indicative estimate, not an offer of insurance.";
 export const SCHEDULE_LINE = "For firms with your profile, a named underwriter confirms the details before a quote. "
   + "It's part of the process, not a sign that something went wrong.";
 
@@ -23,10 +22,9 @@ export default function UnderwritingOutcome({ outcome }: { outcome: Underwriting
     const selected = quote.limits.find((option) => option.limit === limit) ?? quote.limits[0]!;
     return (
       <section className="mt-7 rounded-[28px] border border-marino/8 bg-white p-6 sm:p-8" aria-labelledby="quote-heading">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-marino/70">Your estimate</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-marino/70">Your quote</p>
         <h2 id="quote-heading" className="mt-2 font-heading text-2xl font-medium tracking-tight">
-          {/* Never a promise of coverage (spec §5, CLAUDE.md §7): there is no carrier yet, only an estimate. */}
-          {quote.conditions.length ? "Your indicative estimate, with a few steps." : "Your indicative estimate."}
+          Your quote is ready.
         </h2>
         <fieldset className="mt-6">
           <legend className="text-xs text-marino/70">Limit per claim</legend>
@@ -52,7 +50,6 @@ export default function UnderwritingOutcome({ outcome }: { outcome: Underwriting
           {usd(selected.annualPremium)}
           <span className="ml-2 text-sm font-normal text-marino/70">per year</span>
         </p>
-        <p className="mt-2 text-xs leading-6 text-marino/70">{INDICATIVE_LINE}</p>
         {quote.conditions.length > 0 && (
           <div className="mt-6 border-t border-marino/10 pt-5">
             {/* What keeps the rate, not a penalty: the API writes each condition, the screen only frames the block. */}
