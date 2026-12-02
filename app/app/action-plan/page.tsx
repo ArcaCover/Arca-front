@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, CheckCircle2, ClipboardCheck, Plus, Sparkles, Trash2 } from "lucide-react";
+import { CalendarDays, CheckCircle2, Plus, Target, Trash2 } from "lucide-react";
 import {
   ACTION_STATUSES, DOMAIN_LABELS, can, type ActionItemView, type ActionStatus, type MemberView, type UpdateActionRequest,
 } from "@arca/contracts";
@@ -12,7 +12,7 @@ import { useApp, useFailure } from "@/components/app/AppContext";
 import { NewActionDialog } from "@/components/app/NewActionDialog";
 import {
   Badge, Card, Dialog, LockedState, PageHeader, Progress, ReadOnlyNotice, RowsSkeleton, Skeleton, SkeletonRegion, StatCard,
-  StatTilesSkeleton, buttonClass, formatDate, inputClass, useToast,
+  StatGrid, StatTilesSkeleton, buttonClass, formatDate, inputClass, useToast,
 } from "@/components/app/ui";
 import { ApiError } from "@/lib/api/client";
 import { useAccess, useCan } from "@/lib/app/access";
@@ -194,7 +194,7 @@ function ActionPlan({ adding, closeAdding }: { adding: boolean; closeAdding: () 
         </p>
       )}
       {/* D16: the plan tracks the work; only a new analysis scores it. */}
-      <p className="mb-6 rounded-2xl bg-bruma p-4 text-sm">
+      <p className="mb-6 rounded-2xl bg-bruma/70 px-4 py-3 text-sm leading-relaxed">
         Marking an action done doesn&apos;t change your score: the plan tracks the work. A new analysis updates the score.
       </p>
       {stale && (
@@ -210,7 +210,7 @@ function ActionPlan({ adding, closeAdding }: { adding: boolean; closeAdding: () 
 
       {items === null ? (
         failure ? (
-          <div className="rounded-3xl border border-marino/10 bg-white p-6">
+          <div className="rounded-3xl border border-marino/[0.08] bg-white p-6">
             <p role="alert" className="text-sm text-rojo">
               {failure}
             </p>
@@ -232,7 +232,7 @@ function ActionPlan({ adding, closeAdding }: { adding: boolean; closeAdding: () 
                   </span>
                 ))}
               </span>
-              <span className="mt-6 block rounded-3xl border border-marino/10 bg-white p-5 sm:p-6">
+              <span className="mt-6 block rounded-3xl border border-marino/[0.08] bg-white p-5 sm:p-6">
                 <Skeleton className="h-5 w-32" />
                 <span className="mt-4 block">
                   <RowsSkeleton rows={3} action />
@@ -247,7 +247,7 @@ function ActionPlan({ adding, closeAdding }: { adding: boolean; closeAdding: () 
             {source ? (
               <>
                 Recommended by your analysis of {source.domain}, saved {formatDate(source.claimedAt)}.{" "}
-                <Link href={`/app/analyses/${source.scanId}`} className="font-semibold underline">
+                <Link href={`/app/analyses/${source.scanId}`} className="font-semibold underline decoration-marino/30 underline-offset-4 transition-colors hover:decoration-marino">
                   View analysis
                 </Link>
               </>
@@ -256,31 +256,28 @@ function ActionPlan({ adding, closeAdding }: { adding: boolean; closeAdding: () 
             )}
           </p>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-3xl border border-marino/10 bg-white p-5">
-              <span className="mb-4 grid h-9 w-9 place-items-center rounded-2xl bg-bruma text-marino">
-                <ClipboardCheck aria-hidden className="h-4 w-4" />
-              </span>
+          <StatGrid className="sm:grid-cols-3">
+            <div className="bg-white p-5 sm:p-6">
               <Progress value={all.length ? (done / all.length) * 100 : 0} label="Action plan progress" />
-              <p className="mt-3 text-xs text-marino/60">
+              <p className="mt-3 text-xs text-marino/65">
                 {done} of {all.length} actions done
               </p>
             </div>
             {/* The demo model estimates each action's gain alone, with every other answer held fixed, and never estimated
                 them together: the total is this page's sum, and says so. */}
             <StatCard
-              icon={Sparkles}
+              icon={Target}
               sample={false}
               label="Demo points still open"
               value={`+${Math.round(atStake * 10) / 10}`}
               hint="Each open action's own demo estimate, added up. They were not estimated together."
             />
             <StatCard icon={CheckCircle2} sample={false} label="Done" value={done} hint={`${all.length - done} still open`} />
-          </div>
+          </StatGrid>
 
           <div className="mt-6 flex flex-wrap items-end gap-4">
             <label className="text-sm">
-              <span className="font-semibold">Filter by domain</span>
+              <span className="font-medium text-marino/80">Filter by domain</span>
               <select value={domain} onChange={event => setDomain(event.target.value)} className={inputClass}>
                 <option value={ALL_DOMAINS}>All domains</option>
                 {domains.map(key => (
@@ -291,7 +288,7 @@ function ActionPlan({ adding, closeAdding }: { adding: boolean; closeAdding: () 
               </select>
             </label>
             <label className="text-sm">
-              <span className="font-semibold">Filter by assignee</span>
+              <span className="font-medium text-marino/80">Filter by assignee</span>
               <select value={assignee} onChange={event => setAssignee(event.target.value)} className={inputClass}>
                 <option value={ANYONE}>Anyone</option>
                 <option value={UNASSIGNED}>Unassigned</option>
@@ -314,7 +311,7 @@ function ActionPlan({ adding, closeAdding }: { adding: boolean; closeAdding: () 
                       {all.length === 0 ? "No actions yet." : "Nothing here with these filters."}
                     </p>
                   ) : (
-                    <ul aria-label={SECTION_LIST[status]} className="divide-y divide-marino/10">
+                    <ul aria-label={SECTION_LIST[status]} className="divide-y divide-marino/[0.08]">
                       {list.map(item => (
                         <ActionRow
                           key={item.key}
@@ -416,16 +413,16 @@ function ActionRow({
   if (item.assignee && !options.some(member => member.userId === item.assignee?.userId)) options.unshift(item.assignee);
 
   return (
-    <li className="flex flex-col gap-4 py-4 first:pt-0 last:pb-0 md:flex-row md:items-start">
+    <li className="flex flex-col gap-4 py-5 first:pt-0 last:pb-0 md:flex-row md:items-start md:gap-8">
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className={`font-semibold ${item.status === "done" ? "text-marino/60 line-through" : ""}`}>{item.title}</h3>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <h3 className={`mb-1 w-full font-semibold leading-snug ${item.status === "done" ? "text-marino/65 line-through" : ""}`}>{item.title}</h3>
           {item.domain && <Badge tone="info">{DOMAIN_LABELS[item.domain]}</Badge>}
           {item.source === "assessment" ? <Badge tone="success">From your assessment</Badge> : <Badge>Added by your team</Badge>}
         </div>
-        {item.detail && <p className="mt-1 text-sm text-marino/70">{item.detail}</p>}
-        <p className="mt-2 flex flex-wrap items-center gap-3 text-xs text-marino/60">
-          {item.pointsGain !== null && <span className="font-semibold text-marino">+{item.pointsGain} demo pts</span>}
+        {item.detail && <p className="mt-1.5 text-sm text-marino/75">{item.detail}</p>}
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-marino/65">
+          {item.pointsGain !== null && <span className="font-semibold tabular-nums text-marino">+{item.pointsGain} demo pts</span>}
           {!canAssign && (
             <>
               <span>{owner ? `Assigned to ${owner}` : "Unassigned"}</span>
@@ -444,7 +441,7 @@ function ActionRow({
           {canAssign && (
             <>
               <label className="min-w-0 flex-1 text-xs">
-                <span className="font-semibold text-marino/70">Assignee</span>
+                <span className="font-medium text-marino/70">Assignee</span>
                 {/* Inert while the row's write is on its way, as the status below is. */}
                 <select
                   aria-label={`Assignee for ${label}`}
@@ -476,7 +473,7 @@ function ActionRow({
           )}
           {canMark && (
             <label className="min-w-0 flex-1 text-xs">
-              <span className="font-semibold text-marino/70">Status</span>
+              <span className="font-medium text-marino/70">Status</span>
               {/* Inert rather than disabled while the row's write is on its way, so the focus stays on it: a change made
                   meanwhile is ignored, and the select shows the saved status again. */}
               <select
@@ -543,7 +540,7 @@ function DueDate({
   }
   return (
     <label className="min-w-0 flex-1 text-xs">
-      <span className="font-semibold text-marino/70">Due date</span>
+      <span className="font-medium text-marino/70">Due date</span>
       <input
         key={field}
         type="date"

@@ -8,8 +8,8 @@ import type { AnalysisView } from "@arca/contracts";
 import { summary } from "@/components/app/AnalysisCard";
 import { headline, useAnalyses } from "@/components/app/useAnalyses";
 import {
-  Badge, Card, EmptyState, FilterPills, PageHeader, ReadOnlyNotice, RowsSkeleton, Skeleton, SkeletonRegion, buttonClass, formatDate,
-  inputClass,
+  Badge, Card, EmptyState, FilterPills, PageHeader, ReadOnlyNotice, RowsSkeleton, ScoreArc, Skeleton, SkeletonRegion, buttonClass,
+  formatDate, inputClass,
 } from "@/components/app/ui";
 import { DomainBar, TierBadge } from "@/components/score";
 import { useCan } from "@/lib/app/access";
@@ -81,7 +81,7 @@ export default function AnalysesPage() {
                 <Skeleton className="mt-1.5 h-9 w-full rounded-xl" />
               </span>
             </span>
-            <span className="block rounded-3xl border border-marino/10 bg-white px-4">
+            <span className="block rounded-3xl border border-marino/[0.08] bg-white px-4">
               <RowsSkeleton rows={3} action />
             </span>
           </SkeletonRegion>
@@ -105,7 +105,7 @@ export default function AnalysesPage() {
         />
       ) : (
         <>
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <FilterPills
               label="Filter analyses"
               active={filter}
@@ -116,7 +116,7 @@ export default function AnalysesPage() {
                 { key: "scan", label: "Scan only", count: total - assessed },
               ]}
             />
-            <label className="text-xs font-semibold text-marino/70">
+            <label className="text-xs font-medium text-marino/70">
               Sort by
               <select value={sort} onChange={event => setSort(event.target.value as Sort)} className={`${inputClass} w-44`}>
                 <option value="date">Newest first</option>
@@ -126,24 +126,25 @@ export default function AnalysesPage() {
           </div>
 
           {rows.length === 0 ? (
-            <p className="rounded-3xl border border-dashed border-marino/20 bg-white p-6 text-sm text-marino/70">
+            <p className="rounded-3xl border border-marino/[0.08] bg-white p-6 text-sm text-marino/70">
               No analyses match this filter.
             </p>
           ) : (
             // One table for every width: below md each row is laid out as a card. The explicit roles keep the table
             // semantics that a changed CSS display can strip.
-            <table role="table" aria-label="Saved analyses" className="block w-full text-sm md:table md:rounded-3xl md:border md:border-marino/10 md:bg-white">
+            <div className="md:overflow-hidden md:rounded-3xl md:border md:border-marino/[0.08] md:bg-white">
+            <table role="table" aria-label="Saved analyses" className="block w-full text-sm md:table">
               <thead role="rowgroup" className="sr-only md:not-sr-only md:table-header-group">
-                <tr role="row" className="text-left text-xs uppercase tracking-wide text-marino/55">
-                  <th role="columnheader" scope="col" className="px-4 py-3 font-semibold">
+                <tr role="row" className="text-left text-xs text-marino/65">
+                  <th role="columnheader" scope="col" className="py-3.5 pl-6 pr-2 font-medium">
                     <span className="sr-only">Compare</span>
                   </th>
-                  <th role="columnheader" scope="col" className="px-4 py-3 font-semibold">Domain</th>
-                  <th role="columnheader" scope="col" className="px-4 py-3 font-semibold">Type</th>
-                  <th role="columnheader" scope="col" className="px-4 py-3 font-semibold">Score</th>
-                  <th role="columnheader" scope="col" className="px-4 py-3 font-semibold">Tier</th>
-                  <th role="columnheader" scope="col" className="px-4 py-3 font-semibold">Saved</th>
-                  <th role="columnheader" scope="col" className="px-4 py-3 font-semibold">
+                  <th role="columnheader" scope="col" className="px-4 py-3.5 font-medium">Domain</th>
+                  <th role="columnheader" scope="col" className="px-4 py-3.5 font-medium">Type</th>
+                  <th role="columnheader" scope="col" className="px-4 py-3.5 font-medium">Score</th>
+                  <th role="columnheader" scope="col" className="px-4 py-3.5 font-medium">Tier</th>
+                  <th role="columnheader" scope="col" className="px-4 py-3.5 font-medium">Saved</th>
+                  <th role="columnheader" scope="col" className="py-3.5 pl-4 pr-6 font-medium">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
@@ -157,9 +158,9 @@ export default function AnalysesPage() {
                     <tr
                       key={item.scanId}
                       role="row"
-                      className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 rounded-3xl border border-marino/10 bg-white p-4 md:table-row md:rounded-none md:border-0 md:border-t md:p-0"
+                      className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 rounded-3xl border border-marino/[0.08] bg-white p-5 transition-colors md:table-row md:rounded-none md:border-0 md:border-t md:p-0 md:hover:bg-canvas"
                     >
-                      <td role="cell" className="row-span-2 md:table-cell md:px-4 md:py-3">
+                      <td role="cell" className="row-span-2 md:table-cell md:py-4 md:pl-6 md:pr-2">
                         <input
                           type="checkbox"
                           checked={checked}
@@ -168,26 +169,29 @@ export default function AnalysesPage() {
                           className="h-4 w-4 accent-marino"
                         />
                       </td>
-                      <td role="cell" className="font-heading font-semibold md:table-cell md:px-4 md:py-3">
+                      <td role="cell" className="font-heading font-medium md:table-cell md:px-4 md:py-4">
                         {item.domain}
-                        {item.scanStatus === "PARTIAL" && <span className="ml-2 text-xs font-normal text-marino/60">partial evidence</span>}
+                        {item.scanStatus === "PARTIAL" && <span className="ml-2 font-body text-xs font-normal text-marino/65">partial evidence</span>}
                       </td>
-                      <td role="cell" className="col-start-2 text-marino/70 md:table-cell md:px-4 md:py-3">
+                      <td role="cell" className="col-start-2 text-marino/75 md:table-cell md:px-4 md:py-4">
                         {kind}
                       </td>
-                      <td role="cell" className="col-start-2 md:table-cell md:px-4 md:py-3">
-                        <span aria-hidden className="mr-2 text-xs text-marino/55 md:hidden">Score</span>
-                        <span className="font-semibold tabular-nums">{score === null ? "—" : Math.round(score)}</span>
+                      <td role="cell" className="col-start-2 md:table-cell md:px-4 md:py-4">
+                        <span aria-hidden className="mr-2 text-xs text-marino/65 md:hidden">Score</span>
+                        <span className="inline-flex items-center gap-2 align-middle">
+                          <ScoreArc score={score} />
+                          <span className="font-heading font-medium tabular-nums">{score === null ? "—" : Math.round(score)}</span>
+                        </span>
                       </td>
-                      <td role="cell" className="col-start-2 md:table-cell md:px-4 md:py-3">
+                      <td role="cell" className="col-start-2 md:table-cell md:px-4 md:py-4">
                         <TierBadge tier={tier} />
                       </td>
-                      <td role="cell" className="col-start-2 text-marino/70 md:table-cell md:px-4 md:py-3">
-                        <span aria-hidden className="mr-2 text-xs text-marino/55 md:hidden">Saved</span>
+                      <td role="cell" className="col-start-2 whitespace-nowrap tabular-nums text-marino/75 md:table-cell md:px-4 md:py-4">
+                        <span aria-hidden className="mr-2 text-xs text-marino/65 md:hidden">Saved</span>
                         {date}
                       </td>
-                      <td role="cell" className="col-span-2 md:table-cell md:px-4 md:py-3">
-                        <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                      <td role="cell" className="col-span-2 pt-2 md:table-cell md:py-4 md:pl-4 md:pr-6">
+                        <div className="flex flex-wrap items-center gap-1 md:justify-end xl:flex-nowrap">
                           <Link href={`/app/analyses/${item.scanId}`} aria-label={`View ${item.domain}`} className={buttonClass.secondary}>
                             View
                           </Link>
@@ -214,6 +218,7 @@ export default function AnalysesPage() {
                 })}
               </tbody>
             </table>
+            </div>
           )}
 
           <Card
@@ -248,13 +253,16 @@ export default function AnalysesPage() {
                         <section key={item.scanId} aria-label={`${item.domain}, saved ${formatDate(item.claimedAt)}`}>
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                              <h3 className="font-heading font-semibold">{item.domain}</h3>
-                              <p className="text-xs text-marino/60">
+                              <h3 className="font-heading font-medium">{item.domain}</h3>
+                              <p className="text-xs text-marino/65">
                                 {kind} · saved {formatDate(item.claimedAt)}
                               </p>
                             </div>
                             <div className="flex items-center gap-3">
-                              <span className="font-heading text-2xl font-semibold tabular-nums">{score === null ? "—" : Math.round(score)}</span>
+                              <span className="inline-flex items-center gap-2">
+                                <ScoreArc score={score} />
+                                <span className="font-heading text-2xl font-medium tabular-nums">{score === null ? "—" : Math.round(score)}</span>
+                              </span>
                               <TierBadge tier={tier} />
                             </div>
                           </div>

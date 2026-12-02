@@ -77,7 +77,7 @@ function Monitoring() {
       <Card title="Monthly re-scan" sample>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="flex items-center gap-3 text-sm">
-            <span className="grid h-9 w-9 place-items-center rounded-2xl bg-bruma">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-bruma">
               <CalendarClock aria-hidden className="h-4 w-4" />
             </span>
             <span>
@@ -119,26 +119,30 @@ function Monitoring() {
             <EmptyState icon={BellOff} title="No alerts here." description="New ones appear after each re-scan." />
           </div>
         ) : (
-          <ul aria-label="Alerts" className="mt-4 divide-y divide-marino/10">
+          <ul aria-label="Alerts" className="-mx-3 mt-4 space-y-0.5">
             {visible.map(alert => (
               <li key={alert.id}>
                 <button
                   type="button"
                   onClick={() => setOpenId(alert.id)}
-                  className="flex w-full flex-wrap items-center gap-3 rounded-2xl px-2 py-3 text-left hover:bg-bruma/60"
+                  className="grid w-full grid-cols-[0.5rem_1fr_auto] items-start gap-x-3 rounded-2xl px-3 py-3.5 text-left transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-cielo"
                 >
                   <span
                     aria-hidden
-                    className={`h-2 w-2 shrink-0 rounded-full ${alert.read ? "bg-transparent" : "bg-cielo"}`}
+                    className={`mt-1.5 h-2 w-2 rounded-full ${alert.read ? "bg-transparent" : "bg-cielo"}`}
                   />
-                  <Badge tone={SEVERITY_TONE[alert.severity]}>{ALERT_SEVERITY[alert.severity]}</Badge>
-                  <Badge>{ALERT_CATEGORY[alert.category]}</Badge>
-                  <span className={`min-w-0 flex-1 text-sm ${alert.read ? "text-marino/70" : "font-semibold"}`}>
-                    {alert.title}
-                    {!alert.read && <span className="sr-only"> (unread)</span>}
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <Badge tone={SEVERITY_TONE[alert.severity]}>{ALERT_SEVERITY[alert.severity]}</Badge>
+                      <Badge>{ALERT_CATEGORY[alert.category]}</Badge>
+                      {inPlan(alert) && <Badge tone="success">In the action plan</Badge>}
+                    </span>
+                    <span className={`mt-1.5 block text-sm leading-snug ${alert.read ? "text-marino/75" : "font-semibold"}`}>
+                      {alert.title}
+                      {!alert.read && <span className="sr-only"> (unread)</span>}
+                    </span>
                   </span>
-                  {inPlan(alert) && <Badge tone="success">In the action plan</Badge>}
-                  <span className="text-xs text-marino/55">{formatDate(alert.at)}</span>
+                  <span className="mt-0.5 whitespace-nowrap text-xs tabular-nums text-marino/65">{formatDate(alert.at)}</span>
                 </button>
               </li>
             ))}
@@ -210,11 +214,11 @@ function Monitoring() {
               <SampleBadge />
             </div>
             <section>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-marino/55">What happened</h3>
+              <h3 className="text-xs font-medium text-marino/65">What happened</h3>
               <p className="mt-1">{selected.summary}</p>
             </section>
             <section className="rounded-2xl bg-bruma p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-marino/55">Suggested action</h3>
+              <h3 className="text-xs font-medium text-marino/65">Suggested action</h3>
               <p className="mt-1 font-semibold">{selected.suggestedAction}</p>
             </section>
             {canAct &&

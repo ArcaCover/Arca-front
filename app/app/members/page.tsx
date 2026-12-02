@@ -140,12 +140,12 @@ export default function MembersPage() {
                       value={query}
                       onChange={event => setQuery(event.target.value)}
                       placeholder="Search by email"
-                      className="w-56 rounded-full border border-marino/20 bg-white py-1.5 pl-9 pr-3 text-sm focus-visible:outline-2 focus-visible:outline-cielo"
+                      className="h-9 w-56 rounded-full border border-marino/15 bg-white pl-9 pr-3 text-sm focus-visible:outline-2 focus-visible:outline-cielo"
                     />
                   </label>
                 }
               >
-                <ul className="divide-y divide-marino/10">
+                <ul className="divide-y divide-marino/[0.08]">
                   {shown.map(member => (
                     <li key={member.userId} className="flex flex-wrap items-center gap-3 py-3 text-sm">
                       <Avatar name={member.email} />
@@ -154,14 +154,14 @@ export default function MembersPage() {
                           <span className="truncate font-semibold">{member.email}</span>
                           {member.email === me.user.email && <Badge tone="info">You</Badge>}
                         </p>
-                        <p className="text-xs text-marino/60">Joined {formatDate(member.joinedAt)}</p>
+                        <p className="text-xs text-marino/65">Joined {formatDate(member.joinedAt)}</p>
                       </div>
                       {allowed("members.set_role", member.role) ? (
                         <select
                           aria-label={`Role for ${member.email}`}
                           value={member.role}
                           onChange={event => act(() => setMemberRole(org.id, member.userId, event.target.value as Role))}
-                          className="rounded-full border border-marino/20 bg-white px-3 py-1.5"
+                          className="h-9 rounded-full border border-marino/15 bg-white px-3 transition-colors hover:border-marino/30"
                         >
                           {/* Only the roles this user may hand out, plus the member's own so the select can show it. */}
                           {ROLES.filter(option => option === member.role || allowed("members.set_role", member.role, option)).map(
@@ -197,13 +197,13 @@ export default function MembersPage() {
 
               <Card title="Pending invitations" description="An invitation is open until it is accepted, revoked or expires.">
                 {people.invitations.length === 0 && <p className="text-sm text-marino/70">None.</p>}
-                <ul className="divide-y divide-marino/10">
+                <ul className="divide-y divide-marino/[0.08]">
                   {people.invitations.map(invitation => (
                     <li key={invitation.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
                       <Avatar name={invitation.email} size="sm" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{invitation.email}</p>
-                        <p className="text-xs text-marino/60">Expires {formatDate(invitation.expiresAt)}</p>
+                        <p className="text-xs text-marino/65">Expires {formatDate(invitation.expiresAt)}</p>
                       </div>
                       <Badge>{ROLE_LABEL[invitation.role]}</Badge>
                       {canInvite && (
@@ -278,7 +278,7 @@ export default function MembersPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[32rem] text-left text-sm">
             <thead>
-              <tr className="border-b border-marino/10 text-xs uppercase tracking-wide text-marino/55">
+              <tr className="border-b border-marino/[0.08] text-xs text-marino/65">
                 <th scope="col" className="py-2 pr-4 font-semibold">
                   Permission
                 </th>
@@ -289,7 +289,7 @@ export default function MembersPage() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-marino/10">
+            <tbody className="divide-y divide-marino/[0.08]">
               {PERMISSIONS.map(permission => (
                 <tr key={permission}>
                   <th scope="row" className="py-2.5 pr-4 font-normal">
