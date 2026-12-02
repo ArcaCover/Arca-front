@@ -244,7 +244,9 @@ let scanning;
   await page.getByLabel('City').fill('Miami');
   await page.locator('select[autocomplete="address-level1"]').selectOption('FL');
   await page.getByLabel('ZIP code').fill('33101');
-  await page.locator('input[name=attorneyRange]').first().check({ force: true });
+  // The exact count (contracts 0.6.2): filled in from the quote when the results priced one, typed otherwise.
+  const attorneys = page.getByLabel('Licensed attorneys at the firm');
+  if (!(await attorneys.inputValue())) await attorneys.fill('5');
   await page.getByPlaceholder('Find a state').fill('Florida');
   await page.locator('label:has-text("Florida") input[type=checkbox]').first().check({ force: true });
   await next();
