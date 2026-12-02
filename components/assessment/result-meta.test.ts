@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { completedOn, versionLine } from "./result-meta";
+import { completedOn } from "./result-meta";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -18,17 +18,5 @@ describe("completedOn", () => {
   it("moves with the time zone", () => {
     vi.stubEnv("TZ", "Asia/Tokyo");
     expect(completedOn(lateEvening)).toBe("Nov 10, 2026");
-  });
-});
-
-describe("versionLine", () => {
-  it("prints the version numbers the back sends today, without the word demo", () => {
-    expect(versionLine("0.1.0-demo.1", "layer2-demo-fixed-coverage-0.1.0")).toBe("Question bank 0.1.0 · Scoring model 0.1.0");
-  });
-
-  it("drops the word from an id that has no version number", () => {
-    const line = versionLine("demo-v1", "rules-demo");
-    expect(line).toBe("Question bank v1 · Scoring model rules");
-    expect(line).not.toMatch(/demo/i);
   });
 });

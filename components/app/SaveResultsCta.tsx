@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, FolderCheck, History, ListChecks, LockKeyhole, Users } from "lucide-react";
-import { can, type AssessmentResult, type OrgView, type PlanView } from "@arca/contracts";
+import { can, isUnderwritingResult, type AssessmentResult, type OrgView, type PlanView } from "@arca/contracts";
 
 import { activeOrg } from "@/components/app/AppContext";
 import SimulationNotice from "@/components/app/SimulationNotice";
@@ -11,6 +11,7 @@ import { TierBadge } from "@/components/score";
 import { ApiError, pollScan } from "@/lib/api/client";
 import { recallSession } from "@/lib/api/session";
 import { attachAnalysis, createClaim, getMe, getPlans } from "@/lib/app/client";
+import { seedAttorneyCount } from "@/lib/app/pre-checkout";
 import { currentAppSession, savePendingClaim } from "@/lib/app/session";
 
 // An organization the analysis may be added to: the signed-in user's role adds analyses there and it has paid. Any other
@@ -115,6 +116,10 @@ export default function SaveResultsCta({ scanId, result }: { scanId: string; res
         router.push("/app");
       } else {
         savePendingClaim(claim);
+        // The count the quote was priced on, when the firm gave it (B1) or the website showed it: the pre-checkout opens with it.
+        if (result && isUnderwritingResult(result) && result.outcome.type === "quote" && !result.outcome.quote.buildUp.attorneyCountAssumed) {
+          seedAttorneyCount(claim.claimId, result.outcome.quote.buildUp.attorneys);
+        }
         router.push(`/app/signup?claim=${encodeURIComponent(claim.claimId)}`);
       }
     } catch (cause) {

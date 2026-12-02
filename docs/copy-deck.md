@@ -560,7 +560,15 @@ quedaron en noviembre de 2026, tras el primer scan real del fundador. Las pregun
 opciones, las ayudas y el texto de cada paso del plan los manda la API (banco de preguntas
 provisional) y no se transcriben aquí.*
 
-### Aviso de demo — uno solo por pantalla
+### Aviso de demo — retirado (Prompt 15, 2026-12-02)
+
+*Decisión del CEO para la demo de Lloyd's Lab, en todos los entornos (también arcacover.com): el flujo se lee como una
+cotización en firme. Ninguna pantalla de Capa 2 lleva aviso, y un test exige que ninguna diga "demo", "provisional",
+"illustrative", "indicative", "estimate" ni "not an offer". El campo `indicative: true` del contrato sigue llegando y no se
+muestra. Lo que sigue es el histórico del aviso.*
+
+> Último texto, retirado: **Provisional assessment.** The questions, the weights and the rates are provisional until a
+> carrier sets them. Any premium shown is an indicative estimate, not an offer of insurance.
 
 *Bloque dorado suave con icono de escudo, arriba de la columna principal, en **todas** las
 pantallas de Capa 2 (carga, pregunta, repaso, error, resultados). Es el único sitio donde la
@@ -717,15 +725,13 @@ decision on its own"). Antes las tres flags compartían la primera frase, que da
 fallo de recogida que no había ocurrido (hallazgo 12). Ninguna de las dos sale con la web
 ilegible: la línea "Based only on your answers…" ya lo dice.*
 
-**Pie** — *dos líneas pequeñas*
+**Pie** — *una línea pequeña*
 
 > Completed *[fecha]*
->
-> Question bank *[versión]* · Scoring model *[versión]*
 
 *La fecha va en la zona horaria del visitante, no en UTC: una firma de Florida que termina por
-la noche ya no lee la fecha de mañana. Las versiones son solo el número (`0.1.0`), sin la
-palabra "demo", que ya dice el aviso.*
+la noche ya no lee la fecha de mañana. La línea "Question bank [versión] · Scoring model [versión]" se retiró en el
+Prompt 15: se leía como build interno. Las versiones siguen en el PDF y en el panel State.*
 
 ### `/assessment/results` — guardar los resultados
 
@@ -762,6 +768,72 @@ muestran `/app/login`, `/app/signup`, la invitación, `/app/billing` y el checko
 > Simulated in live-debug: this account and its payment are held in memory for this debug session and reset when the API restarts.
 
 *En `mock` esa línea no sale: la franja ya dice que nada es real.*
+
+*Desde el 2026-12-02 (Prompt 14) solo sale después de una cotización (`quote`) y en los resultados anteriores al banco
+4.0, que no traen desenlace. Tras `schedule` o `declined` no sale: lleva el precio de la suscripción, y esas salidas no
+muestran ninguna cifra monetaria.*
+
+### `/assessment/results` — desenlaces del banco 4.0 (Prompt 14)
+
+*Los textos de `message`, `what`, `why` y los pasos del plan los escribe la API; aquí solo están los de la pantalla.*
+
+**`quote` — cotización** (Prompt 15: lenguaje de cotización en firme):
+
+| Elemento | Texto |
+|---|---|
+| Antetítulo | Your quote |
+| Titular | Your quote is ready. |
+| Prima | {prima} per year (sin línea debajo) |
+
+*Antes: "Your estimate" / "Your indicative estimate." (o "…, with a few steps.") y la línea "Indicative estimate, not an
+offer of insurance." bajo la prima.*
+
+**`quote` — condiciones**, en la misma tarjeta, debajo de la prima:
+
+| Elemento | Texto |
+|---|---|
+| Encabezado | To keep this rate |
+| Línea | {n} step(s) within the first {dueDays} days. |
+
+*Antes: "Within the first {dueDays} days".*
+
+**`schedule`** — se mantienen score, tier y desglose:
+
+| Elemento | Texto |
+|---|---|
+| Antetítulo | Next step |
+| Titular | An underwriter will finish this with you. (con `withWhom: senior underwriter`: A senior underwriter will finish this with you.) |
+| Apoyo | For firms with your profile, a named underwriter confirms the details before a quote. It's part of the process, not a sign that something went wrong. |
+| Debajo | el `message` de la API |
+| Botón | Book a time |
+
+*Antes: "Let's talk it through."*
+
+**Plan de acción — bajada** (Prompt 15): Suggested improvements based on your answers. Each point gain is counted on its
+own, so gains do not simply add up. *(Antes: "…is an estimate on its own, not a promised outcome.")*
+
+**`/score` — debajo de "Refine your score"** (Prompt 15): At most 10 questions · The pre-score is not a coverage
+decision. *(Antes: "Provisional rules · at most 10 questions".)*
+
+**`declined`** — la pantalla entera. Sin score, tier, desglose, cifras, notas, informe PDF ni "New scan":
+
+| Elemento | Texto |
+|---|---|
+| Antetítulo | Next step |
+| Titular | Not yet, and here is the way forward. |
+| Debajo | el `message` de la API |
+| Mejoras (título) | What would change the result. |
+| Mejoras (bajada) | Based on your answers, these are the changes that would make the biggest difference. |
+| Mejoras | los 3 primeros pasos del plan: título y "Next step: …", sin insignia de puntos |
+| Cierre (título) | Talk it through with us. |
+| Cierre (línea) | You can run a new assessment in {N} day(s). |
+| Botón | Talk to us |
+
+### `/assessment` — texto de carga
+
+> We're preparing your questions across three areas: AI and data governance, professional standing and firm maturity.
+
+*Antes: "…across six areas of AI governance."*
 
 ---
 
@@ -906,7 +978,7 @@ modos simulados los cuatro primeros pasos son los mismos y el quinto lleva al ch
 | Paso | Titular · ayuda (columna izquierda) | Tarjeta |
 |---|---|---|
 | 1 | Save your results in five short steps. · Tell us who you are and which firm the account is for. Nothing is charged before the last step. | Tell us about you: Work email (bloqueado; "From your scan. Your account uses this address.") · Full name · Your role (Managing partner, Partner, Office manager, Other) · Phone (optional) |
-| 2 | The firm behind the results. · The legal name and the address go on your invoices, so the payment form does not ask for them again. | Your firm: Firm legal name · EIN (optional; "It goes on your invoices as the firm's tax ID.") · Street address · City · State · ZIP code · Attorneys at the firm (1, 2–5, 6–20, 21–50, 50+) · States where the firm practices (Find a state; "{n} selected: …") |
+| 2 | The firm behind the results. · The legal name and the address go on your invoices, so the payment form does not ask for them again. | Your firm: Firm legal name · EIN (optional; "It goes on your invoices as the firm's tax ID.") · Street address · City · State · ZIP code · Licensed attorneys at the firm (a number, 1 to 500, filled in with the count the quote was priced on; "The exact number. It is the count your premium is priced on.") · States where the firm practices (Find a state; "{n} selected: …") |
 | 3 | Choose how you pay. · Monthly or annual, the same workspace. You can change plan or cancel from Billing. | Choose your plan: los planes de la API ("Billed every month" / "Billed once a year") · What {Firm} gets: The analysis you just ran, saved to {Firm}, with its action plan. · A workspace for your colleagues: invite them and choose what each one can do. · Manage or cancel the plan from Billing. · Billed in US dollars, by card. Nothing is charged before the payment step. |
 | 4 | One step from your results. · We'll send a 6-digit code to verify it's you. No password, now or later. (tras pedirlo: Check your inbox. · Type the 6-digit code we just sent. It creates your account and saves your results.; simulado: Confirm the email of your scan to create your account.) | Verify your email: chip con la inicial, el email y "From your scan" · We'll send a 6-digit code to this address to verify it's you — no password. The code creates your account. · Send my code · Back. Con sesión: "You're signed in as {email}, so there is no code to type." · Continue to payment. Simulado: Confirm {email} to create your account and your organization. · Create my account |
 | 5 | Last step: payment. · By card, through Stripe, in US dollars. Your account and your results are already saved. | Payment: Your account and {Firm} are ready. {plan}, {precio}. · Checkout de Stripe incrustado (simulado: Continue to payment) · Prefer to pay later? You can finish later from Billing. Go to Billing |
@@ -920,7 +992,7 @@ modos simulados los cuatro primeros pasos son los mismos y el quinto lleva al ch
 | Razón social | Enter the firm's legal name. |
 | EIN | An EIN has 9 digits, like 12-3456789. You can leave it empty. |
 | Dirección | Enter the street address. · Enter the city. · Choose the state. · Enter a 5-digit ZIP code, or ZIP+4. |
-| Abogados | Choose how many attorneys work at the firm. |
+| Abogados | Enter how many licensed attorneys work at the firm, from 1 to 500. |
 | Estados | Choose at least one state where the firm practices. |
 | Plan | Choose a plan. |
 | El pago no abre | (mensaje de la API) · Try again. Ya pagado: Your organization's plan is already active. · Go to your workspace. Sin clave de Stripe: Payments are not available in this environment yet. Your account is saved: you can pay later from Billing. |
