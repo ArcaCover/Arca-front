@@ -84,7 +84,7 @@ function NewActionForm({
       </label>
       <label className="block">
         <span className="font-semibold">Details</span>
-        <span className="ml-1 text-marino/60">(optional)</span>
+        <span className="ml-1 text-marino/65">(optional)</span>
         <textarea
           rows={3}
           maxLength={2000}

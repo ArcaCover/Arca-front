@@ -72,9 +72,9 @@ export function Dialog({
             : "absolute left-1/2 top-1/2 flex max-h-[85vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-3xl bg-white shadow-2xl"
         }
       >
-        <div className="flex items-start justify-between gap-4 border-b border-marino/10 px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-marino/[0.08] px-6 py-4">
           <div>
-            <h2 id={titleId} className="font-heading text-lg font-semibold">
+            <h2 id={titleId} className="font-heading text-lg font-medium">
               {title}
             </h2>
             {description && <p className="mt-1 text-sm text-marino/70">{description}</p>}
@@ -84,7 +84,7 @@ export function Dialog({
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-5 text-sm">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-marino/10 px-6 py-4">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-marino/[0.08] px-6 py-4">{footer}</div>}
       </div>
     </div>
   );

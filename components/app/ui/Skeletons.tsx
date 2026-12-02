@@ -6,7 +6,7 @@ import { Skeleton, SkeletonRegion, SkeletonText } from "@/components/ui/Skeleton
 /** Rows of a list as /app draws them: an optional avatar, a title and a detail line, an optional control at the end. */
 export function RowsSkeleton({ rows = 3, avatar = false, action = false }: { rows?: number; avatar?: boolean; action?: boolean }) {
   return (
-    <span aria-hidden className="block divide-y divide-marino/10">
+    <span aria-hidden className="block divide-y divide-marino/[0.08]">
       {Array.from({ length: rows }, (_, index) => (
         <span key={index} className="flex items-center gap-3 py-3">
           {avatar && <Skeleton className="h-9 w-9 shrink-0 rounded-full" />}
@@ -26,7 +26,7 @@ export function CardShape({
   rows = 3, avatar = false, action = false, className = "",
 }: { rows?: number; avatar?: boolean; action?: boolean; className?: string }) {
   return (
-    <span aria-hidden className={`block rounded-3xl border border-marino/10 bg-white p-5 sm:p-6 ${className}`}>
+    <span aria-hidden className={`block rounded-3xl border border-marino/[0.08] bg-white p-5 sm:p-6 ${className}`}>
       <Skeleton className="h-5 w-40" />
       <Skeleton className="mt-2 h-3 w-64 max-w-full" />
       <span className="mt-4 block">
@@ -47,15 +47,15 @@ export function CardSkeleton({
   );
 }
 
-/** The StatCard tiles: icon, label, figure. `grid` is the classes of the grid they replace. */
+/** The StatGrid panel and its cells: label, figure, hint. `grid` is the classes of the grid they replace. */
 export function StatTilesSkeleton({ count, grid }: { count: number; grid: string }) {
   return (
-    <span aria-hidden className={`grid gap-4 ${grid}`}>
+    <span aria-hidden className={`grid gap-px overflow-hidden rounded-3xl border border-marino/[0.08] bg-marino/[0.08] ${grid}`}>
       {Array.from({ length: count }, (_, index) => (
-        <span key={index} className="block rounded-3xl border border-marino/10 bg-white p-5">
-          <Skeleton className="h-9 w-9 rounded-2xl" />
-          <Skeleton className="mt-4 h-3 w-24" />
-          <Skeleton className="mt-2 h-7 w-16" />
+        <span key={index} className="block bg-white p-5 sm:p-6">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="mt-4 h-8 w-16" />
+          <Skeleton className="mt-2.5 h-3 w-24" />
         </span>
       ))}
     </span>
@@ -65,9 +65,9 @@ export function StatTilesSkeleton({ count, grid }: { count: number; grid: string
 /** AnalysisCard: header, the half-circle gauge with its tier, and the category bars. */
 export function AnalysisCardSkeleton() {
   return (
-    <span aria-hidden className="block rounded-3xl border border-marino/10 bg-white p-6">
+    <span aria-hidden className="block rounded-3xl border border-marino/[0.08] bg-white p-6">
       <span className="flex flex-wrap items-baseline justify-between gap-2">
-        <Skeleton className="h-5 w-44" />
+        <Skeleton className="h-6 w-44" />
         <Skeleton className="h-3 w-40" />
       </span>
       <span className="mt-6 flex flex-col gap-6 sm:flex-row">
@@ -107,7 +107,7 @@ export function AnalysisDetailSkeleton() {
           <Skeleton className="h-9 w-48 rounded-full" />
         </span>
       </span>
-      <span aria-hidden className="flex gap-4 border-b border-marino/10 px-3 pb-3 pt-2.5">
+      <span aria-hidden className="flex gap-6 border-b border-marino/[0.08] pb-3 pt-1">
         {["w-16", "w-16", "w-24", "w-14"].map((width, index) => (
           <Skeleton key={index} className={`h-4 ${width}`} />
         ))}
@@ -129,7 +129,7 @@ export function PageSkeleton({ label }: { label: string }) {
         <Skeleton className="mt-3 h-3.5 w-96 max-w-full" />
       </span>
       <StatTilesSkeleton count={3} grid="sm:grid-cols-3" />
-      <span className="mt-6 block rounded-3xl border border-marino/10 bg-white p-5 sm:p-6">
+      <span className="mt-6 block rounded-3xl border border-marino/[0.08] bg-white p-5 sm:p-6">
         <Skeleton className="h-5 w-40" />
         <span className="mt-4 block">
           <RowsSkeleton rows={3} />
@@ -149,22 +149,22 @@ export function AppShellSkeleton({ top }: { top: string }) {
       <aside
         aria-hidden
         style={{ top }}
-        className="fixed bottom-0 left-0 z-40 hidden w-64 flex-col border-r border-marino/10 bg-white lg:flex"
+        className="fixed bottom-0 left-0 z-40 hidden w-64 flex-col border-r border-marino/[0.08] bg-white lg:flex"
       >
-        <span className="block px-5 pb-2 pt-5">
+        <span className="flex h-16 items-center px-6">
           <Skeleton className="h-6 w-20" />
         </span>
-        <span className="block flex-1 space-y-2 px-6 py-5">
-          <Skeleton className="mb-4 h-2.5 w-20" />
+        <span className="block flex-1 space-y-4 px-6 pt-2">
+          <Skeleton className="mb-3 h-3 w-20" />
           {Array.from({ length: 6 }, (_, index) => (
             <Skeleton key={index} className="h-5 w-36" />
           ))}
-          <Skeleton className="mb-4 mt-7 h-2.5 w-24" />
+          <Skeleton className="mb-3 mt-6 h-3 w-24" />
           {Array.from({ length: 4 }, (_, index) => (
             <Skeleton key={index} className="h-5 w-32" />
           ))}
         </span>
-        <span className="flex items-center gap-3 border-t border-marino/10 p-4">
+        <span className="flex items-center gap-3 border-t border-marino/[0.08] px-6 py-4">
           <Skeleton className="h-9 w-9 rounded-full" />
           <span className="flex-1 space-y-2">
             <Skeleton className="h-3.5 w-28" />
@@ -173,7 +173,7 @@ export function AppShellSkeleton({ top }: { top: string }) {
         </span>
       </aside>
       <div className="lg:pl-64">
-        <div aria-hidden className="flex items-center gap-3 border-b border-marino/10 bg-white/90 px-4 py-3 sm:px-6 lg:px-10">
+        <div aria-hidden className="flex h-16 items-center gap-3 border-b border-marino/[0.08] bg-white px-4 sm:px-6 lg:px-10">
           <Skeleton className="h-9 w-9 rounded-full lg:hidden" />
           <Skeleton className="h-4 w-36" />
           <span className="ml-auto flex items-center gap-2">
@@ -182,7 +182,7 @@ export function AppShellSkeleton({ top }: { top: string }) {
             <Skeleton className="h-9 w-9 rounded-full" />
           </span>
         </div>
-        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+        <main className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 sm:px-6 lg:px-10 lg:pt-10">
           <PageSkeleton label="Loading your account…" />
         </main>
       </div>

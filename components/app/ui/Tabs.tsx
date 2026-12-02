@@ -22,7 +22,7 @@ export function Tabs<K extends string>({
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-marino/10">
+      <div role="tablist" aria-label={label} className="flex gap-6 overflow-x-auto border-b border-marino/[0.08]">
         {items.map((item, index) => {
           const selected = item.key === active;
           return (
@@ -39,13 +39,13 @@ export function Tabs<K extends string>({
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(item.key)}
               onKeyDown={event => onKey(event, index)}
-              className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold ${
-                selected ? "border-oro text-marino" : "border-transparent text-marino/60 hover:text-marino"
+              className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 pb-3 pt-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cielo ${
+                selected ? "border-marino text-marino" : "border-transparent text-marino/65 hover:text-marino"
               }`}
             >
               {item.label}
               {item.count !== undefined && (
-                <span className="rounded-full bg-marino/5 px-1.5 text-[11px] text-marino/70">{item.count}</span>
+                <span className="rounded-full bg-marino/[0.06] px-1.5 text-xs tabular-nums text-marino/75">{item.count}</span>
               )}
             </button>
           );
@@ -70,10 +70,10 @@ export function FilterPills<K extends string>({
           type="button"
           aria-pressed={item.key === active}
           onClick={() => onChange(item.key)}
-          className="rounded-full border border-marino/15 bg-white px-3 py-1.5 text-xs font-semibold text-marino/75 aria-pressed:border-marino aria-pressed:bg-marino aria-pressed:text-white"
+          className="inline-flex h-8 items-center rounded-full border border-marino/15 bg-white px-3 text-xs font-medium text-marino/75 transition-colors hover:border-marino/30 hover:text-marino focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cielo aria-pressed:border-marino aria-pressed:bg-marino aria-pressed:text-white"
         >
           {item.label}
-          {item.count !== undefined && <span className="ml-1.5 opacity-70">{item.count}</span>}
+          {item.count !== undefined && <span className="ml-1.5 tabular-nums opacity-70">{item.count}</span>}
         </button>
       ))}
     </div>
