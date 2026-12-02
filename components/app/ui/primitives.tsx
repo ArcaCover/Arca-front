@@ -82,9 +82,10 @@ export function StatCard({
 }: { label: string; value: ReactNode; hint?: ReactNode; icon: Icon; sample?: boolean; href?: string }) {
   const body = (
     <>
-      {/* The label is the cell's own child and the sample mark sits apart in the corner, so the label reads alone. */}
+      {/* The label is the cell's own child and the sample mark sits apart: in the corner, or under the hint on a phone, so
+          the figures of a row stay level. */}
       {sample && (
-        <span className="mb-2 block sm:absolute sm:right-6 sm:top-6 sm:mb-0">
+        <span className="order-last mt-3 block sm:absolute sm:right-6 sm:top-6 sm:mt-0">
           <SampleBadge />
         </span>
       )}
@@ -96,7 +97,7 @@ export function StatCard({
       {hint && <p className="mt-2.5 text-xs text-marino/65">{hint}</p>}
     </>
   );
-  const cls = "relative block bg-white p-5 sm:p-6";
+  const cls = "relative flex flex-col bg-white p-5 sm:p-6";
   return href ? (
     <Link href={href} className={`${cls} transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cielo`}>
       {body}

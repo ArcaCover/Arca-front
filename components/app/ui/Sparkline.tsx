@@ -24,11 +24,11 @@ function smoothPath(xs: number[], ys: number[]): string {
 /**
  * A line chart drawn with SVG, no chart library (spec 2026-10-29 §3). The line is drawn in a stretched 100×100 box so it
  * fills any width; the dots and labels are HTML laid over it at the same percentages, so they stay round and readable on
- * a phone. The scale fits the values to the nearest ten and labels its ticks. The figure carries its own label and a
+ * a phone. The scale is labelled at its ticks. The figure carries its own label and a
  * visually hidden table, so the numbers are readable without seeing the line.
  */
 export function Sparkline({
-  points, label, min, max, height = 240, fill = false,
+  points, label, min = 0, max = 100, height = 240, fill = false,
 }: {
   points: Point[];
   label: string;
@@ -38,9 +38,8 @@ export function Sparkline({
   /** Grows to the height its card is given (the card a flex column), never below `height`. */
   fill?: boolean;
 }) {
-  const values = points.map(point => point.value);
-  const low = min ?? Math.max(0, Math.floor((Math.min(...values) - 5) / 10) * 10);
-  const high = max ?? Math.min(100, Math.ceil((Math.max(...values) + 5) / 10) * 10);
+  // The score's own scale, 0 to 100 as the gauge draws it, so a change looks no bigger than it is.
+  const [low, high] = [min, max];
   const step = high - low > 40 ? 20 : 10;
   const ticks = Array.from({ length: Math.floor((high - low) / step) + 1 }, (_, index) => low + index * step);
   const x = (index: number) => (index * 100) / Math.max(1, points.length - 1);
@@ -62,7 +61,7 @@ export function Sparkline({
             </div>
           ))}
           <svg role="img" aria-label={label} viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
-            <path d={area} className="fill-cielo/15" />
+            <path d={area} className="fill-cielo/10" />
             <path
               d={line}
               className="fill-none stroke-marino"
