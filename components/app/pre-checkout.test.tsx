@@ -150,7 +150,7 @@ describe("the pre-checkout, steps 1 to 3", () => {
     await fillYou();
     await userEvent.click(button("Continue"));
     for (const text of ["Enter the firm's legal name.", "Enter the street address.", "Enter the city.", "Choose the state.",
-      "Enter a 5-digit ZIP code, or ZIP+4.", "Choose how many attorneys work at the firm.", "Choose at least one state where the firm practices."]) {
+      "Enter a 5-digit ZIP code, or ZIP+4.", "Enter how many licensed attorneys work at the firm, from 1 to 500.", "Choose at least one state where the firm practices."]) {
       expect(screen.getByText(text)).toBeTruthy();
     }
     expect(document.activeElement).toBe(screen.getByLabelText("Firm legal name"));
