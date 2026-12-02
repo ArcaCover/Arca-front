@@ -109,7 +109,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               rememberOrg(event.target.value);
               setPicked(event.target.value);
             }}
-            className="max-w-[12rem] rounded-full border border-marino/20 bg-white px-3 py-1.5 font-semibold sm:max-w-xs"
+            className="h-9 max-w-[12rem] rounded-full border border-marino/15 bg-white px-3 font-heading font-medium sm:max-w-xs"
           >
             {state.me.organizations.map(option => (
               <option key={option.id} value={option.id}>
@@ -119,7 +119,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </select>
         </label>
       ) : (
-        <span className="block truncate font-heading font-semibold">{context.org.name}</span>
+        <span className="block truncate font-heading font-medium">{context.org.name}</span>
       );
     return (
       <div
@@ -142,7 +142,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 />
                 <div className="lg:pl-64">
                   <TopBar organization={organization} onMenu={() => setMenuOpen(true)} top={debugStrip() ? "1.5rem" : "0px"} />
-                  <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+                  <main className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 sm:px-6 lg:px-10 lg:pt-10">
                     <OrgNotices pathname={pathname} />
                     {/* A page the role does not open never mounts (DN-11 §6.1), unless the debug switch shows it. */}
                     {canOpen(context.org.role, pathname, forbiddenShown) ? children : <RoleGate pathname={pathname} />}
@@ -216,7 +216,7 @@ const debugStrip = () =>
 function Frame({ header, wide = false, children }: { header?: ReactNode; wide?: boolean; children: ReactNode }) {
   return (
     <div className={`min-h-screen text-marino${wide ? " assessment-canvas" : ""}${debugStrip() ? " pt-6" : ""}`}>
-      <header className={`flex flex-wrap items-center justify-between gap-4 px-6 py-4${wide ? " mx-auto max-w-[1240px] sm:px-8 lg:px-12" : " border-b border-marino/10 bg-white"}`}>
+      <header className={`flex flex-wrap items-center justify-between gap-4 px-6 py-4${wide ? " mx-auto max-w-[1240px] sm:px-8 lg:px-12" : " border-b border-marino/[0.08] bg-white"}`}>
         <Link href="/app" aria-label="Arca" className="rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-marino">
           <ArcaWordmark className="h-6 w-auto text-marino" />
         </Link>
