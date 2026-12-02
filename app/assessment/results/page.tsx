@@ -14,6 +14,7 @@ import {
 import { isUnderwritingResult, type AssessmentResult } from "@arca/contracts";
 import SaveResultsCta from "@/components/app/SaveResultsCta";
 import AssessmentShell from "@/components/assessment/AssessmentShell";
+import DeclinedResult from "@/components/assessment/DeclinedResult";
 import UnderwritingOutcome from "@/components/assessment/UnderwritingOutcome";
 import { completedOn, versionLine } from "@/components/assessment/result-meta";
 import {
@@ -154,6 +155,11 @@ function ResultsScreen() {
   }, [scanId, requestedId, attempt]);
 
   const notes = result ? resultNotes(result.flags) : [];
+  // Bank 4.0's outcome, when there is one. A decline replaces the whole result: no score, no tier, no breakdown, no notes
+  // (which could hint at the answer that settled it) and no report, which prints the score. Results stored before bank
+  // 4.0 have no outcome and keep the screen they had.
+  const outcome = result && isUnderwritingResult(result) ? result.outcome : null;
+  const declined = outcome?.type === "declined" ? outcome.declined : null;
 
   return (
     <AssessmentShell
@@ -215,6 +221,13 @@ function ResultsScreen() {
       ) : (
         result && (
           <>
+            {declined ? (
+              <DeclinedResult
+                declined={declined}
+                steps={result.actionPlan.map((item) => ({ id: item.id, title: item.title, detail: nextStep(item.detail) }))}
+              />
+            ) : (
+            <>
             <section className="overflow-hidden rounded-[28px] border border-marino/8 bg-white p-6 shadow-sm sm:p-8">
               <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-marino/70">
                 <FileCheck2 aria-hidden className="h-4 w-4" />
@@ -403,12 +416,16 @@ function ResultsScreen() {
                 </ul>
               </details>
             )}
+            </>
+            )}
             {/* The webapp exists in the debug modes, simulated by default, and in production once NEXT_PUBLIC_WEBAPP_ENABLED
                 says the back is on with the real accounts; until then the back answers 501 there (DN-13 §7.6, §8.1). Literal
                 comparisons, as DN-09 asks. */}
+            {/* It carries the subscription's price, so it only follows a quote: after a booking link or a decline no price
+                of any kind is on the screen. Results from before bank 4.0 have no outcome and keep it. */}
             {(process.env.NEXT_PUBLIC_ARCA_MODE === "mock" || process.env.NEXT_PUBLIC_ARCA_MODE === "live-debug" ||
               process.env.NEXT_PUBLIC_WEBAPP_ENABLED === "true") &&
-              scanId && <SaveResultsCta scanId={scanId} result={result} />}
+              scanId && (outcome === null || outcome.type === "quote") && <SaveResultsCta scanId={scanId} result={result} />}
             <div className="mt-8 flex items-center justify-between gap-3 border-t border-marino/10 pt-5">
               <span className="text-[10px] leading-5 text-marino/70">
                 Completed {completedOn(result.completedAt)}
@@ -417,13 +434,16 @@ function ResultsScreen() {
                   ? versionLine(result.bankVersion, result.configVersion)
                   : versionLine(result.bankVersion, result.scoringVersion)}
               </span>
-              <Link
-                href="/quote"
-                className="inline-flex items-center gap-2 rounded-full border border-marino/20 px-4 py-2.5 text-xs font-semibold text-marino hover:bg-white"
-              >
-                New scan
-                <ArrowRight aria-hidden className="h-3.5 w-3.5" />
-              </Link>
+              {/* A decline says when a new assessment can run, so it offers no immediate new scan. */}
+              {!declined && (
+                <Link
+                  href="/quote"
+                  className="inline-flex items-center gap-2 rounded-full border border-marino/20 px-4 py-2.5 text-xs font-semibold text-marino hover:bg-white"
+                >
+                  New scan
+                  <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </div>
           </>
         )

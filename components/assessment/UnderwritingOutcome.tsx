@@ -4,9 +4,11 @@ import { useState } from "react";
 import { CalendarClock, CheckCircle2, ExternalLink } from "lucide-react";
 import type { UnderwritingResult } from "@arca/contracts";
 
-// Bank 4.0's outcome (DN-14 in Arca-back): a quote, a booking link or a decline. Only a quote shows a number, and every
-// figure comes from the API: the limit selector only switches between the premiums it already priced.
+// Bank 4.0's outcome (DN-14 in Arca-back) beside the score: a quote or a booking link. A decline has its own screen
+// (DeclinedResult). Only a quote shows a number, and every figure comes from the API: the limit selector only switches between the premiums it already priced.
 export const INDICATIVE_LINE = "Indicative estimate, not an offer of insurance.";
+export const SCHEDULE_LINE = "For firms with your profile, a named underwriter confirms the details before a quote. "
+  + "It's part of the process, not a sign that something went wrong.";
 
 const usd = (value: number) =>
   value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -53,7 +55,12 @@ export default function UnderwritingOutcome({ outcome }: { outcome: Underwriting
         <p className="mt-2 text-xs leading-6 text-marino/70">{INDICATIVE_LINE}</p>
         {quote.conditions.length > 0 && (
           <div className="mt-6 border-t border-marino/10 pt-5">
-            <h3 className="font-heading text-[16px] font-medium">Within the first {quote.conditions[0]!.dueDays} days</h3>
+            {/* What keeps the rate, not a penalty: the API writes each condition, the screen only frames the block. */}
+            <h3 className="font-heading text-[16px] font-medium">To keep this rate</h3>
+            <p className="mt-1 text-xs leading-6 text-marino/70">
+              {quote.conditions.length} {quote.conditions.length === 1 ? "step" : "steps"} within the first{" "}
+              {quote.conditions[0]!.dueDays} days.
+            </p>
             <ul className="mt-3 space-y-3">
               {quote.conditions.map((condition) => (
                 <li key={condition.fromQuestion} className="flex items-start gap-3 text-sm leading-6">
@@ -71,23 +78,26 @@ export default function UnderwritingOutcome({ outcome }: { outcome: Underwriting
     );
   }
 
-  const next = outcome.type === "schedule" ? outcome.schedule : outcome.type === "declined" ? outcome.declined : null;
-  if (!next) return null;
+  // A decline is a screen of its own (DeclinedResult), with no score around it.
+  if (outcome.type !== "schedule") return null;
+  const { schedule } = outcome;
   return (
     <section className="mt-7 rounded-[28px] border border-marino/8 bg-white p-6 sm:p-8" aria-labelledby="next-heading">
       <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-marino/70">Next step</p>
       <h2 id="next-heading" className="mt-2 font-heading text-2xl font-medium tracking-tight">
-        {outcome.type === "schedule" ? "Let’s talk it through." : "Not yet, and here is the way forward."}
+        {schedule.withWhom === "senior underwriter" ? "A senior underwriter" : "An underwriter"} will finish this with you.
       </h2>
-      <p className="mt-3 text-sm leading-7 text-marino/75">{next.message}</p>
+      {/* A firm that scores high and is then asked to book a call should read it as service, not as a problem. */}
+      <p className="mt-3 text-sm leading-7 text-marino/75">{SCHEDULE_LINE}</p>
+      <p className="mt-3 text-sm leading-7 text-marino/75">{schedule.message}</p>
       <a
-        href={next.bookingUrl}
+        href={schedule.bookingUrl}
         target="_blank"
         rel="noopener noreferrer"
         className="mt-5 inline-flex items-center gap-2 rounded-full bg-oro px-5 py-3 text-sm font-semibold text-marino focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-marino"
       >
         <CalendarClock aria-hidden className="h-4 w-4" />
-        {outcome.type === "schedule" ? "Book a time" : "Talk to us"}
+        Book a time
         <ExternalLink aria-hidden className="h-3.5 w-3.5" />
       </a>
     </section>

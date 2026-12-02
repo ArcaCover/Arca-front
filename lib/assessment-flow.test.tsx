@@ -11,7 +11,7 @@ import { ApiError, completeAssessment, downloadAssessmentReport, getAssessment, 
 import { saveFile } from "@/lib/api/download";
 import { recallSession, rememberSession } from "@/lib/api/session";
 import { recallAssessment, rememberAssessment } from "@/lib/api/assessment-session";
-import { fixtureAssessment, fixtureAssessmentResult, fixtureQuestion } from "@/lib/test-fixtures/assessment";
+import { fixtureAssessment, fixtureAssessmentResult, fixtureQuestion, fixtureUnderwritingResult } from "@/lib/test-fixtures/assessment";
 import { fixtureResult } from "@/lib/api/fixture";
 
 const navigation = vi.hoisted(() => ({
@@ -705,6 +705,51 @@ describe("saving the results to the webapp", () => {
     expect(heading.closest("section")!.contains(simulation())).toBe(true);
     // The screen's one disclosure stays the shell's: this line is about the account, and repeats none of its words.
     expect(simulation()!.textContent).not.toMatch(/demo|provisional|illustrative/i);
+  });
+});
+
+describe("bank 4.0's three outcomes on the results", () => {
+  const BOOKING = "https://calendly.com/arcacover/discovery";
+  const schedule = () => fixtureUnderwritingResult({ outcome: { type: "schedule", schedule: {
+    message: "A member of our underwriting team will go through your answers with you.", bookingUrl: BOOKING, withWhom: "underwriter" } } });
+  const declined = () => fixtureUnderwritingResult({
+    compositeScore: 21, tier: "CRITICAL",
+    outcome: { type: "declined", declined: { message: "We can't offer coverage on these answers yet.", bookingUrl: BOOKING, reassessAfterDays: 90 } },
+    flags: ["NO_HUMAN_REVIEW", "PROVISIONAL_RATES"],
+    actionPlan: Array.from({ length: 4 }, (_, index) => ({ id: `improve:Q${index}`, domain: "ai_data_governance" as const,
+      title: `Step ${index + 1}`, detail: `Next step: change ${index + 1}.`, pointsGain: 4 })),
+  });
+  // The webapp's offer carries the subscription's price; mock is a mode that shows it.
+  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_ARCA_MODE", "mock"));
+
+  it("keeps the offer to save the results after a quote", async () => {
+    vi.mocked(getAssessmentResult).mockResolvedValue(fixtureUnderwritingResult());
+    render(<AssessmentResultsPage />);
+    expect(await screen.findByRole("heading", { name: /start closing the gaps/ })).toBeTruthy();
+  });
+
+  it("shows the score, the tier and the breakdown after a booking link, and no price anywhere", async () => {
+    vi.mocked(getAssessmentResult).mockResolvedValue(schedule());
+    render(<AssessmentResultsPage />);
+    await screen.findByRole("img", { name: "AI Governance Score: 84 out of 100" });
+    expect(screen.getByText("Professional Standing")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Book a time/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /start closing the gaps/ })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\$\d/);
+  });
+
+  it("shows a decline without score, tier, breakdown, notes, report or price", async () => {
+    vi.mocked(getAssessmentResult).mockResolvedValue(declined());
+    render(<AssessmentResultsPage />);
+    await screen.findByText("We can't offer coverage on these answers yet.");
+    expect(screen.queryByRole("img", { name: /AI Governance Score/ })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/CRITICAL|Critical|\b21\b|\$\d|points|Professional Standing|Confidence/);
+    expect(screen.queryByText(/Notes for review/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Download report/ })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /start closing the gaps/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /New scan/ })).toBeNull();
+    expect(screen.getAllByText(/^Step \d$/)).toHaveLength(3);
+    expect(screen.getByRole("link", { name: /Talk to us/ }).getAttribute("href")).toBe(BOOKING);
   });
 });
 

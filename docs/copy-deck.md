@@ -763,6 +763,55 @@ muestran `/app/login`, `/app/signup`, la invitación, `/app/billing` y el checko
 
 *En `mock` esa línea no sale: la franja ya dice que nada es real.*
 
+*Desde el 2026-12-02 (Prompt 14) solo sale después de una cotización (`quote`) y en los resultados anteriores al banco
+4.0, que no traen desenlace. Tras `schedule` o `declined` no sale: lleva el precio de la suscripción, y esas salidas no
+muestran ninguna cifra monetaria.*
+
+### `/assessment/results` — desenlaces del banco 4.0 (Prompt 14)
+
+*Los textos de `message`, `what`, `why` y los pasos del plan los escribe la API; aquí solo están los de la pantalla.*
+
+**`quote` — condiciones**, en la misma tarjeta, debajo de la prima:
+
+| Elemento | Texto |
+|---|---|
+| Encabezado | To keep this rate |
+| Línea | {n} step(s) within the first {dueDays} days. |
+
+*Antes: "Within the first {dueDays} days".*
+
+**`schedule`** — se mantienen score, tier y desglose:
+
+| Elemento | Texto |
+|---|---|
+| Antetítulo | Next step |
+| Titular | An underwriter will finish this with you. (con `withWhom: senior underwriter`: A senior underwriter will finish this with you.) |
+| Apoyo | For firms with your profile, a named underwriter confirms the details before a quote. It's part of the process, not a sign that something went wrong. |
+| Debajo | el `message` de la API |
+| Botón | Book a time |
+
+*Antes: "Let's talk it through."*
+
+**`declined`** — la pantalla entera. Sin score, tier, desglose, cifras, notas, informe PDF ni "New scan":
+
+| Elemento | Texto |
+|---|---|
+| Antetítulo | Next step |
+| Titular | Not yet, and here is the way forward. |
+| Debajo | el `message` de la API |
+| Mejoras (título) | What would change the result. |
+| Mejoras (bajada) | Based on your answers, these are the changes that would make the biggest difference. |
+| Mejoras | los 3 primeros pasos del plan: título y "Next step: …", sin insignia de puntos |
+| Cierre (título) | Talk it through with us. |
+| Cierre (línea) | You can run a new assessment in {N} day(s). |
+| Botón | Talk to us |
+
+### `/assessment` — texto de carga
+
+> We're preparing your questions across three areas: AI and data governance, professional standing and firm maturity.
+
+*Antes: "…across six areas of AI governance."*
+
 ---
 
 ## ⌦ Apéndice — texto retirado de la landing
