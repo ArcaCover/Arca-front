@@ -119,7 +119,7 @@ describe("the action plan by role", () => {
     expect(screen.getByText(/A new analysis updates the score\./)).toBeTruthy();
     expect(screen.getByText("From your assessment")).toBeTruthy();
     expect(screen.getByText("Added by your team")).toBeTruthy();
-    expect(screen.getByText("+5 demo pts")).toBeTruthy();
+    expect(screen.getByText("+5 pts")).toBeTruthy();
     expect(screen.queryByText("Sample data")).toBeNull();
 
     expect(status("Document the policy")).toBeTruthy();
@@ -189,9 +189,9 @@ describe("the action plan by role", () => {
     inApp("/app/action-plan", <ActionPlanPage />);
 
     await list("Actions to do");
-    const card = screen.getByText("Demo points still open").parentElement!;
+    const card = screen.getByText("Points still open").parentElement!;
     expect(card.textContent).toContain("+8.2");
-    expect(within(card).getByText("Each open action's own demo estimate, added up. They were not estimated together.")).toBeTruthy();
+    expect(within(card).getByText("Each open action's own gain, added up. They were not measured together.")).toBeTruthy();
     expect(screen.queryByText(/Estimated by the assessment's demo model/)).toBeNull();
   });
 

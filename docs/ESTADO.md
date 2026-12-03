@@ -1,11 +1,12 @@
 # Estado — Arca-front
 
-Última actualización: 2026-12-03. Protocolo en `CLAUDE.md` ("Protocolo entre sesiones"). Lo permanente va en `CLAUDE.md`.
+Última actualización: 2026-12-03 (tarde). Protocolo en `CLAUDE.md` ("Protocolo entre sesiones"). Lo permanente va en `CLAUDE.md`.
 
 ## Ramas y PRs abiertos
 
-- Ninguno. PR #55 (`reassessment_locked` en `/quote`) y PR #56 (CLAUDE.md alineado con el back): **fusionados**.
-- PR #49 (Prompts 14 y 15: tres desenlaces, cotización en firme sin avisos de provisionalidad): **fusionado**.
+- `claude/happy-thompson-hahcpf`: tres arreglos pequeños ("My account" → `/app`, sin lenguaje provisional en `/app`,
+  rechazos sin score ni tier en `/app/analyses`). `main` está protegida: va por PR, a fusionar por el fundador.
+- Fusionados: #49, #55, #56, #57.
 
 ## A medias / bloqueado
 

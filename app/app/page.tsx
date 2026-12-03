@@ -342,7 +342,7 @@ function Overview() {
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">{item.title}</p>
                   <p className="text-xs text-marino/60">
-                    {item.pointsGain !== null && `+${item.pointsGain} demo pts · `}
+                    {item.pointsGain !== null && `+${item.pointsGain} pts · `}
                     {mine(item) ? "Assigned to you" : (item.assignee?.email ?? "Unassigned")}
                     {item.dueDate && ` · due ${formatDate(item.dueDate)}`}
                   </p>

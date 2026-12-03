@@ -1195,12 +1195,15 @@ pendientes de producto. **Al añadir un `TODO` nuevo, añadirlo también aquí.*
 
 - **La confirmación de compra no tiene destino coherente en `/app`** (diciembre 2026): `/app` no tiene
   nada de pólizas (ver "Capa 3 — estado real" al final).
-- **`/app/analyses` muestra score y tier de un assessment rechazado** (`headline()` en
-  `components/app/useAnalyses.ts` y `summary()` en `components/app/AnalysisCard.tsx` no miran
-  `outcome`). Hoy es inalcanzable porque "Keep these results" no aparece tras un rechazo, pero la fuga
-  está latente.
-- **"My account" del navbar es `href="#"`** en escritorio y móvil (`components/Navbar.tsx`).
-- **`/app/help` todavía dice que las reglas de scoring son provisionales** (choca con la §7 nueva).
+- ~~`/app/analyses` muestra score y tier de un assessment rechazado~~ — hecho (diciembre 2026):
+  `isDeclined()` en `components/app/useAnalyses.ts`; lista, comparador, tarjeta del Overview y detalle
+  dicen "Not yet" sin número, tier, barras ni puntos, como `/assessment/results`.
+- ~~"My account" del navbar es `href="#"`~~ — hecho: lleva a `/app` en escritorio y móvil.
+- ~~`/app/help` dice que el scoring es provisional~~ — hecho, junto con los "demo pts"/"demo points" y la
+  línea "Commercial decisions are blocked for this demo" de `/app`. Quedan a propósito las etiquetas
+  "Sample data" de las tarjetas con datos de muestra (§7: son datos ficticios) y los textos de "no hay
+  pólizas" (FAQ de `/app/help`, `/app/coverage`, tarjeta "Coverage" del Overview), que esperan al trabajo
+  de pólizas en Capa 3.
 - **`/app?paid=1` dice "Payment received"**: correcto para la suscripción; no reutilizarlo para la
   emisión de una póliza, donde no se dice "pagado", "recibido" ni "gracias por tu pago".
 - **El mensaje de la ventana de reevaluación de `/quote` revela por implicación que el dominio fue
