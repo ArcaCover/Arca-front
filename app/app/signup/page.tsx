@@ -57,7 +57,8 @@ function SignupScreen() {
 
   return (
     <PreCheckout key={claimId} claimId={claimId} email={email} signedInAs={signedInAs} real={real} notice={<SimulationNotice className="mb-4" />}
-      eyebrow={signedInAs ? "Save your results to a new organization" : "Save your results and activate your account"} />
+      forPolicy={fromTab?.purpose === "policy"}
+      eyebrow={fromTab?.purpose === "policy" ? "Get covered" : signedInAs ? "Save your results to a new organization" : "Save your results and activate your account"} />
   );
 }
 

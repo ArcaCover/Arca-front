@@ -6,7 +6,7 @@ import { Download, FileText, Plus, RotateCw } from "lucide-react";
 import type { AnalysisView } from "@arca/contracts";
 
 import { summary } from "@/components/app/AnalysisCard";
-import { headline, useAnalyses } from "@/components/app/useAnalyses";
+import { DECLINED_LABEL, headline, useAnalyses } from "@/components/app/useAnalyses";
 import {
   Badge, Card, EmptyState, FilterPills, PageHeader, ReadOnlyNotice, RowsSkeleton, Skeleton, SkeletonRegion, buttonClass, formatDate,
   inputClass,
@@ -150,7 +150,7 @@ export default function AnalysesPage() {
               </thead>
               <tbody role="rowgroup" className="block space-y-3 md:table-row-group md:space-y-0">
                 {rows.map(item => {
-                  const { score, tier, kind } = headline(item);
+                  const { score, tier, kind, declined } = headline(item);
                   const checked = picked.includes(item.scanId);
                   const date = formatDate(item.claimedAt);
                   return (
@@ -180,7 +180,7 @@ export default function AnalysesPage() {
                         <span className="font-semibold tabular-nums">{score === null ? "—" : Math.round(score)}</span>
                       </td>
                       <td role="cell" className="col-start-2 md:table-cell md:px-4 md:py-3">
-                        <TierBadge tier={tier} />
+                        {declined ? <span className="text-xs font-semibold text-marino/70">{DECLINED_LABEL}</span> : <TierBadge tier={tier} />}
                       </td>
                       <td role="cell" className="col-start-2 text-marino/70 md:table-cell md:px-4 md:py-3">
                         <span aria-hidden className="mr-2 text-xs text-marino/55 md:hidden">Saved</span>
@@ -243,7 +243,7 @@ export default function AnalysesPage() {
                   )}
                   <div className="grid gap-6 md:grid-cols-2">
                     {compared.map(item => {
-                      const { score, tier, kind } = headline(item);
+                      const { score, tier, kind, declined } = headline(item);
                       return (
                         <section key={item.scanId} aria-label={`${item.domain}, saved ${formatDate(item.claimedAt)}`}>
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -255,7 +255,7 @@ export default function AnalysesPage() {
                             </div>
                             <div className="flex items-center gap-3">
                               <span className="font-heading text-2xl font-semibold tabular-nums">{score === null ? "—" : Math.round(score)}</span>
-                              <TierBadge tier={tier} />
+                              {declined ? <span className="text-xs font-semibold text-marino/70">{DECLINED_LABEL}</span> : <TierBadge tier={tier} />}
                             </div>
                           </div>
                           <div className="mt-4 space-y-4">

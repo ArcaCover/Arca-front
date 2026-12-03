@@ -1,4 +1,4 @@
-import type { AssessmentView, LegacyAssessmentResult, RenderedQuestion, UnderwritingResult } from "@arca/contracts";
+import type { AssessmentView, LegacyAssessmentResult, RenderedQuestion, UnderwritingResult, Policy } from "@arca/contracts";
 
 /** Synthetic payloads for unit tests, matching the shared API contract. */
 export function fixtureQuestion(overrides: Partial<RenderedQuestion> = {}): RenderedQuestion {
@@ -66,6 +66,31 @@ export function fixtureUnderwritingResult(overrides: Partial<UnderwritingResult>
     actionPlan: [{ id: "improve:P3-1", domain: "ai_data_governance", title: "When the software helps with legal work, does a lawyer review all of it before it goes out?",
       detail: "Next step: Always, no exception.", pointsGain: 3.71 }],
     flags: ["PROVISIONAL_RATES"], audit: null, underwriterSummary: null, completedAt: "2026-11-27T12:00:00.000Z",
+    ...overrides,
+  };
+}
+
+/** A quote priced with ways to pay (config 1.3.0, contracts 0.7.0): every limit has an annual and a monthly plan. */
+export function fixturePayableResult(): UnderwritingResult {
+  const base = fixtureUnderwritingResult();
+  if (base.outcome.type !== "quote") throw new Error("fixture");
+  const plans = (premium: number) => [
+    { id: "annual" as const, totalAmount: premium - 500, installmentCount: 1, installmentAmount: premium - 500,
+      firstInstallmentAmount: premium - 500, savingsAmount: 500 },
+    { id: "monthly" as const, totalAmount: premium, installmentCount: 12, installmentAmount: Math.floor(premium / 12),
+      firstInstallmentAmount: Math.floor(premium / 12) + (premium % 12), savingsAmount: 0 },
+  ];
+  return { ...base, outcome: { type: "quote", quote: { ...base.outcome.quote,
+    limits: base.outcome.quote.limits.map(limit => ({ ...limit, paymentOptions: plans(limit.annualPremium) })) } } };
+}
+
+/** A policy as the back answers it (contracts 0.7.0). */
+export function fixturePolicy(overrides: Partial<Policy> = {}): Policy {
+  return {
+    policyId: "4f1c2a9e-8b7d-4c3e-9a1b-2d3e4f5a6b7c", policyNumber: "ARCA-FL-2026-000123", assessmentId: "as_demo",
+    limitAmount: 1000000, annualPremium: 12707, paymentOption: "annual", totalAmount: 12207, installmentCount: 1,
+    installmentAmount: 12207, firstInstallmentAmount: 12207, effectiveFrom: "2026-12-03", effectiveTo: "2027-12-03", status: "issued",
+    issuedAt: "2026-12-03T15:00:00.000Z",
     ...overrides,
   };
 }

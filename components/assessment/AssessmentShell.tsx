@@ -1,29 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft, Check, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, LockKeyhole } from "lucide-react";
 import type { ReactNode } from "react";
 import type { AssessmentView } from "@arca/contracts";
 import { ArcaWordmark } from "@/components/brand/ArcaWordmark";
-
-// The one place a Layer 2 screen says it is a demo (CLAUDE.md §7). Nothing
-// inside the shell repeats it.
-export function DemoNotice() {
-  return (
-    <div
-      role="note"
-      aria-label="About this assessment"
-      className="flex items-start gap-3 rounded-2xl border border-oro/50 bg-oro/10 px-4 py-3 text-xs leading-relaxed text-marino"
-    >
-      <ShieldCheck aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-      <p>
-        {/* Bank 4.0 can show an indicative premium, so the notice says what such a number is (CLAUDE.md §7). */}
-        <strong className="font-semibold">Provisional assessment.</strong> The
-        questions, the weights and the rates are provisional until a carrier
-        sets them. Any premium shown is an indicative estimate, not an offer
-        of insurance.
-      </p>
-    </div>
-  );
-}
 
 export function AssessmentOrb({ loading = false }: { loading?: boolean }) {
   return (
@@ -160,8 +139,7 @@ export default function AssessmentShell({
             </div>
           </aside>
           <main className="min-w-0">
-            <DemoNotice />
-            <div className="mt-5">{children}</div>
+            <div>{children}</div>
             <p className="mt-5 flex items-start justify-center gap-2 text-center text-[11px] leading-5 text-marino/70 lg:hidden">
               <LockKeyhole aria-hidden className="mt-1 h-3 w-3 shrink-0" />
               Saved in this tab for up to 24 hours. Keep the tab open.
