@@ -11,7 +11,7 @@ import { ApiError, completeAssessment, downloadAssessmentReport, getAssessment, 
 import { saveFile } from "@/lib/api/download";
 import { recallSession, rememberSession } from "@/lib/api/session";
 import { recallAssessment, rememberAssessment } from "@/lib/api/assessment-session";
-import { fixtureAssessment, fixtureAssessmentResult, fixtureQuestion } from "@/lib/test-fixtures/assessment";
+import { fixtureAssessment, fixtureAssessmentResult, fixtureQuestion, fixtureUnderwritingResult } from "@/lib/test-fixtures/assessment";
 import { fixtureResult } from "@/lib/api/fixture";
 
 const navigation = vi.hoisted(() => ({
@@ -43,8 +43,6 @@ const attestation = () => screen.getByRole<HTMLInputElement>("checkbox", { name:
 // The versions as the back sends them today: both ids carry the word "demo".
 const BANK = "0.1.0-demo.1";
 const MODEL = "layer2-demo-fixed-coverage-0.1.0";
-// The one small line the results print for them: the numbers only, since the notice already says "demo".
-const VERSION_LINE = "Question bank 0.1.0 · Scoring model 0.1.0";
 // DN-12 §14: what the results say when the website could not be read and the score is the answers alone.
 const ANSWERS_ONLY = "Based only on your answers; no public evidence could be verified (low confidence).";
 // The back's own copy, which repeats the disclosure on every follow-up and on every action.
@@ -52,18 +50,12 @@ const FOLLOW_UP_HELP = "This follow-up adds context and does not change the demo
 const actionDetail = (step: string) =>
   `Illustrative next step: ${step}. This estimate is independent of other steps and is not a pricing or coverage promise.`;
 
-/** One disclosure per screen: the shell's notice. `versionLine`, the results' small version line, has to appear exactly
-    once; nothing else may carry the word, the version line included. */
-function expectOneDisclosure(versionLine: string | null) {
-  const notices = screen.getAllByRole("note", { name: "About this assessment" });
-  expect(notices).toHaveLength(1);
-  expect(notices[0].textContent).toMatch(/provisional/);
-  expect(notices[0].textContent).toMatch(/indicative estimate, not an offer of insurance/);
-  const page = document.body.cloneNode(true) as HTMLElement;
-  page.querySelector('[aria-label="About this assessment"]')!.remove();
-  const rest = page.textContent ?? "";
-  if (versionLine) expect(rest.split(versionLine)).toHaveLength(2);
-  expect(rest).not.toMatch(/demo|provisional|illustrative/i);
+/** No disclosure on any assessment screen (Prompt 15): the flow reads as an insurer's product. Nothing on the page may call
+    it a demo, provisional, illustrative or an estimate, and the results print no bank or scoring version. */
+function expectNoDisclosure() {
+  expect(screen.queryByRole("note", { name: "About this assessment" })).toBeNull();
+  const rest = document.body.textContent ?? "";
+  expect(rest).not.toMatch(/demo|provisional|illustrative|indicative|estimate|not an offer|Question bank|Scoring model/i);
 }
 
 function deferred<T>() {
@@ -346,47 +338,47 @@ describe("assessment route interactions", () => {
   });
 });
 
-describe("one disclosure per assessment screen", () => {
-  it("shows it once while the questions are being prepared", async () => {
+describe("no disclosure on any assessment screen", () => {
+  it("shows none while the questions are being prepared", async () => {
     vi.mocked(getAssessment).mockReturnValue(new Promise(() => {}));
     render(<AssessmentPage />);
     await screen.findByText("Preparing assessment");
-    expectOneDisclosure(null);
+    expectNoDisclosure();
   });
 
-  it("shows it once on a scored question, with no bank version", async () => {
+  it("shows none on a scored question, with no bank version", async () => {
     vi.mocked(getAssessment).mockResolvedValue(assessment({ bankVersion: BANK, questions: [fixtureQuestion({ help: "Use the typical answer for your team." })] }));
     render(<AssessmentPage />);
     await screen.findByRole("heading", { name: "Is there a written AI policy?" });
-    expectOneDisclosure(null);
+    expectNoDisclosure();
     expect(document.body.textContent).not.toContain("Question bank");
   });
 
-  it("shows it once on a follow-up, although the bank's help repeats it", async () => {
+  it("shows none on a follow-up, although the bank's help repeats it", async () => {
     vi.mocked(getAssessment).mockResolvedValue(assessment({ bankVersion: BANK, questions: [fixtureQuestion({ scored: false, help: FOLLOW_UP_HELP })] }));
     render(<AssessmentPage />);
     await screen.findByRole("heading", { name: "Is there a written AI policy?" });
-    expectOneDisclosure(null);
+    expectNoDisclosure();
     expect(document.body.textContent).not.toContain("Question bank");
   });
 
-  it("shows it once on the review step, where the acknowledgement stays", async () => {
+  it("shows none on the review step, where the acknowledgement stays", async () => {
     vi.mocked(getAssessment).mockResolvedValue(assessment({ bankVersion: BANK, answers: { "governance.policy": yes }, progress: { answered: 1, total: 1 } }));
     render(<AssessmentPage />);
     await screen.findByRole("heading", { name: "One last look." });
-    expectOneDisclosure(null);
+    expectNoDisclosure();
     expect(document.body.textContent).not.toContain("Question bank");
     expect(attestation().parentElement?.textContent).toMatch(/not an insurance application or a coverage decision/);
   });
 
-  it("shows it once when the session is lost", async () => {
+  it("shows none when the session is lost", async () => {
     sessionStorage.clear();
     render(<AssessmentPage />);
     await screen.findByRole("alert");
-    expectOneDisclosure(null);
+    expectNoDisclosure();
   });
 
-  it("shows it once on the results, although every action and three flags repeat it", async () => {
+  it("shows none on the results, although every action and three flags repeat it", async () => {
     vi.mocked(getAssessmentResult).mockResolvedValue(fixtureAssessmentResult({
       bankVersion: BANK, scoringVersion: MODEL,
       flags: ["COMMERCIAL_DECISION_BLOCKED", "DEMO_BANK_NOT_APPROVED", "DEMO_COMPOSITE_FORMULA", "NO_AI_POLICY"],
@@ -397,30 +389,30 @@ describe("one disclosure per assessment screen", () => {
     }));
     render(<AssessmentResultsPage />);
     await screen.findByRole("img", { name: "AI Governance Score: 70 out of 100" });
-    expectOneDisclosure(VERSION_LINE);
+    expectNoDisclosure();
     // The step survives without its repeated caveat, and the gain keeps its number.
     expect(screen.getByText("Next step: Written and shared with everyone.")).toBeTruthy();
     expect(screen.getByText("Up to +2.5 points")).toBeTruthy();
-    expect(screen.getAllByText(/not a promised outcome/)).toHaveLength(1);
+    expect(screen.getAllByText(/counted on its own/)).toHaveLength(1);
   });
 
-  it("shows it once on the results with nothing left to improve", async () => {
+  it("shows none on the results with nothing left to improve", async () => {
     vi.mocked(getAssessmentResult).mockResolvedValue(fixtureAssessmentResult({ bankVersion: BANK, scoringVersion: MODEL, actionPlan: [] }));
     render(<AssessmentResultsPage />);
     await screen.findByRole("img", { name: "AI Governance Score: 70 out of 100" });
-    expectOneDisclosure(VERSION_LINE);
+    expectNoDisclosure();
     expect(screen.getByText(/not an assurance that all risks are addressed/)).toBeTruthy();
   });
 
-  it.each(["CRITICAL", "FORTIFIED"] as const)("shows it once on %s results scored on the answers alone", async tier => {
+  it.each(["CRITICAL", "FORTIFIED"] as const)("shows none on %s results scored on the answers alone", async tier => {
     vi.mocked(getAssessmentResult).mockResolvedValue(fixtureAssessmentResult({ bankVersion: BANK, scoringVersion: MODEL, tier,
       layer1Score: null, layer2Score: 60, compositeScore: 60, flags: ["LAYER1_UNAVAILABLE", "WEBSITE_UNAVAILABLE"] }));
     render(<AssessmentResultsPage />);
     await screen.findByText(ANSWERS_ONLY);
-    expectOneDisclosure(VERSION_LINE);
+    expectNoDisclosure();
   });
 
-  it("dates the result in the visitor's time zone and prints the versions on one line", async () => {
+  it("dates the result in the visitor's time zone and prints no versions", async () => {
     vi.stubEnv("TZ", "America/New_York");
     vi.mocked(getAssessmentResult).mockResolvedValue(fixtureAssessmentResult({
       bankVersion: BANK, scoringVersion: MODEL, completedAt: "2026-11-10T02:30:00.000Z",
@@ -429,15 +421,14 @@ describe("one disclosure per assessment screen", () => {
     await screen.findByRole("img", { name: "AI Governance Score: 70 out of 100" });
     const footer = screen.getByText(/^Completed /);
     // Still Nov 9 in Florida, although it is already Nov 10 in UTC.
-    expect(footer.textContent).toBe(`Completed Nov 9, 2026${VERSION_LINE}`);
-    expect(footer.querySelectorAll("br")).toHaveLength(1);
+    expect(footer.textContent).toBe("Completed Nov 9, 2026");
   });
 
-  it("shows it once when the result cannot be loaded", async () => {
+  it("shows none when the result cannot be loaded", async () => {
     vi.mocked(getAssessmentResult).mockRejectedValue(new ApiError("network", "Offline"));
     render(<AssessmentResultsPage />);
     await screen.findByRole("alert");
-    expectOneDisclosure(null);
+    expectNoDisclosure();
   });
 });
 
@@ -494,7 +485,7 @@ describe("assessment result recovery", () => {
     await screen.findByRole("alert");
     await userEvent.click(button("Try again"));
     await screen.findByRole("img", { name: "AI Governance Score: 70 out of 100" });
-    expect(screen.getByRole("note", { name: "About this assessment" }).textContent).toMatch(/not an offer of insurance/);
+    expect(screen.queryByRole("note", { name: "About this assessment" })).toBeNull();
     expect(screen.getByText("Document the policy")).toBeTruthy();
     expect(getAssessmentResult).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: /buy|bind|quote|pay/i })).toBeNull();
@@ -703,8 +694,53 @@ describe("saving the results to the webapp", () => {
       "Simulated in live-debug: this account and its payment are held in memory for this debug session and reset when the API restarts.",
     );
     expect(heading.closest("section")!.contains(simulation())).toBe(true);
-    // The screen's one disclosure stays the shell's: this line is about the account, and repeats none of its words.
+    // This line is about the simulated account only: it calls nothing on the screen a demo or provisional.
     expect(simulation()!.textContent).not.toMatch(/demo|provisional|illustrative/i);
+  });
+});
+
+describe("bank 4.0's three outcomes on the results", () => {
+  const BOOKING = "https://calendly.com/arcacover/discovery";
+  const schedule = () => fixtureUnderwritingResult({ outcome: { type: "schedule", schedule: {
+    message: "A member of our underwriting team will go through your answers with you.", bookingUrl: BOOKING, withWhom: "underwriter" } } });
+  const declined = () => fixtureUnderwritingResult({
+    compositeScore: 21, tier: "CRITICAL",
+    outcome: { type: "declined", declined: { message: "We can't offer coverage on these answers yet.", bookingUrl: BOOKING, reassessAfterDays: 90 } },
+    flags: ["NO_HUMAN_REVIEW", "PROVISIONAL_RATES"],
+    actionPlan: Array.from({ length: 4 }, (_, index) => ({ id: `improve:Q${index}`, domain: "ai_data_governance" as const,
+      title: `Step ${index + 1}`, detail: `Next step: change ${index + 1}.`, pointsGain: 4 })),
+  });
+  // The webapp's offer carries the subscription's price; mock is a mode that shows it.
+  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_ARCA_MODE", "mock"));
+
+  it("keeps the offer to save the results after a quote", async () => {
+    vi.mocked(getAssessmentResult).mockResolvedValue(fixtureUnderwritingResult());
+    render(<AssessmentResultsPage />);
+    expect(await screen.findByRole("heading", { name: /start closing the gaps/ })).toBeTruthy();
+  });
+
+  it("shows the score, the tier and the breakdown after a booking link, and no price anywhere", async () => {
+    vi.mocked(getAssessmentResult).mockResolvedValue(schedule());
+    render(<AssessmentResultsPage />);
+    await screen.findByRole("img", { name: "AI Governance Score: 84 out of 100" });
+    expect(screen.getByText("Professional Standing")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Book a time/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /start closing the gaps/ })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\$\d/);
+  });
+
+  it("shows a decline without score, tier, breakdown, notes, report or price", async () => {
+    vi.mocked(getAssessmentResult).mockResolvedValue(declined());
+    render(<AssessmentResultsPage />);
+    await screen.findByText("We can't offer coverage on these answers yet.");
+    expect(screen.queryByRole("img", { name: /AI Governance Score/ })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/CRITICAL|Critical|\b21\b|\$\d|points|Professional Standing|Confidence/);
+    expect(screen.queryByText(/Notes for review/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Download report/ })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /start closing the gaps/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /New scan/ })).toBeNull();
+    expect(screen.getAllByText(/^Step \d$/)).toHaveLength(3);
+    expect(screen.getByRole("link", { name: /Talk to us/ }).getAttribute("href")).toBe(BOOKING);
   });
 });
 

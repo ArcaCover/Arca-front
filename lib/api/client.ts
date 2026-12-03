@@ -4,6 +4,9 @@ import {
   AssessmentView,
   AssessmentResult,
   StartedAssessmentResponse,
+  IssuePolicyRequest,
+  Policy,
+  PolicyCheckoutResponse,
   type PollResponse as Poll,
   type ScanResponse as Scan,
   type AnswerValue,
@@ -48,6 +51,9 @@ export type ApiErrorCode =
   | "personal_email_domain"
   | "report_unavailable"
   | "rate_limited"
+  | "reassessment_locked"
+  | "pre_checkout_required"
+  | "policy_exists"
   | "unauthorized"
   | "payment_required"
   | "forbidden"
@@ -67,6 +73,9 @@ export class ApiError extends Error {
     message: string,
     /** Seconds, from the Retry-After header. Only set on `rate_limited`. */
     readonly retryAfter?: number,
+    /** The date (YYYY-MM-DD, America/New_York) the domain can be scanned again. Only set on `reassessment_locked`, and only when the API sent a
+        date that parses. */
+    readonly availableFrom?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -89,6 +98,12 @@ const ERROR_CODES = new Set<string>([
   "personal_email_domain",
   "report_unavailable",
   "rate_limited",
+  // POST /scan on a domain still inside the wait after a declined assessment; the body carries `availableFrom`.
+  "reassessment_locked",
+  // POST /assessment/:id/policy before the scan belongs to an organization (account, firm, claim).
+  "pre_checkout_required",
+  // 409 from POST /assessment/:id/policy: the assessment already issued a policy, with another limit or plan.
+  "policy_exists",
   "unauthorized",
   "payment_required",
   "forbidden",
@@ -104,7 +119,7 @@ const ERROR_CODES = new Set<string>([
 export async function apiFailure(response: Response): Promise<ApiError> {
   const retryAfter = Number(response.headers.get("Retry-After")) || undefined;
   const body: unknown = await response.json().catch(() => null);
-  const payload = body as { error?: unknown; message?: unknown } | null;
+  const payload = body as { error?: unknown; message?: unknown; availableFrom?: unknown } | null;
   const code =
     typeof payload?.error === "string" && ERROR_CODES.has(payload.error)
       ? (payload.error as ApiErrorCode)
@@ -113,10 +128,17 @@ export async function apiFailure(response: Response): Promise<ApiError> {
     typeof payload?.message === "string"
       ? payload.message
       : "The scan service failed.";
+  const availableFrom =
+    code === "reassessment_locked" &&
+    typeof payload?.availableFrom === "string" &&
+    !Number.isNaN(Date.parse(payload.availableFrom))
+      ? payload.availableFrom
+      : undefined;
   return new ApiError(
     code,
     message,
     code === "rate_limited" ? retryAfter : undefined,
+    availableFrom,
   );
 }
 
@@ -309,4 +331,36 @@ export async function getAssessmentResult(
   );
   if (!response.ok) throw await apiFailure(response);
   return apiParse(AssessmentResult, await response.json().catch(() => null));
+}
+
+/**
+ * Opens the payment of a policy for the limit and the plan the firm chose (contracts 0.7.0). The back prices it from its own
+ * config: the front sends only the choice. `checkoutUrl` is Stripe's page while the policy waits for its payment, and null once
+ * it is issued.
+ */
+export async function startPolicyCheckout(
+  assessmentId: string,
+  request: IssuePolicyRequest,
+  token: string,
+): Promise<PolicyCheckoutResponse> {
+  const response = await apiSend(
+    `/assessment/${encodeURIComponent(assessmentId)}/policy`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(IssuePolicyRequest.parse(request)),
+    },
+  );
+  if (!response.ok) throw await apiFailure(response);
+  return apiParse(PolicyCheckoutResponse, await response.json().catch(() => null));
+}
+
+/** The assessment's policy, as the back holds it: pending its payment, issued, or cancelled. */
+export async function getPolicy(assessmentId: string, token: string): Promise<Policy> {
+  const response = await apiSend(
+    `/assessment/${encodeURIComponent(assessmentId)}/policy`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!response.ok) throw await apiFailure(response);
+  return apiParse(Policy, await response.json().catch(() => null));
 }

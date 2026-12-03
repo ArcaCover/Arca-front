@@ -199,7 +199,7 @@ describe("the organization panel", () => {
     expect(screen.getByRole("link", { name: /Add an analysis/ }).getAttribute("href")).toBe("/quote");
   });
 
-  it("keeps the results page's disclosures on a claimed assessment: demo model, partial evidence and the action plan", async () => {
+  it("keeps the results page's details on a claimed assessment, with no provisional wording: partial evidence and the action plan", async () => {
     signedIn(org());
     const assessment = fixtureAssessmentResult();
     assessment.domains[0] = { ...assessment.domains[0], label: "Governance", weight: 25, status: "PARTIAL" };
@@ -210,9 +210,7 @@ describe("the organization panel", () => {
     vi.mocked(listAnalyses).mockResolvedValue([{ ...analysis(), assessment }]);
     inApp("/app", <AppHome />);
     await screen.findByRole("img", { name: "AI Governance Score: 70 out of 100" });
-    expect(screen.getByText(/demo scoring model/i).textContent).toMatch(
-      /Commercial decisions are blocked for this demo.*does not establish eligibility for insurance/,
-    );
+    expect(document.body.textContent).not.toMatch(/demo|provisional|illustrative scoring|not an offer/i);
     expect(screen.getByText("25% weight · partial evidence")).toBeTruthy();
     const plan = screen.getByRole("list", { name: "Action plan" });
     expect(plan.tagName).toBe("OL");
@@ -229,7 +227,6 @@ describe("the organization panel", () => {
     vi.mocked(listAnalyses).mockResolvedValue([{ ...analysis(), layer1, assessment: null }]);
     inApp("/app", <AppHome />);
     expect(await screen.findByText(/not enough evidence in this scan for a coverage decision/i)).toBeTruthy();
-    expect(screen.getByText(/demo scoring model/i)).toBeTruthy();
   });
 
   it("confirms a payment back from checkout only once the organization is paid", async () => {

@@ -100,6 +100,18 @@ describe("state the pages publish", () => {
     }));
   });
 
+  it("/quote tells a locked domain when it can scan again, not that something failed", async () => {
+    vi.mocked(startScan).mockRejectedValue(
+      new ApiError("reassessment_locked", "Locked.", undefined, "2027-03-02"),
+    );
+
+    await submitQuote();
+
+    expect(await screen.findByText("This website can be scanned again from March 2, 2027."))
+      .toBeTruthy();
+    expect(screen.queryByText("Locked.")).toBeNull();
+  });
+
   it("/score publishes the scan's outcome from the raw poll, without the email the result carries", async () => {
     rememberSession("sc_fixture", "synthetic-test-capability");
     vi.mocked(startAssessment).mockResolvedValue({ assessmentId: "as_demo", status: "READY" });

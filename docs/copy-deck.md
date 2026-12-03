@@ -340,6 +340,19 @@ tras el primer scan real del fundador: el fallo del scan, el aviso de evidencia 
 del informe. El cuestionario y sus resultados están en la sección 11. El resto del embudo
 (formulario de `/quote`, mensajes de espera, tarjetas de señales) sigue sin transcribir.*
 
+### `/quote` — dominio en espera de reevaluación
+
+*Desde el 2026-12-02 (Prompt 22). La API responde `409 reassessment_locked` con `availableFrom` cuando el dominio tuvo
+un assessment rechazado hace menos de N días. Sale como error del formulario, debajo del botón. **No menciona ninguna
+evaluación ni el motivo** (decisión del 2026-12-03): cualquiera puede escribir cualquier dominio, y como solo los
+rechazos tienen esta espera, hablar de una evaluación previa ya insinuaba el resultado. La
+fecha va en la zona horaria del visitante (`lib/reassessment-locked.ts`).*
+
+| Caso | Texto |
+|---|---|
+| Con fecha | This website can be scanned again from {March 2, 2027}. |
+| Sin fecha válida | This website can't be scanned again yet. Please try again later. |
+
 ### `/quote/scanning` — cuando el scan falla
 
 **Titular**
@@ -560,7 +573,15 @@ quedaron en noviembre de 2026, tras el primer scan real del fundador. Las pregun
 opciones, las ayudas y el texto de cada paso del plan los manda la API (banco de preguntas
 provisional) y no se transcriben aquí.*
 
-### Aviso de demo — uno solo por pantalla
+### Aviso de demo — retirado (Prompt 15, 2026-12-02)
+
+*Decisión del CEO para la demo de Lloyd's Lab, en todos los entornos (también arcacover.com): el flujo se lee como una
+cotización en firme. Ninguna pantalla de Capa 2 lleva aviso, y un test exige que ninguna diga "demo", "provisional",
+"illustrative", "indicative", "estimate" ni "not an offer". El campo `indicative: true` del contrato sigue llegando y no se
+muestra. Lo que sigue es el histórico del aviso.*
+
+> Último texto, retirado: **Provisional assessment.** The questions, the weights and the rates are provisional until a
+> carrier sets them. Any premium shown is an indicative estimate, not an offer of insurance.
 
 *Bloque dorado suave con icono de escudo, arriba de la columna principal, en **todas** las
 pantallas de Capa 2 (carga, pregunta, repaso, error, resultados). Es el único sitio donde la
@@ -717,15 +738,13 @@ decision on its own"). Antes las tres flags compartían la primera frase, que da
 fallo de recogida que no había ocurrido (hallazgo 12). Ninguna de las dos sale con la web
 ilegible: la línea "Based only on your answers…" ya lo dice.*
 
-**Pie** — *dos líneas pequeñas*
+**Pie** — *una línea pequeña*
 
 > Completed *[fecha]*
->
-> Question bank *[versión]* · Scoring model *[versión]*
 
 *La fecha va en la zona horaria del visitante, no en UTC: una firma de Florida que termina por
-la noche ya no lee la fecha de mañana. Las versiones son solo el número (`0.1.0`), sin la
-palabra "demo", que ya dice el aviso.*
+la noche ya no lee la fecha de mañana. La línea "Question bank [versión] · Scoring model [versión]" se retiró en el
+Prompt 15: se leía como build interno. Las versiones siguen en el PDF y en el panel State.*
 
 ### `/assessment/results` — guardar los resultados
 
@@ -762,6 +781,72 @@ muestran `/app/login`, `/app/signup`, la invitación, `/app/billing` y el checko
 > Simulated in live-debug: this account and its payment are held in memory for this debug session and reset when the API restarts.
 
 *En `mock` esa línea no sale: la franja ya dice que nada es real.*
+
+*Desde el 2026-12-02 (Prompt 14) solo sale después de una cotización (`quote`) y en los resultados anteriores al banco
+4.0, que no traen desenlace. Tras `schedule` o `declined` no sale: lleva el precio de la suscripción, y esas salidas no
+muestran ninguna cifra monetaria.*
+
+### `/assessment/results` — desenlaces del banco 4.0 (Prompt 14)
+
+*Los textos de `message`, `what`, `why` y los pasos del plan los escribe la API; aquí solo están los de la pantalla.*
+
+**`quote` — cotización** (Prompt 15: lenguaje de cotización en firme):
+
+| Elemento | Texto |
+|---|---|
+| Antetítulo | Your quote |
+| Titular | Your quote is ready. |
+| Prima | {prima} per year (sin línea debajo) |
+
+*Antes: "Your estimate" / "Your indicative estimate." (o "…, with a few steps.") y la línea "Indicative estimate, not an
+offer of insurance." bajo la prima.*
+
+**`quote` — condiciones**, en la misma tarjeta, debajo de la prima:
+
+| Elemento | Texto |
+|---|---|
+| Encabezado | To keep this rate |
+| Línea | {n} step(s) within the first {dueDays} days. |
+
+*Antes: "Within the first {dueDays} days".*
+
+**`schedule`** — se mantienen score, tier y desglose:
+
+| Elemento | Texto |
+|---|---|
+| Antetítulo | Next step |
+| Titular | An underwriter will finish this with you. (con `withWhom: senior underwriter`: A senior underwriter will finish this with you.) |
+| Apoyo | For firms with your profile, a named underwriter confirms the details before a quote. It's part of the process, not a sign that something went wrong. |
+| Debajo | el `message` de la API |
+| Botón | Book a time |
+
+*Antes: "Let's talk it through."*
+
+**Plan de acción — bajada** (Prompt 15): Suggested improvements based on your answers. Each point gain is counted on its
+own, so gains do not simply add up. *(Antes: "…is an estimate on its own, not a promised outcome.")*
+
+**`/score` — debajo de "Refine your score"** (Prompt 15): At most 10 questions · The pre-score is not a coverage
+decision. *(Antes: "Provisional rules · at most 10 questions".)*
+
+**`declined`** — la pantalla entera. Sin score, tier, desglose, cifras, notas, informe PDF ni "New scan":
+
+| Elemento | Texto |
+|---|---|
+| Antetítulo | Next step |
+| Titular | Not yet, and here is the way forward. |
+| Debajo | el `message` de la API |
+| Mejoras (título) | What would change the result. |
+| Mejoras (bajada) | Based on your answers, these are the changes that would make the biggest difference. |
+| Mejoras | los 3 primeros pasos del plan: título y "Next step: …", sin insignia de puntos |
+| Cierre (título) | Talk it through with us. |
+| Cierre (línea) | You can run a new assessment in {N} day(s). |
+| Botón | Talk to us |
+
+### `/assessment` — texto de carga
+
+> We're preparing your questions across three areas: AI and data governance, professional standing and firm maturity.
+
+*Antes: "…across six areas of AI governance."*
 
 ---
 
@@ -984,3 +1069,71 @@ modos simulados los cuatro primeros pasos son los mismos y el quinto lleva al ch
 ### Franja de `live-debug` con cuentas reales
 
 > LIVE DEBUG · real scans · real accounts
+
+## 13 · Compra de la póliza (Prompt 22, contracts 0.7.0)
+
+*Todas las cifras vienen de la API: el front solo las formatea. En ninguna pantalla de la emisión se dice "paid",
+"received" ni "thank you for your payment".*
+
+### `/assessment/results` — tarjeta "Your quote" (solo si el límite trae `paymentOptions`)
+
+| Elemento | Texto |
+|---|---|
+| Selector | How you pay · Annual: {total} once a year (· saves {ahorro} si lo hay) · Monthly: {n} payments of {cuota} (· first payment {primera} si difiere) |
+| CTA (oro) | Get coverage |
+| Pie | Secure payment by Stripe: your card goes to Stripe, never to ARCA. |
+
+Con el CTA de compra a la vista, la tarjeta "Keep these results" no sale.
+
+### `/checkout`
+
+| Elemento | Texto |
+|---|---|
+| Antetítulo · titular | Get covered · Review your coverage. |
+| Ayuda | Check the limit and the plan. Payment is on Stripe's secure page, and your policy is issued once it's confirmed. |
+| Tarjeta | AI PROFESSIONAL MALPRACTICE · Limit: {límite} per claim · Annual premium · Plan: {Annual/Monthly} · {detalle} · Change limit or plan |
+| CTA | Continue to secure payment (cargando: Opening secure payment…) |
+| Columna izquierda | Secure payment by Stripe: your card goes to Stripe, never to ARCA. · Your policy is issued as soon as the payment is confirmed. |
+| Cargando | Loading your quote… |
+| Sin elección en la pestaña | Let's get back to your quote. · There is no quote to check out in this tab. Coverage starts from the results of an assessment. · Start an assessment |
+| Elección inválida | That limit or plan is not part of your quote. Choose again from your results. · Back to your results |
+| 400 | Your quote can't be bought with that choice. Go back to your results and choose again. · Back to your results |
+| Red | We could not reach ARCA. Check your connection and try again: your choice is kept. |
+| Otro error | We could not open the payment. Please try again in a moment. |
+| Fallo al crear el reclamo | We could not start your account. Please try again. |
+
+### `/checkout/confirmation`
+
+| Estado | Titular · ayuda · tarjeta |
+|---|---|
+| Esperando (hasta ~15 s) | Confirming your payment… · This takes a few seconds. Keep this page open. · Issuing your policy… |
+| Emitida | You're covered · Your policy is issued. · Your coverage is active and your ARCA workspace is open: your policy, your score and your action plan, in one place. · Policy number · Insured firm · Coverage · Limit · Annual premium · Plan · Policy period · Go to your coverage |
+| Pendiente tras el tope | We're processing your policy. · It can take a few minutes. As soon as it's issued, your policy appears in your account, under Coverage. · There is nothing else to do on your side. · Questions? Write to hello@arcacover.com · Go to your coverage |
+| Cancelada | This policy is not active. · Write to us and we'll sort it out with you. · The policy for this quote was cancelled. · Questions? Write to hello@arcacover.com |
+
+### `/app/signup` para comprar (3 pasos: You, Your firm, Verify email)
+
+| Paso | Titular · ayuda |
+|---|---|
+| Antetítulo | Get covered |
+| 1 | Your coverage in three short steps. · Tell us who you are and which firm the policy is for. Payment comes next, on Stripe's secure page. |
+| 2 | The firm behind the policy. · The legal name and the address go on the policy and its invoices. Check what we filled in from your scan. |
+| 3 (código) | One step from payment. · We'll send a 6-digit code to verify it's you. No password, now or later. (tras pedirlo: Check your inbox. · Type the 6-digit code we just sent. It creates your account and takes you to payment.; simulado: Confirm the email of your scan to create your account.) |
+
+Pre-llenado (en los dos altas): razón social, dirección, ciudad, estado y teléfono del `prefill`; contacto, rol, EIN y ZIP en
+blanco. Con `attorneyCountSource: "assessment"` el número de abogados es de solo lectura: "It's the number your quote was
+priced on. To change it, run a new assessment."
+
+### Otros textos que cambian con la compra
+
+| Dónde | Texto |
+|---|---|
+| `/quote?expired=1` | Your session has ended. Enter your email and website to start a new scan. |
+| `/app/coverage`, con póliza en la pestaña | Your policy is active · AI Professional Malpractice, issued to {organización}. · (resumen de la póliza) · About your policy |
+| `/app/coverage`, sin póliza | No active policy · Coverage starts from an assessment: when its results end in a quote, you choose the limit and the plan and buy the policy from there. |
+| `/app/coverage`, cabecera | Your policy, what it covers and how to reach us about it. |
+| `/app/coverage`, límites | Limits only. Your premium comes from your assessment's quote. · Illustrative: your quote shows the limits you can buy. |
+| `/app/coverage`, "Request a quote" | A quote starts from an assessment. · Run a scan and the assessment. When the results end in a quote, you choose the limit and the plan and buy the policy from there. · Start an assessment |
+| Overview, tarjeta Coverage | Active / Not active · {número de póliza} / Buy it from an assessment's quote |
+| `/app/help` | How do I get a policy? · Run a scan and the assessment. When the results end in a quote, you choose the limit and how to pay, and pay on Stripe's secure page. The policy is issued as soon as the payment is confirmed, and it appears under Coverage. |
+| `/quote`, reevaluación | This website can be scanned again from {date}. (la fecha de la API es un día, `YYYY-MM-DD`; se imprime ese mismo día en cualquier zona horaria) |
