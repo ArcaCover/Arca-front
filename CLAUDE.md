@@ -108,8 +108,10 @@ distintos hacia la misma lógica.
 
 ## 3. Estado del proyecto y decisiones confirmadas
 
-- **Carrier:** aún **no** hay carrier con acuerdo. Consecuencia: **no se emiten pólizas
-  reales** todavía. El foco actual es el sitio institucional y la plataforma de scoring.
+- **Carrier:** aún **no** hay carrier con acuerdo. Aun así, por decisión del CEO (diciembre
+  2026), el flujo de compra está encendido en los tres entornos (`BINDING_ENABLED=true`,
+  producción incluida) y la demo de Lloyd's Lab corre en arcacover.com. Ver "Alineación con
+  el CLAUDE.md del back" al final.
 - **Producto core definido:** AI Professional Malpractice. Score Engine diseñado (3
   capas). Pendiente de implementación técnica.
 - **Principio de arquitectura:** **API-first**. Toda la lógica de negocio vive en un
@@ -147,6 +149,10 @@ distintos hacia la misma lógica.
   repo y Vercel no necesita token. Para una versión nueva del contrato: subir `version`
   en `packages/contracts/package.json` del back, crear el tag (el workflow
   `contracts-release.yml` publica el `.tgz`) y apuntar aquí la dependencia a la URL nueva.
+  **Las sesiones de Claude Code no pueden crear tags** (ni por `git push` ni por la API): el
+  tag lo publica una persona desde su máquina. Cuando haga falta, dejar los comandos listos
+  con el SHA y avisar. El front valida con zod `.strict()`, así que **el front se despliega
+  siempre antes que el back** y todo campo nuevo del contrato entra opcional.
 - **Dominio:** **arcacover.com** (confirmado). Vive como valor por defecto en
   `app/layout.tsx` para que producción no dependa de configurar nada;
   `NEXT_PUBLIC_SITE_URL` existe solo para apuntar previews o staging a sí mismos.
@@ -375,6 +381,8 @@ competitivo.
 - Output: Pre-Score + señales detectadas + Quick Scan Report.
 
 **CAPA 2 — DEEP SCAN (Cuestionario inteligente, ~5 min)**
+> Diseño original. Lo que corre hoy es el banco 4.0: gate G1/G2, perfiles P0–P4, tope de 10
+> preguntas y tres categorías (ver "Alineación con el CLAUDE.md del back" al final).
 - **8-12 preguntas adaptativas** (de un banco de 20) basadas en lo que Capa 1 ya
   detectó. Si detectamos AI policy en el web, NO preguntamos "¿tienen policy?" —
   preguntamos "¿con qué frecuencia la actualizan?"
@@ -436,6 +444,10 @@ las dos versiones convivieron hasta septiembre de 2026, así que una firma con 8
 salía FORTRESS en el backend y FORTIFIED en la pantalla. Se resolvió a favor del backend
 (§3, API-first) y **el frontend ya no calcula el tier para Capa 1**: lo lee de
 `preScore.tier`. `tierForScore()` sobrevive solo para el mock de Capa 2.
+
+**El tier es solo display.** Nunca razonar desde el tier: la decisión la toma el back con
+el score, la confianza y la exposición, y llega como `outcome` (`quote`, `schedule`,
+`declined`).
 
 El tier dejó de numerarse del 1 al 5: el contrato usa el nombre, y `UNKNOWN` no tiene
 número. Es un estado real, no un error: la Capa 1 lo devuelve cuando no pudo reunir
@@ -578,7 +590,12 @@ ARCA llena ese hueco.
 - **Nunca** usar imágenes, videos, fuentes de pago ni assets tomados de otras empresas o
   sitios, aunque estén accesibles públicamente. Todo original o de licencia libre para
   uso comercial. Los visuales (orbe, océano, arcos) se construyen **con código**.
-- **No** prometer inmediatez ni cobertura que hoy no existe (no hay carrier ni cotizador).
+- **Cambió (decisión del CEO, diciembre 2026):** el flujo se presenta como un producto
+  terminado, sin lenguaje de provisionalidad en ninguna pantalla que vea un cliente. Ya no se
+  escribe "indicative estimate", "provisional assessment" ni "not an offer of insurance"; un
+  test falla si vuelven a aparecer. Sigue en pie lo de arriba: nada falso ni inventado, sin
+  estadísticas sin fuente, sin testimonios ficticios, sin datos de firmas que no vengan del
+  scan.
 - **No** nombrar competidores en textos comerciales (publicidad comparativa).
 - No mezclar con **Otonomi** (otra empresa del fundador, sin relación con Arca).
 
@@ -776,8 +793,9 @@ Ojo: `lib/types/assessment-results.ts` es el contrato del **mock**, no el del ba
 su `UnderwritingDecision` tiene 4 valores y el backend tiene 6. No reutilizarlo para
 Capa 1.
 
-**`/score` muestra 4 categorías, no 6 dominios.** La Capa 1 mide AI Governance (35),
-Professional Standing (30), Reputation (20) y Firm Maturity (15). Los 6 dominios D1-D6
+**`/score` muestra las categorías de Capa 1, no 6 dominios.** La Capa 1 puntúa **tres**: AI and
+Data Governance (40), Professional Standing (35) y Firm Maturity (25). Reputation salió del total y
+viaja como contexto en `reputationContext` (antes eran 4 categorías: 35/30/20/15). Los 6 dominios D1-D6
 son de Capa 2 y siguen en `/assessment/results`. La pantalla los pintaba antes de
 conectar la API, sobre datos que la Capa 1 nunca produjo: no observa oversight, training
 ni incident preparedness, así que derivarlos habría sido inventar tres de seis (§7).
@@ -817,8 +835,8 @@ web nos bloqueó. Dominios mock: `blocked.arca.example` (negativa definitiva) y
 fundador). Un scan real de hklaw.com dio "3 / 100 CRITICAL" con una sola categoría evaluada, y
 a medias, y confianza baja: se leía como un veredicto sobre la firma y era un hueco en lo que
 pudimos ver. **Regla** (`hasInsufficientEvidence` en `@arca/contracts`, la misma que aplica el
-PDF del Quick Scan en Arca-back, DN-12 §12): confianza `LOW` **y** menos de 2 de las 4
-categorías con estado distinto de `UNKNOWN`. La web ilegible (flag `WEBSITE_UNAVAILABLE`, o la
+PDF del Quick Scan en Arca-back, DN-12 §12): confianza `LOW` **y** menos de 2 de las 3
+categorías puntuadas (sin contar reputation) con estado distinto de `UNKNOWN`. La web ilegible (flag `WEBSITE_UNAVAILABLE`, o la
 web caída sin flag) no entra en esta regla sino en su estado hermano: `notRated` lleva `reason`
 (`website_unavailable` o `thin_evidence`) y la web ilegible va primero (párrafo anterior).
 En su lugar sale "Not enough evidence to rate" con cuántas áreas se pudieron evaluar, "Refine
@@ -871,9 +889,9 @@ Clio, así que Q1.1 y Q2.1 se saltan y en su lugar van sus preguntas de seguimie
 pantalla acredita el ahorro ("Skipped for you: …"). Es la demostración visible de por
 qué la Capa 1 existe.
 
-**⚠ Todo el pricing que se ve en `/assessment/results` es placeholder** — no hay carrier
-ni tarifas presentadas. Las dos pantallas llevan disclaimer visible, que es lo que hoy
-cumple la §7. Antes de lanzar hay que decidir si se retiran las cifras.
+~~**⚠ Todo el pricing que se ve en `/assessment/results` es placeholder**~~ — superado
+(diciembre 2026): la prima la calcula la API y se presenta como cotización en firme, sin
+disclaimer, por decisión del CEO (§7).
 
 **Aún no conectado:** la compra ("Get coverage", falta Stripe) y la derivación a broker
 ("Connect with a broker"); los dos botones se retiraron de la pantalla con el prototipo de
@@ -1174,6 +1192,20 @@ pendientes de producto. **Al añadir un `TODO` nuevo, añadirlo también aquí.*
   montan el navbar**, así que no tienen wordmark ni ninguna forma de volver. Puede ser
   deliberado (un embudo sin fugas), pero hoy no está decidido: quien entra a cotizar
   solo sale con el botón atrás del navegador.
+
+- **La confirmación de compra no tiene destino coherente en `/app`** (diciembre 2026): `/app` no tiene
+  nada de pólizas (ver "Capa 3 — estado real" al final).
+- **`/app/analyses` muestra score y tier de un assessment rechazado** (`headline()` en
+  `components/app/useAnalyses.ts` y `summary()` en `components/app/AnalysisCard.tsx` no miran
+  `outcome`). Hoy es inalcanzable porque "Keep these results" no aparece tras un rechazo, pero la fuga
+  está latente.
+- **"My account" del navbar es `href="#"`** en escritorio y móvil (`components/Navbar.tsx`).
+- **`/app/help` todavía dice que las reglas de scoring son provisionales** (choca con la §7 nueva).
+- **`/app?paid=1` dice "Payment received"**: correcto para la suscripción; no reutilizarlo para la
+  emisión de una póliza, donde no se dice "pagado", "recibido" ni "gracias por tu pago".
+- **El mensaje de la ventana de reevaluación de `/quote` revela por implicación que el dominio fue
+  rechazado**: no dice "declined", pero solo los rechazos tienen esa ventana
+  (`lib/reassessment-locked.ts`).
 
 **Hechos (completados):**
 - ~~Conectar el flujo con la API real (Capa 1)~~ — `/quote`, `/quote/scanning` y `/score`
@@ -1527,7 +1559,7 @@ This section applies only to this isolated implementation checkout and supersede
 - Layer 2 uses the shared `@arca/contracts` package from a release tarball (`contracts-v0.5.0`, which also carries the debug, webapp, role-view and DN-13 contracts), as §3 describes. It was briefly `file:../Arca-back/packages/contracts`, which broke every Vercel build because only this repo is cloned there. To try unreleased contracts locally, `npm install ../Arca-back/packages/contracts --no-save`; never commit a `file:` dependency.
 - `NEXT_PUBLIC_API_URL` is required in every environment. The production API fallback was removed in this fork so local testing cannot silently contact the live service.
 - `/score` preloads an assessment; `/assessment` renders and saves the server's adaptive question list, with evidence, unselected suggestions, review and explicit attestation; `/assessment/results` reads the saved API result.
-- Business rules, the question bank and scoring are provisional demo data. The screens clearly disclose this and make no insurance offer, price, benchmark or underwriting promise. The old Layer 2 mock data and inert commercial controls were removed.
+- ~~Business rules, the question bank and scoring are provisional demo data. The screens clearly disclose this and make no insurance offer, price, benchmark or underwriting promise.~~ Superseded in December 2026: no provisional language on customer screens (§7). The old Layer 2 mock data and inert commercial controls were removed.
 - Answers save on Continue or Save change. Resume is limited to the current tab and the 24-hour scan session. No tab-close, magic-link or cross-tab recovery is implemented or promised.
 - The frontend keeps only UI state; eligibility, hidden-answer invalidation, answer validation, scoring and audit behavior belong to the API.
 - Full local setup, scope and verification commands: `docs/implementation/layer2-isolated-demo.md`.
@@ -1536,7 +1568,9 @@ This section applies only to this isolated implementation checkout and supersede
 
 Sustituye a lo que digan sobre la Capa 2 la §9.2 y la lista de pendientes de arriba.
 
-- **Un solo aviso de demo por pantalla.** Vive en el shell (`DemoNotice` en
+- ~~**Un solo aviso de demo por pantalla.**~~ **Retirado en diciembre de 2026** (decisión del CEO, §7):
+  `DemoNotice` y la línea de versiones del pie ya no existen, y un test falla si vuelve texto de
+  provisionalidad. Lo que sigue es histórico. Vivía en el shell (`DemoNotice` en
   `components/assessment/AssessmentShell.tsx`) y es lo que cumple la §7: el banco de
   preguntas y el scoring son provisionales, los resultados son ilustrativos y nada es una
   oferta de seguro, un precio ni una decisión de suscripción. Antes la misma idea salía de
@@ -1691,9 +1725,80 @@ Sustituye lo que digan sobre la Capa 2 las secciones de arriba. Diseño y decisi
   solo cambia entre ellas.
 - **Los resultados anteriores** (6 dominios) siguen leyéndose igual: `/assessment/results`, las tarjetas de la webapp y
   la página de análisis aceptan los dos tipos.
-- **El aviso único** de la Capa 2 dice ahora "Provisional assessment… Any premium shown is an indicative estimate, not an
-  offer of insurance." (§7). `/score` sigue sin mencionar precios: una prueba lo exige.
-- **`/score`**: la Capa 1 se reescala a 40/35/25 y Reputation aparece como "context only, not scored".
+- ~~**El aviso único** de la Capa 2 dice ahora "Provisional assessment…"~~ Retirado en diciembre de 2026 (§7): la
+  cotización es en firme y no hay aviso. `/score` sigue sin mencionar precios: una prueba lo exige.
+- **`/score`**: la Capa 1 puntúa 40/35/25 y Reputation sale del total; viaja como contexto en `reputationContext`.
 - **El plan de acción** incluye todas las respuestas que perdieron puntos. Si el paso no sube el score, porque la evidencia
   pública ya llena la categoría, no se muestra la insignia "+0".
 - **Las acciones nuevas** de la webapp se asignan a las tres categorías (`ACTION_DOMAINS`).
+
+## Alineación con el CLAUDE.md del back — diciembre 2026
+
+Sustituye lo que digan arriba sobre scoring, compra y Capa 3 donde se contradigan. El back tiene su propio CLAUDE.md;
+donde se solapan, los dos dicen lo mismo.
+
+### Scoring
+
+- **Capa 1** puntúa tres categorías: AI and Data Governance 40, Professional Standing 35, Firm Maturity 25. Reputation
+  salió del total y viaja como contexto en `reputationContext`.
+- **Capa 2** arranca con un gate de 2 preguntas (G1 herramientas, G2 tareas autónomas) que clasifica a la firma en un
+  perfil P0–P4. Tope duro de 10 preguntas.
+- **La exposición (tamaño + área) no mueve el score**: mueve el umbral para bindear sin humano. E1 pide 70, E2 78, E3 85,
+  E4 nunca.
+- **El tier es solo display.** Nunca razonar desde el tier.
+- **Tres salidas:** `quote`, `schedule` (sin ningún número de precio en ninguna parte) y `declined`.
+
+### El flujo de compra
+
+```
+/assessment/results (quote) → cuenta y organización → /checkout
+   → Stripe Checkout → el cliente paga
+   → webhook → se emite la póliza → confirmación → /app (Capa 3)
+```
+
+- Se exige cuenta y organización **antes** del checkout. No se emite una póliza a un anónimo.
+- La póliza se emite cuando el webhook confirma el pago, no al hacer clic.
+- **Tener una póliza vigente da acceso a Capa 3.** Comprar la póliza no activa una suscripción a la plataforma: son dos
+  cosas distintas.
+- `BINDING_ENABLED` está en `true` en los tres entornos, producción incluida. La demo de Lloyd's Lab corre en
+  **arcacover.com**.
+- Estado: el checkout (Prompts 18 y 22) **no está construido**; espera el contrato `0.7.0-dev.x` (ver `docs/ESTADO.md`).
+
+### El PDF no es una póliza
+
+El reporte descargable de Capa 1 y 2 es una **evaluación compartible**: un broker se la manda a un cliente, un socio la
+reenvía al equipo. Sin cláusulas, sin condiciones de cobertura, sin nada contractual. El contrato vive en Capa 3 y solo
+existe después de la compra.
+
+### Capa 3 — estado real
+
+`/app` está construida para cuentas, organizaciones, análisis, plan de acción, miembros y la suscripción. **No existe nada
+de pólizas:** el contrato de la webapp no tiene ese tipo, `/app/coverage` dice que Arca no puede emitir pólizas (y la
+tarjeta "Coverage" del Overview, "ARCA does not bind policies yet"), y las descargas de `/app/documents` están
+deshabilitadas. **Pendiente conocido:** hoy la pantalla de confirmación de compra no tiene destino coherente. Sin sesión,
+`/app` manda al login; con una organización sin suscripción, la API responde 402 y la pantalla manda a `/app/billing`.
+
+## Protocolo entre sesiones
+
+Las sesiones de Claude Code se agotan y mueren. Para no perder el hilo:
+
+**Al empezar:** leer este archivo y `docs/ESTADO.md`. No re-explorar lo que ya está acá.
+
+**Al terminar una tarea, o cuando la sesión se esté quedando sin espacio:** actualizar `docs/ESTADO.md` con, en pocas
+líneas:
+- En qué rama y PR está el trabajo
+- Qué quedó hecho y qué quedó a medias
+- Qué decisiones se tomaron que no están en este archivo
+- Qué hace falta de una persona (tags, migraciones, decisiones de producto)
+
+Si una decisión es permanente, va en **este** archivo, no en `ESTADO.md`.
+
+## Disciplina de contexto
+
+Cada token gastado acorta la sesión. Entonces:
+
+- **Reportes cortos.** Lo que se hizo, lo que falta, lo que necesita decisión. Sin narrar el camino.
+- **Terminar cada reporte con "lo que necesito de ti"**, separado del resto. Si no hace falta nada, decirlo en una línea.
+- **No volver a leer archivos que ya están resumidos acá.**
+- **No pegar salidas largas de tests.** El resultado y los fallos, nada más.
+- **Una tarea por sesión** cuando se pueda.
