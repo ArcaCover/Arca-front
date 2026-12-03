@@ -4,8 +4,7 @@
 
 ## Ramas y PRs abiertos
 
-- **PR #55** (`claude/happy-thompson-hahcpf` → `main`): `/quote` maneja `409 reassessment_locked` con `availableFrom`
-  ("You can run a new one from {fecha}"). Hecho y verificado. Espera el merge del fundador.
+- Ninguno. PR #55 (`reassessment_locked` en `/quote`) y PR #56 (CLAUDE.md alineado con el back): **fusionados**.
 - PR #49 (Prompts 14 y 15: tres desenlaces, cotización en firme sin avisos de provisionalidad): **fusionado**.
 
 ## A medias / bloqueado
@@ -30,5 +29,5 @@
 
 - **Jesús:** publicar `contracts-v0.7.0-dev.x` con los campos de arriba, todos opcionales, y no activar `prefill` en
   producción antes de que el front tenga ese contrato (`ClaimResponse` es `.strict()`: rompería "Save your results").
-- **Fundador:** merge de PR #55; decidir el destino de la confirmación de compra en `/app` (hoy `/app/coverage` dice que
+- **Fundador:** decidir el destino de la confirmación de compra en `/app` (hoy `/app/coverage` dice que
   no se emiten pólizas); decidir el campo de nombre de la organización en el alta.
