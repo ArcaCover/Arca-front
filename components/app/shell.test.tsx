@@ -87,7 +87,7 @@ describe("the /app shell", () => {
     signedIn();
     render(<AppLayout>{<AppHome />}</AppLayout>);
     expect((await screen.findAllByText(/^Sample data/)).length).toBeGreaterThan(3);
-    expect(screen.getByText("ARCA does not bind policies yet")).toBeTruthy();
+    expect(screen.getByText("Buy it from an assessment's quote")).toBeTruthy();
   });
 });
 

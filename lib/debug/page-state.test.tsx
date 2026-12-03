@@ -102,7 +102,7 @@ describe("state the pages publish", () => {
 
   it("/quote tells a locked domain when it can scan again, not that something failed", async () => {
     vi.mocked(startScan).mockRejectedValue(
-      new ApiError("reassessment_locked", "Locked.", undefined, "2027-03-02T15:00:00.000Z"),
+      new ApiError("reassessment_locked", "Locked.", undefined, "2027-03-02"),
     );
 
     await submitQuote();

@@ -7,6 +7,7 @@ import {
   AdminOrgDetailView,
   AdminOrgView,
   AnalysisView,
+  ClaimPrefill,
   ClaimResponse,
   DeletionRequestView,
   InvitationView,
@@ -81,9 +82,16 @@ function query(values: Record<string, string | number | undefined>): string {
 /** Public: the plans are shown to a visitor who has not signed in yet. */
 export const getPlans = () => json(PlanView.array(), "/plans", undefined, false);
 
-/** Public: the scan token in the body is what authorizes it, before the visitor has any account (DN-10 section 4.7). */
-export const createClaim = (scanToken: string) =>
-  json(ClaimResponse, "/claims", { method: "POST", body: { scanToken } }, false);
+// The front deploys before the back (CLAUDE.md §3): a back of 0.6 answers the claim without `prefill`, so it is optional here.
+const ClaimAnswer = ClaimResponse.extend({ prefill: ClaimPrefill.optional() });
+export type ClaimAnswer = { claimId: string; email: string; expiresAt: string; prefill?: ClaimPrefill };
+
+/**
+ * Public: the scan token in the body is what authorizes it, before the visitor has any account (DN-10 section 4.7). The answer
+ * carries what the pre-checkout can fill in from the scan and the assessment (0.7.0).
+ */
+export const createClaim = (scanToken: string): Promise<ClaimAnswer> =>
+  json(ClaimAnswer, "/claims", { method: "POST", body: { scanToken } }, false);
 
 /**
  * Public: the claim ticket or the invitation token is what authorizes it (DN-13 §4.2). The back creates the Supabase user for

@@ -6,22 +6,22 @@ import { lockedMessage } from "@/lib/reassessment-locked";
 describe("reassessment_locked", () => {
   it("keeps the API's availableFrom on the typed error", async () => {
     const error = await apiFailure(Response.json(
-      { error: "reassessment_locked", message: "Locked.", availableFrom: "2027-03-02T15:00:00.000Z" },
+      { error: "reassessment_locked", message: "Locked.", availableFrom: "2027-03-02" },
       { status: 409 },
     ));
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ code: "reassessment_locked", availableFrom: "2027-03-02T15:00:00.000Z" });
+    expect(error).toMatchObject({ code: "reassessment_locked", availableFrom: "2027-03-02" });
   });
 
   it("drops an availableFrom that is not a date, and never attaches one to other errors", async () => {
     const bad = await apiFailure(Response.json({ error: "reassessment_locked", message: "x", availableFrom: "soon" }, { status: 409 }));
     expect(bad.availableFrom).toBeUndefined();
-    const other = await apiFailure(Response.json({ error: "conflict", message: "x", availableFrom: "2027-03-02T15:00:00.000Z" }, { status: 409 }));
+    const other = await apiFailure(Response.json({ error: "conflict", message: "x", availableFrom: "2027-03-02" }, { status: 409 }));
     expect(other.availableFrom).toBeUndefined();
   });
 
   it("names the date and never mentions an earlier assessment or why", () => {
-    const text = lockedMessage("2027-03-02T15:00:00.000Z");
+    const text = lockedMessage("2027-03-02");
     expect(text).toBe("This website can be scanned again from March 2, 2027.");
     expect(lockedMessage(undefined)).toMatch(/can.t be scanned again yet/);
     for (const message of [text, lockedMessage(undefined)]) expect(message).not.toMatch(/declin|reject|denied|assessment/i);

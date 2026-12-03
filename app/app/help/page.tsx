@@ -45,12 +45,11 @@ const FAQ: { question: string; answer: ReactNode }[] = [
     ),
   },
   {
-    question: "Why is there no policy yet?",
+    question: "How do I get a policy?",
     answer: (
       <p>
-        An insurance policy needs a carrier, the company that takes on the risk. ARCA does not have an agreement with a carrier
-        yet, so it cannot quote, bind or issue policies. Until then you can score your firm and work on what would lower its
-        risk; quotes open once a carrier partner is in place.
+        Run a scan and the assessment. When the results end in a quote, you choose the limit and how to pay, and pay on
+        Stripe&apos;s secure page. The policy is issued as soon as the payment is confirmed, and it appears under Coverage.
       </p>
     ),
   },
