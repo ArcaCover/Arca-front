@@ -20,10 +20,10 @@ describe("reassessment_locked", () => {
     expect(other.availableFrom).toBeUndefined();
   });
 
-  it("names the date and never says why the firm has to wait", () => {
+  it("names the date and never mentions an earlier assessment or why", () => {
     const text = lockedMessage("2027-03-02T15:00:00.000Z");
-    expect(text).toBe("This firm completed an assessment recently. You can run a new one from March 2, 2027.");
-    expect(lockedMessage(undefined)).toMatch(/not available yet/);
-    for (const message of [text, lockedMessage(undefined)]) expect(message).not.toMatch(/declin|reject|denied/i);
+    expect(text).toBe("This website can be scanned again from March 2, 2027.");
+    expect(lockedMessage(undefined)).toMatch(/can.t be scanned again yet/);
+    for (const message of [text, lockedMessage(undefined)]) expect(message).not.toMatch(/declin|reject|denied|assessment/i);
   });
 });

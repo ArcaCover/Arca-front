@@ -107,7 +107,7 @@ describe("state the pages publish", () => {
 
     await submitQuote();
 
-    expect(await screen.findByText("This firm completed an assessment recently. You can run a new one from March 2, 2027."))
+    expect(await screen.findByText("This website can be scanned again from March 2, 2027."))
       .toBeTruthy();
     expect(screen.queryByText("Locked.")).toBeNull();
   });

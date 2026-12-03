@@ -1,13 +1,12 @@
 # Estado — Arca-front
 
-Última actualización: 2026-12-03 (cierre de sesión). Protocolo en `CLAUDE.md` ("Protocolo entre sesiones"). Lo permanente
+Última actualización: 2026-12-03 (decisiones del fundador). Protocolo en `CLAUDE.md` ("Protocolo entre sesiones"). Lo permanente
 va en `CLAUDE.md`.
 
 ## Ramas y PRs
 
-- Nada abierto ni sin subir. Fusionados en esta tanda: #49 (tres desenlaces, cotización en firme), #55
-  (`reassessment_locked` en `/quote`), #56 y #57 (CLAUDE.md alineado con el back), #58 ("My account" → `/app`, sin
-  lenguaje provisional en `/app`, rechazos sin score ni tier en `/app/analyses`).
+- `claude/happy-thompson-hahcpf`: mensaje neutro de `reassessment_locked` ("This website can be scanned again from
+  {date}.") y las tres decisiones de abajo anotadas. PR abierto, a fusionar por el fundador.
 - `main` está protegida: todo cambio, también de docs, va por PR con el check `checks` en verde.
 
 ## Siguiente tarea (desbloqueada)
@@ -26,19 +25,22 @@ va en `CLAUDE.md`.
 - Twin PR a `dev`: en modo demo el CTA salta Stripe y va directo a una confirmación grabada, aislado al modo demo.
 - Typeahead para `multi_select` con más de 8 opciones: diferido a su propio prompt.
 
-## Decisiones tomadas en estas sesiones (no permanentes)
+## Decisiones del fundador (2026-12-03), ya en CLAUDE.md
 
-- El mensaje de `reassessment_locked` nunca dice "declined", pero por implicación revela un rechazo: pendiente de decidir.
-- Parte 2: el alta no tiene campo "nombre de la organización", solo "Firm legal name". Sin decidir si se añade.
+- La confirmación de compra lleva a **`/app/coverage`**: ahí vive la póliza. Hay que rehacer esa pantalla con el checkout.
+- La razón social es el nombre de la organización: el alta no lleva un campo aparte.
+- El mensaje de reevaluación no menciona ninguna evaluación previa (hecho en esta rama).
+
+## Otras decisiones de estas sesiones
+
 - Parte 2: con `attorneyCountSource: 'assessment'` el campo va de solo lectura con la línea "It's the number your quote
   was priced on. To change it, run a new assessment."; con `'estimate'`, editable.
-- En `/app` quedan a propósito las etiquetas "Sample data" (datos ficticios) y los textos de "no hay pólizas"
-  (`/app/coverage`, FAQ de `/app/help`, tarjeta "Coverage" del Overview): se cambian con el trabajo de pólizas de Capa 3.
+- En `/app` quedan a propósito las etiquetas "Sample data" (datos ficticios); los textos de "no hay pólizas"
+  (`/app/coverage`, FAQ de `/app/help`, tarjeta "Coverage" del Overview) se cambian con el checkout.
 
 ## Qué hace falta de una persona
 
-- **Fundador:** decidir el destino de la confirmación de compra en `/app` (hoy no hay nada de pólizas y una organización
-  sin suscripción va a `/app/billing`); decidir el campo de nombre de la organización; decidir el mensaje de reevaluación.
+- **Fundador:** fusionar el PR de esta rama.
 - **Jesús:** confirmar que el back no activa `prefill` ni las respuestas nuevas en producción antes de que el front
   instale 0.7.0 (el front valida `.strict()`).
 - PR #49 nunca se verificó contra el stack mock real, solo contra una API simulada.
