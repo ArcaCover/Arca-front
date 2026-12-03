@@ -1069,3 +1069,71 @@ modos simulados los cuatro primeros pasos son los mismos y el quinto lleva al ch
 ### Franja de `live-debug` con cuentas reales
 
 > LIVE DEBUG · real scans · real accounts
+
+## 13 · Compra de la póliza (Prompt 22, contracts 0.7.0)
+
+*Todas las cifras vienen de la API: el front solo las formatea. En ninguna pantalla de la emisión se dice "paid",
+"received" ni "thank you for your payment".*
+
+### `/assessment/results` — tarjeta "Your quote" (solo si el límite trae `paymentOptions`)
+
+| Elemento | Texto |
+|---|---|
+| Selector | How you pay · Annual: {total} once a year (· saves {ahorro} si lo hay) · Monthly: {n} payments of {cuota} (· first payment {primera} si difiere) |
+| CTA (oro) | Get coverage |
+| Pie | Secure payment by Stripe: your card goes to Stripe, never to ARCA. |
+
+Con el CTA de compra a la vista, la tarjeta "Keep these results" no sale.
+
+### `/checkout`
+
+| Elemento | Texto |
+|---|---|
+| Antetítulo · titular | Get covered · Review your coverage. |
+| Ayuda | Check the limit and the plan. Payment is on Stripe's secure page, and your policy is issued once it's confirmed. |
+| Tarjeta | AI PROFESSIONAL MALPRACTICE · Limit: {límite} per claim · Annual premium · Plan: {Annual/Monthly} · {detalle} · Change limit or plan |
+| CTA | Continue to secure payment (cargando: Opening secure payment…) |
+| Columna izquierda | Secure payment by Stripe: your card goes to Stripe, never to ARCA. · Your policy is issued as soon as the payment is confirmed. |
+| Cargando | Loading your quote… |
+| Sin elección en la pestaña | Let's get back to your quote. · There is no quote to check out in this tab. Coverage starts from the results of an assessment. · Start an assessment |
+| Elección inválida | That limit or plan is not part of your quote. Choose again from your results. · Back to your results |
+| 400 | Your quote can't be bought with that choice. Go back to your results and choose again. · Back to your results |
+| Red | We could not reach ARCA. Check your connection and try again: your choice is kept. |
+| Otro error | We could not open the payment. Please try again in a moment. |
+| Fallo al crear el reclamo | We could not start your account. Please try again. |
+
+### `/checkout/confirmation`
+
+| Estado | Titular · ayuda · tarjeta |
+|---|---|
+| Esperando (hasta ~15 s) | Confirming your payment… · This takes a few seconds. Keep this page open. · Issuing your policy… |
+| Emitida | You're covered · Your policy is issued. · Your coverage is active and your ARCA workspace is open: your policy, your score and your action plan, in one place. · Policy number · Insured firm · Coverage · Limit · Annual premium · Plan · Policy period · Go to your coverage |
+| Pendiente tras el tope | We're processing your policy. · It can take a few minutes. As soon as it's issued, your policy appears in your account, under Coverage. · There is nothing else to do on your side. · Questions? Write to hello@arcacover.com · Go to your coverage |
+| Cancelada | This policy is not active. · Write to us and we'll sort it out with you. · The policy for this quote was cancelled. · Questions? Write to hello@arcacover.com |
+
+### `/app/signup` para comprar (3 pasos: You, Your firm, Verify email)
+
+| Paso | Titular · ayuda |
+|---|---|
+| Antetítulo | Get covered |
+| 1 | Your coverage in three short steps. · Tell us who you are and which firm the policy is for. Payment comes next, on Stripe's secure page. |
+| 2 | The firm behind the policy. · The legal name and the address go on the policy and its invoices. Check what we filled in from your scan. |
+| 3 (código) | One step from payment. · We'll send a 6-digit code to verify it's you. No password, now or later. (tras pedirlo: Check your inbox. · Type the 6-digit code we just sent. It creates your account and takes you to payment.; simulado: Confirm the email of your scan to create your account.) |
+
+Pre-llenado (en los dos altas): razón social, dirección, ciudad, estado y teléfono del `prefill`; contacto, rol, EIN y ZIP en
+blanco. Con `attorneyCountSource: "assessment"` el número de abogados es de solo lectura: "It's the number your quote was
+priced on. To change it, run a new assessment."
+
+### Otros textos que cambian con la compra
+
+| Dónde | Texto |
+|---|---|
+| `/quote?expired=1` | Your session has ended. Enter your email and website to start a new scan. |
+| `/app/coverage`, con póliza en la pestaña | Your policy is active · AI Professional Malpractice, issued to {organización}. · (resumen de la póliza) · About your policy |
+| `/app/coverage`, sin póliza | No active policy · Coverage starts from an assessment: when its results end in a quote, you choose the limit and the plan and buy the policy from there. |
+| `/app/coverage`, cabecera | Your policy, what it covers and how to reach us about it. |
+| `/app/coverage`, límites | Limits only. Your premium comes from your assessment's quote. · Illustrative: your quote shows the limits you can buy. |
+| `/app/coverage`, "Request a quote" | A quote starts from an assessment. · Run a scan and the assessment. When the results end in a quote, you choose the limit and the plan and buy the policy from there. · Start an assessment |
+| Overview, tarjeta Coverage | Active / Not active · {número de póliza} / Buy it from an assessment's quote |
+| `/app/help` | How do I get a policy? · Run a scan and the assessment. When the results end in a quote, you choose the limit and how to pay, and pay on Stripe's secure page. The policy is issued as soon as the payment is confirmed, and it appears under Coverage. |
+| `/quote`, reevaluación | This website can be scanned again from {date}. (la fecha de la API es un día, `YYYY-MM-DD`; se imprime ese mismo día en cualquier zona horaria) |

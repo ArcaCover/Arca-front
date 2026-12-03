@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Globe, Loader2, Mail } from "lucide-react";
 
 import { ArcaWordmark } from "@/components/brand/ArcaWordmark";
@@ -20,6 +20,18 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // refuses is a mail provider typed in as the firm's website.
 const PROVIDER_AS_WEBSITE =
   "That's an email provider, not your firm's website. Enter your firm's own site.";
+
+const SESSION_EXPIRED = "Your session has ended. Enter your email and website to start a new scan.";
+
+// Another screen sends an ended scan session here (/quote?expired=1).
+function ExpiredNotice() {
+  if (useSearchParams().get("expired") !== "1") return null;
+  return (
+    <p role="status" className="mt-5 rounded-xl bg-bruma px-4 py-3 text-sm text-marino">
+      {SESSION_EXPIRED}
+    </p>
+  );
+}
 
 const INPUT_CLASS =
   "w-full rounded-xl border border-bruma bg-white py-3.5 pl-12 pr-4 text-marino transition-colors placeholder:text-marino/40 focus:border-cielo focus:outline-none";
@@ -191,6 +203,13 @@ export default function QuotePage() {
             </div>
             {domainError && <p className="mt-2 text-sm text-rojo">{domainError}</p>}
           </div>
+
+          {/* Its own Suspense: only this line waits for the URL, and the form still prerenders. */}
+          {!formError && !submitting && (
+            <Suspense fallback={null}>
+              <ExpiredNotice />
+            </Suspense>
+          )}
 
           {formError && (
             <p role="alert" className="mt-5 rounded-xl bg-rojo/10 px-4 py-3 text-sm text-marino">

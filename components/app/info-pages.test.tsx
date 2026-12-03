@@ -10,6 +10,9 @@ import CoveragePage from "@/app/app/coverage/page";
 import DocumentsPage from "@/app/app/documents/page";
 import HelpPage from "@/app/app/help/page";
 import { fixtureResult } from "@/lib/api/fixture";
+import { getPolicy } from "@/lib/api/client";
+import { rememberChoice } from "@/lib/checkout";
+import { fixturePolicy } from "@/lib/test-fixtures/assessment";
 import { getMe, listAnalyses } from "@/lib/app/client";
 import { saveAppSession } from "@/lib/app/session";
 
@@ -26,6 +29,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/link", () => ({ default: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} /> }));
 vi.mock("@/lib/app/client");
+vi.mock("@/lib/api/client", async original => ({ ...(await original<typeof import("@/lib/api/client")>()), getPolicy: vi.fn() }));
 
 const future = () => new Date(Date.now() + 3_600_000).toISOString();
 const PREVIEW_ONLY = "Preview only: this isn't connected yet.";
@@ -80,7 +84,8 @@ describe("/app/coverage", () => {
     signedIn(org());
     inApp("/app/coverage", <CoveragePage />);
     expect(await screen.findByRole("heading", { name: "No active policy" })).toBeTruthy();
-    expect(screen.getByText(/does not have an agreement with an insurance carrier/)).toBeTruthy();
+    expect(screen.getByText(/Coverage starts from an assessment/)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/carrier partner|cannot bind/i);
     expect(screen.getByText("AI Work Product Errors")).toBeTruthy();
     expect(screen.getByText("Regulatory Compliance Costs")).toBeTruthy();
     expect(screen.getByText("Coverage names pending validation")).toBeTruthy();
@@ -93,12 +98,26 @@ describe("/app/coverage", () => {
     expect(screen.getAllByText(/^Sample data/).length).toBeGreaterThanOrEqual(2);
   });
 
-  it("explains that quotes open with a carrier partner", async () => {
+  it("shows the policy bought in this tab, as the API holds it, instead of the empty state", async () => {
+    signedIn(org());
+    sessionStorage.setItem("arca.scan.sc_demo", "token-1");
+    rememberChoice({ scanId: "sc_demo", assessmentId: "as_demo", limitAmount: 1000000, paymentOption: "annual" });
+    vi.mocked(getPolicy).mockResolvedValue(fixturePolicy());
+    inApp("/app/coverage", <CoveragePage />);
+    expect(await screen.findByRole("heading", { name: "Your policy is active" })).toBeTruthy();
+    expect(screen.getByText("ARCA-FL-2026-000123")).toBeTruthy();
+    expect(getPolicy).toHaveBeenCalledWith("as_demo", "token-1");
+    expect(screen.queryByRole("heading", { name: "No active policy" })).toBeNull();
+    sessionStorage.clear();
+  });
+
+  it("explains that a quote starts from an assessment", async () => {
     signedIn(org());
     inApp("/app/coverage", <CoveragePage />);
     await userEvent.click(await screen.findByRole("button", { name: "Request a quote" }));
     const dialog = screen.getByRole("dialog", { name: "Request a quote" });
-    expect(within(dialog).getByText("Quotes open once ARCA has a carrier partner.")).toBeTruthy();
+    expect(within(dialog).getByText("A quote starts from an assessment.")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Start an assessment" }).getAttribute("href")).toBe("/quote");
   });
 
   it("answers a broker introduction with the preview notice", async () => {

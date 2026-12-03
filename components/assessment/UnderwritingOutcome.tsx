@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, CheckCircle2, ExternalLink } from "lucide-react";
-import type { UnderwritingResult } from "@arca/contracts";
+import Link from "next/link";
+import { ArrowRight, CalendarClock, CheckCircle2, ExternalLink, LockKeyhole } from "lucide-react";
+import type { PaymentOption, PaymentOptionId, UnderwritingResult } from "@arca/contracts";
+
+import { checkoutHref } from "@/lib/checkout";
 
 // Bank 4.0's outcome (DN-14 in Arca-back) beside the score: a quote or a booking link. A decline has its own screen
 // (DeclinedResult). Only a quote shows a number, and every figure comes from the API: the limit selector only switches between the premiums it already priced.
@@ -14,12 +17,31 @@ const usd = (value: number) =>
 export const limitLabel = (limit: number) =>
   limit >= 1_000_000 ? `$${limit / 1_000_000}M` : `$${limit / 1000}K`;
 
-export default function UnderwritingOutcome({ outcome }: { outcome: UnderwritingResult["outcome"] }) {
+/** How a plan reads, every figure as the API priced it. */
+export function planLabel(plan: PaymentOption): { title: string; detail: string } {
+  if (plan.id === "annual") {
+    return { title: "Annual", detail: `${usd(plan.totalAmount)} once a year${plan.savingsAmount > 0 ? ` · saves ${usd(plan.savingsAmount)}` : ""}` };
+  }
+  const first = plan.firstInstallmentAmount !== plan.installmentAmount ? ` · first payment ${usd(plan.firstInstallmentAmount)}` : "";
+  return { title: "Monthly", detail: `${plan.installmentCount} payments of ${usd(plan.installmentAmount)}${first}` };
+}
+
+/**
+ * `buy` is where the quote can be bought from: the scan and the assessment the policy is issued for. Without it, or for a limit the
+ * API did not price with ways to pay (a quote from before config 1.3.0), the card shows the premiums only, as it always did.
+ */
+export default function UnderwritingOutcome({ outcome, buy = null }: {
+  outcome: UnderwritingResult["outcome"];
+  buy?: { scanId: string; assessmentId: string } | null;
+}) {
   const quote = outcome.type === "quote" ? outcome.quote : null;
   const [limit, setLimit] = useState(quote?.defaultLimit ?? 0);
+  const [pay, setPay] = useState<PaymentOptionId>("annual");
 
   if (quote) {
     const selected = quote.limits.find((option) => option.limit === limit) ?? quote.limits[0]!;
+    const plans = buy ? selected.paymentOptions ?? [] : [];
+    const plan = plans.find((option) => option.id === pay) ?? plans[0];
     return (
       <section className="mt-7 rounded-[28px] border border-marino/8 bg-white p-6 sm:p-8" aria-labelledby="quote-heading">
         <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-marino/70">Your quote</p>
@@ -50,6 +72,43 @@ export default function UnderwritingOutcome({ outcome }: { outcome: Underwriting
           {usd(selected.annualPremium)}
           <span className="ml-2 text-sm font-normal text-marino/70">per year</span>
         </p>
+        {buy && plan && (
+          <div className="mt-6 border-t border-marino/10 pt-5">
+            <fieldset>
+              <legend className="text-xs text-marino/70">How you pay</legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {plans.map((option) => {
+                  const { title, detail } = planLabel(option);
+                  return (
+                    <label key={option.id}
+                      className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-marino ${
+                        option.id === plan.id ? "border-marino bg-bruma/40" : "border-marino/15 hover:border-marino/40"}`}>
+                      <input type="radio" name="payment-option" value={option.id} checked={option.id === plan.id}
+                        onChange={() => setPay(option.id)} className="mt-1 accent-[var(--color-marino)]" />
+                      <span>
+                        <span className="block font-semibold">{title}</span>
+                        <span className="block text-xs leading-5 text-marino/70 tabular-nums">{detail}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            <Link
+              href={checkoutHref({ ...buy, limitAmount: selected.limit, paymentOption: plan.id })}
+              className="group mt-5 inline-flex items-center gap-3 rounded-full bg-oro py-2 pl-6 pr-2 font-heading text-base font-medium text-marino transition-transform motion-safe:hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-marino"
+            >
+              Get coverage
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-white motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5">
+                <ArrowRight aria-hidden className="h-4 w-4" />
+              </span>
+            </Link>
+            <p className="mt-3 flex items-center gap-2 text-xs text-marino/65">
+              <LockKeyhole aria-hidden className="h-3.5 w-3.5 shrink-0" />
+              Secure payment by Stripe: your card goes to Stripe, never to ARCA.
+            </p>
+          </div>
+        )}
         {quote.conditions.length > 0 && (
           <div className="mt-6 border-t border-marino/10 pt-5">
             {/* What keeps the rate, not a penalty: the API writes each condition, the screen only frames the block. */}

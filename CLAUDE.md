@@ -1178,8 +1178,8 @@ pendientes de producto. **Al añadir un `TODO` nuevo, añadirlo también aquí.*
   `signalsToCards` y la regla de evidencia insuficiente viven **solo** en `packages/contracts/src/views.ts` de
   Arca-back, con sus tests. El front las importa y el PDF del Quick Scan también. **Un cambio de texto de `/score` se
   hace allí**: nueva versión de los contratos y subir aquí la dependencia.
-- **Arrancar el checkout de Stripe** desde los resultados. El botón "Get coverage" ya no
-  existe: salió con el prototipo de Capa 2 y vuelve cuando haya checkout.
+- ~~Arrancar el checkout de Stripe desde los resultados~~ — hecho (diciembre 2026, Prompt 22): "Get coverage" en la
+  tarjeta de la cotización, `/checkout` y `/checkout/confirmation` (ver "El flujo de compra" al final).
 - **Enrutar la derivación a broker** desde los resultados — es la rama REFERRAL del
   Flujo B de la §6.4 y todavía no existe. El botón "Connect with a broker" tampoco está
   ya en la pantalla.
@@ -1194,8 +1194,7 @@ pendientes de producto. **Al añadir un `TODO` nuevo, añadirlo también aquí.*
   solo sale con el botón atrás del navegador.
 
 - **La confirmación de compra lleva a `/app/coverage`** (decisión del fundador, 2026-12-03): ahí vive la
-  póliza. Hoy esa pantalla dice que no hay pólizas; hay que rehacerla con el checkout (ver "Capa 3 — estado
-  real" al final).
+  póliza. Hoy la enseña solo en la pestaña que compró (ver "Capa 3 — estado real" al final).
 - ~~`/app/analyses` muestra score y tier de un assessment rechazado~~ — hecho (diciembre 2026):
   `isDeclined()` en `components/app/useAnalyses.ts`; lista, comparador, tarjeta del Overview y detalle
   dicen "Not yet" sin número, tier, barras ni puntos, como `/assessment/results`.
@@ -1766,7 +1765,20 @@ donde se solapan, los dos dicen lo mismo.
   cosas distintas.
 - `BINDING_ENABLED` está en `true` en los tres entornos, producción incluida. La demo de Lloyd's Lab corre en
   **arcacover.com**.
-- Estado: el checkout (Prompts 18 y 22) **no está construido**; espera el contrato `0.7.0-dev.x` (ver `docs/ESTADO.md`).
+- **Construido (Prompt 22, contracts 0.7.0-dev.1):**
+  - La tarjeta "Your quote" de `/assessment/results` enseña "How you pay" y "Get coverage" solo si el límite trae
+    `paymentOptions` y existe la webapp. Sin `paymentOptions`, la pantalla queda como antes. Con el CTA de compra a la
+    vista, "Keep these results" no sale.
+  - `/checkout?scan&a&limit&pay` comprueba la elección contra el resultado guardado y llama a
+    `POST /assessment/:id/policy` con el token del scan. Después redirige con `window.location` al `checkoutUrl` de
+    Stripe, sin SDK. La elección se guarda también en la pestaña (`lib/checkout.ts`), para que el `cancel_url` de Stripe
+    vuelva a `/checkout` sin parámetros y sin error.
+  - Errores: 409 `policy_exists` → confirmación; `pre_checkout_required` → reclamo y alta de 3 pasos (You, Your firm,
+    Verify email; sin plan ni pago de suscripción), que vuelve a `/checkout`; 400 → mensaje y vuelta a resultados;
+    401 → `/quote?expired=1`; red → reintento conservando la elección.
+  - `/checkout/confirmation` lee `GET /assessment/:id/policy` cada segundo durante 15 intentos. Pendiente pasado el
+    tope dice "We're processing your policy.", que no es un error. El cierre lleva a `/app/coverage`.
+  - Nunca se dice "paid", "received" ni "thank you for your payment"; un test lo comprueba.
 
 ### El PDF no es una póliza
 
@@ -1776,11 +1788,12 @@ existe después de la compra.
 
 ### Capa 3 — estado real
 
-`/app` está construida para cuentas, organizaciones, análisis, plan de acción, miembros y la suscripción. **No existe nada
-de pólizas:** el contrato de la webapp no tiene ese tipo, `/app/coverage` dice que Arca no puede emitir pólizas (y la
-tarjeta "Coverage" del Overview, "ARCA does not bind policies yet"), y las descargas de `/app/documents` están
-deshabilitadas. **Decidido (2026-12-03):** la confirmación de compra lleva a **`/app/coverage`**, que pasa a ser donde
-vive la póliza; hay que rehacerla. **En el alta, la razón social ("Firm legal name") es el nombre de la organización**:
+`/app` está construida para cuentas, organizaciones, análisis, plan de acción, miembros y la suscripción. **El contrato
+de la webapp todavía no tiene pólizas.** `/app/coverage` y la tarjeta "Coverage" del Overview enseñan la póliza solo en
+la pestaña que la compró: la leen con `GET /assessment/:id/policy` y el token del scan (`lib/app/use-tab-policy.ts`).
+En otra pestaña o dispositivo dicen "No active policy". Hace falta un endpoint de pólizas por organización en el back.
+Las descargas de `/app/documents` siguen deshabilitadas. **Decidido (2026-12-03):** la confirmación de compra lleva a
+**`/app/coverage`**, que es donde vive la póliza. **En el alta, la razón social ("Firm legal name") es el nombre de la organización**:
 no se añade otro campo. Sin sesión,
 `/app` manda al login; con una organización sin suscripción, la API responde 402 y la pantalla manda a `/app/billing`.
 
