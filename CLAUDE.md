@@ -1193,8 +1193,9 @@ pendientes de producto. **Al añadir un `TODO` nuevo, añadirlo también aquí.*
   deliberado (un embudo sin fugas), pero hoy no está decidido: quien entra a cotizar
   solo sale con el botón atrás del navegador.
 
-- **La confirmación de compra no tiene destino coherente en `/app`** (diciembre 2026): `/app` no tiene
-  nada de pólizas (ver "Capa 3 — estado real" al final).
+- **La confirmación de compra lleva a `/app/coverage`** (decisión del fundador, 2026-12-03): ahí vive la
+  póliza. Hoy esa pantalla dice que no hay pólizas; hay que rehacerla con el checkout (ver "Capa 3 — estado
+  real" al final).
 - ~~`/app/analyses` muestra score y tier de un assessment rechazado~~ — hecho (diciembre 2026):
   `isDeclined()` en `components/app/useAnalyses.ts`; lista, comparador, tarjeta del Overview y detalle
   dicen "Not yet" sin número, tier, barras ni puntos, como `/assessment/results`.
@@ -1206,8 +1207,8 @@ pendientes de producto. **Al añadir un `TODO` nuevo, añadirlo también aquí.*
   de pólizas en Capa 3.
 - **`/app?paid=1` dice "Payment received"**: correcto para la suscripción; no reutilizarlo para la
   emisión de una póliza, donde no se dice "pagado", "recibido" ni "gracias por tu pago".
-- **El mensaje de la ventana de reevaluación de `/quote` revela por implicación que el dominio fue
-  rechazado**: no dice "declined", pero solo los rechazos tienen esa ventana
+- ~~El mensaje de la ventana de reevaluación de `/quote` revelaba un rechazo~~ — hecho (2026-12-03): ahora
+  solo dice "This website can be scanned again from {date}.", sin mencionar ninguna evaluación
   (`lib/reassessment-locked.ts`).
 
 **Hechos (completados):**
@@ -1778,7 +1779,9 @@ existe después de la compra.
 `/app` está construida para cuentas, organizaciones, análisis, plan de acción, miembros y la suscripción. **No existe nada
 de pólizas:** el contrato de la webapp no tiene ese tipo, `/app/coverage` dice que Arca no puede emitir pólizas (y la
 tarjeta "Coverage" del Overview, "ARCA does not bind policies yet"), y las descargas de `/app/documents` están
-deshabilitadas. **Pendiente conocido:** hoy la pantalla de confirmación de compra no tiene destino coherente. Sin sesión,
+deshabilitadas. **Decidido (2026-12-03):** la confirmación de compra lleva a **`/app/coverage`**, que pasa a ser donde
+vive la póliza; hay que rehacerla. **En el alta, la razón social ("Firm legal name") es el nombre de la organización**:
+no se añade otro campo. Sin sesión,
 `/app` manda al login; con una organización sin suscripción, la API responde 402 y la pantalla manda a `/app/billing`.
 
 ## Protocolo entre sesiones
