@@ -37,9 +37,9 @@ const FAQ: { question: string; answer: ReactNode }[] = [
           score means lower exposure.
         </p>
         <p className="mt-2">
-          The scan reads public signals about your firm and scores four categories: AI Governance &amp; Policy, Professional
-          Standing, Reputation and Firm Maturity. The assessment adds your own answers about policy, tools, human review, data
-          protection, training and incident preparedness. The scoring rules are still provisional.
+          The scan reads public signals about your firm and scores three categories: AI &amp; Data Governance, Professional
+          Standing and Firm Maturity. Reputation is shown as context and does not count toward the score. The assessment adds
+          your own answers about the AI tools you use, how their work is reviewed and how client data is protected.
         </p>
       </>
     ),
