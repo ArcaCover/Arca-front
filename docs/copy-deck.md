@@ -340,6 +340,18 @@ tras el primer scan real del fundador: el fallo del scan, el aviso de evidencia 
 del informe. El cuestionario y sus resultados están en la sección 11. El resto del embudo
 (formulario de `/quote`, mensajes de espera, tarjetas de señales) sigue sin transcribir.*
 
+### `/quote` — dominio en espera de reevaluación
+
+*Desde el 2026-12-02 (Prompt 22). La API responde `409 reassessment_locked` con `availableFrom` cuando el dominio tuvo
+un assessment rechazado hace menos de N días. Sale como error del formulario, debajo del botón. **No dice por qué**:
+cualquiera puede escribir cualquier dominio, y "declined" le contaría a un desconocido cómo le fue a otra firma. La
+fecha va en la zona horaria del visitante (`lib/reassessment-locked.ts`).*
+
+| Caso | Texto |
+|---|---|
+| Con fecha | This firm completed an assessment recently. You can run a new one from {March 2, 2027}. |
+| Sin fecha válida | This firm completed an assessment recently, so a new one is not available yet. Please try again later. |
+
 ### `/quote/scanning` — cuando el scan falla
 
 **Titular**
