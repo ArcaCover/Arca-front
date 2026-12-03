@@ -1,17 +1,17 @@
 # Estado — Arca-front
 
-Última actualización: 2026-12-03 (Prompt 22 + Parte 2). Protocolo en `CLAUDE.md` ("Protocolo entre sesiones"). Lo permanente
+Última actualización: 2026-12-03, cierre de sesión (Prompt 22 + Parte 2, fusionados). Protocolo en `CLAUDE.md` ("Protocolo entre sesiones"). Lo permanente
 va en `CLAUDE.md`.
 
 ## Ramas y PRs
 
-- `claude/happy-thompson-hahcpf` → `main`: Prompt 22 (checkout de la póliza con Stripe) y Parte 2 (alta pre-llenada desde
-  `prefill`). Instala `@arca/contracts` 0.7.0-dev.1. PR abierto, **a fusionar por el fundador**.
-- `claude/happy-thompson-hahcpf-dev` → `dev`: el mismo cambio más el atajo del modo demo. PR gemelo, también para el
-  fundador.
+- Prompt 22 (checkout de la póliza con Stripe) y Parte 2 (alta pre-llenada desde `prefill`): **fusionados** en `main`
+  (ArcaCover/Arca-front#61) y en `dev` (ArcaCover/Arca-front#62, con el atajo del modo demo). Instalan
+  `@arca/contracts` 0.7.0-dev.1.
+- No queda nada sin commitear ni sin subir. La rama `claude/happy-thompson-hahcpf` solo lleva este cierre de docs.
 - `main` está protegida: todo cambio, también de docs, va por PR con el check `checks` en verde.
 
-## Hecho en esta rama
+## Hecho (ya en main y dev)
 
 - Compra: "Get coverage" en la cotización → `/checkout` → Stripe → `/checkout/confirmation` → `/app/coverage`. El detalle
   está en `CLAUDE.md` ("El flujo de compra") y el copy en `docs/copy-deck.md` §13.
@@ -41,7 +41,7 @@ va en `CLAUDE.md`.
 
 ## Qué hace falta de una persona
 
-- **Fundador:** revisar la preview y fusionar los dos PRs (main y dev).
+- **Fundador:** probar la compra en la preview de `dev` y en producción (Stripe en modo test).
 - **Jesús:**
   - confirmar las URLs de Stripe: `success_url` = `/checkout/confirmation?session_id={CHECKOUT_SESSION_ID}` y
     `cancel_url` = `/checkout`;
