@@ -3,11 +3,11 @@
 import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { FileWarning, Handshake, MessageSquareQuote, ShieldCheck, ShieldOff } from "lucide-react";
-import type { Policy } from "@arca/contracts";
+import type { PolicyView } from "@arca/contracts";
 
-import { useApp } from "@/components/app/AppContext";
 import PolicySummary from "@/components/checkout/PolicySummary";
-import { useTabPolicy } from "@/lib/app/use-tab-policy";
+import { currentPolicy, policyState, type PolicyState } from "@/lib/app/policies";
+import { useOrgPolicies } from "@/lib/app/use-org-policies";
 
 import { SampleGate } from "@/components/app/shell/OrgNotices";
 import { Badge, Card, Dialog, PageHeader, ReadOnlyNotice, buttonClass, inputClass, usePreview } from "@/components/app/ui";
@@ -17,8 +17,13 @@ import { ILLUSTRATIVE_LIMITS } from "@/lib/app/mock/records";
 
 type Open = "quote" | "broker" | "incident" | null;
 
-function ActivePolicy({ policy }: { policy: Policy }) {
-  const { org } = useApp();
+const POLICY_TITLE: Record<PolicyState, string> = {
+  active: "Your policy is active",
+  upcoming: "Your policy is issued",
+  expired: "Your policy has ended",
+};
+
+function IssuedPolicy({ policy }: { policy: PolicyView }) {
   return (
     <Card className="mb-6">
       <div className="mb-5 flex items-center gap-3">
@@ -26,11 +31,11 @@ function ActivePolicy({ policy }: { policy: Policy }) {
           <ShieldCheck aria-hidden className="h-5 w-5" />
         </span>
         <div>
-          <h2 className="font-heading text-lg font-semibold">Your policy is active</h2>
-          <p className="text-sm text-marino/70">AI Professional Malpractice, issued to {org.name}.</p>
+          <h2 className="font-heading text-lg font-semibold">{POLICY_TITLE[policyState(policy)]}</h2>
+          <p className="text-sm text-marino/70">AI Professional Malpractice, issued to {policy.insured.name}.</p>
         </div>
       </div>
-      <PolicySummary policy={policy} firm={org.name} />
+      <PolicySummary policy={policy} firm={policy.insured.name} />
     </Card>
   );
 }
@@ -244,7 +249,9 @@ function IncidentForm({ onCancel }: { onCancel: () => void }) {
 }
 
 export default function CoveragePage() {
-  const policy = useTabPolicy();
+  // Outside the sample gate: the policies need no paid access, so an expired one still shows here.
+  const { policies, error } = useOrgPolicies();
+  const policy = policies ? currentPolicy(policies) : null;
   return (
     <>
       <PageHeader
@@ -252,9 +259,14 @@ export default function CoveragePage() {
         title="Your coverage"
         description="Your policy, what it covers and how to reach us about it."
       />
-      {policy && <ActivePolicy policy={policy} />}
+      {error && (
+        <p role="alert" className="mb-6 text-sm text-rojo">
+          {error}
+        </p>
+      )}
+      {policy && <IssuedPolicy policy={policy} />}
       <SampleGate feature="coverage">
-        <Coverage insured={policy !== null} />
+        <Coverage insured={policy !== null && policyState(policy) !== "expired"} />
       </SampleGate>
     </>
   );

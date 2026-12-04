@@ -278,6 +278,9 @@ export function createReplay(data: Recording, clock: () => number = Date.now) {
     }
     candidates ??= byRoute.get(`${method} ${path}`);
 
+    // The recording predates GET /orgs/:id/policies (contracts 0.7.0): until it is recorded again, the demo organization has none,
+    // so the coverage pages show their empty state instead of an error.
+    if (!candidates && method === "GET" && /^\/orgs\/[^/]+\/policies$/.test(path)) return json(200, []);
     if (!candidates) {
       return method === "GET"
         ? json(404, { error: "not_found", message: "This page has no sample data in the demo." })

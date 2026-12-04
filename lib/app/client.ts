@@ -15,6 +15,7 @@ import {
   MemberView,
   OrgView,
   PlanView,
+  PolicyView,
   UrlResponse,
   type CreateActionRequest,
   type InviteRequest,
@@ -124,6 +125,9 @@ export const listAnalyses = (orgId: string) => json(AnalysisView.array(), `${org
 
 export const attachAnalysis = (orgId: string, claimId: string) =>
   json(AnalysisView, `${org(orgId)}/analyses`, { method: "POST", body: { claimId } });
+
+/** Issued policies only, the most recent first. Takes org.read and no payment: an expired policy is still the firm's. */
+export const listPolicies = (orgId: string) => json(PolicyView.array(), `${org(orgId)}/policies`);
 
 export const listMembers = (orgId: string) => json(MembersResponse, `${org(orgId)}/members`);
 
