@@ -1,52 +1,33 @@
 # Estado — Arca-front
 
-Última actualización: 2026-12-03 (Prompt 22 + Parte 2). Protocolo en `CLAUDE.md` ("Protocolo entre sesiones"). Lo permanente
-va en `CLAUDE.md`.
+Última actualización: 2026-12-04, Prompt 24 (la póliza vive en la plataforma). Protocolo en `CLAUDE.md` ("Protocolo entre
+sesiones"). Lo permanente va en `CLAUDE.md`.
 
 ## Ramas y PRs
 
-- `claude/happy-thompson-hahcpf` → `main`: Prompt 22 (checkout de la póliza con Stripe) y Parte 2 (alta pre-llenada desde
-  `prefill`). Instala `@arca/contracts` 0.7.0-dev.1. PR abierto, **a fusionar por el fundador**.
-- `claude/happy-thompson-hahcpf-dev` → `dev`: el mismo cambio más el atajo del modo demo. PR gemelo, también para el
-  fundador.
-- `main` está protegida: todo cambio, también de docs, va por PR con el check `checks` en verde.
+- Rama `claude/gracious-lovelace-99shor`, PR a `main` (abierto, lo fusiona el fundador). Gemela a `dev`: ver abajo.
+- Instala `@arca/contracts` 0.7.0 final.
 
-## Hecho en esta rama
+## Hecho
 
-- Compra: "Get coverage" en la cotización → `/checkout` → Stripe → `/checkout/confirmation` → `/app/coverage`. El detalle
-  está en `CLAUDE.md` ("El flujo de compra") y el copy en `docs/copy-deck.md` §13.
-- Alta de 3 pasos para comprar; las dos altas abren pre-llenadas desde `prefill`. Con `attorneyCountSource: "assessment"`,
-  el número de abogados es de solo lectura.
-- `ClaimResponse.prefill` se acepta ausente: un back en 0.6 no lo manda, y el front se despliega primero.
-- `/quote?expired=1` dice que la sesión terminó.
-- `availableFrom` es un día (`YYYY-MM-DD`, America/New_York) y ahora se imprime ese mismo día en cualquier zona horaria.
-  Antes, en EE. UU. salía el día anterior.
-- `/app/coverage`, la tarjeta Coverage del Overview y la FAQ de `/app/help` ya no dicen que Arca no puede emitir pólizas.
-- Verificado:
-  - typecheck, lint (sin warnings nuevos), 1173 tests, y build de producción con check-no-debug: 0 secretos, 0 fugas.
-  - En Chromium a 1440 y 390 contra una API interceptada: el CTA redirige al `checkoutUrl` y el cancel vuelve sin
-    error; la confirmación emitida no usa palabras de cobro; "processing" sale a los 14.6 s; no hay scroll horizontal.
+- `/app/coverage`, el Overview y `/app/documents` leen `GET /orgs/:id/policies`: la póliza se ve desde cualquier pestaña,
+  dispositivo o día; una vencida se sigue viendo; sin pólizas, todo queda como antes.
+- `/checkout` con sesión y organización: adjunta el análisis a la organización existente y abre Stripe, sin alta ni
+  organización nueva. El pre-checkout queda para quien no tiene cuenta.
+- `/app/documents`: "Policy declaration" descargable en PDF (`@react-pdf/renderer`, generado en el navegador).
+- Verificado: typecheck, lint (sin warnings nuevos), 1189 tests, build de producción con check-no-debug (0 secretos, 0
+  fugas). En Chromium a 1440 y 390 contra una API interceptada: póliza activa, vencida y sin póliza en las tres pantallas, sin
+  scroll horizontal; la descarga produce un PDF de una página (revisado como imagen).
 
 ## Lo que falta o queda a medias
 
-- **Modo demo:** la grabación (`lib/demo/recording.json`) es de 0.6 y no trae `paymentOptions`, así que en demo el CTA
-  de compra no aparece. El atajo (demo → confirmación sin Stripe) está en el código, pero no se ve hasta regrabar con el
-  stack mock del back en 0.7. Además hay que añadir al grabador el paso de compra y el `GET /assessment/:id/policy` emitido.
-- **La póliza en `/app`** solo se ve en la pestaña que compró: falta un endpoint de pólizas por organización en el back.
-- **Pre-checkout para comprar con sesión ya iniciada:** si la persona ya tiene cuenta y organización, igualmente pasa por
-  el alta y crea otra organización. Mejora posible: adjuntar el análisis a la que ya tiene.
-- **Acceso a `/app` tras comprar:** depende de que el back dé acceso (`paidAccess`) a una organización con póliza y sin
-  suscripción. Si no lo da, `/app/coverage` cae en "Choose a plan".
-- Typeahead para `multi_select` con más de 8 opciones: diferido a su propio prompt.
+- La compra con sesión iniciada se probó con tests y no en el navegador contra el back real.
+- **Modo demo (solo en `dev`):** la grabación sigue siendo de 0.6; además de lo que ya faltaba, necesita `GET /orgs/:id/policies`.
+- Las descargas de informes de análisis de `/app/documents` siguen deshabilitadas.
 
 ## Qué hace falta de una persona
 
-- **Fundador:** revisar la preview y fusionar los dos PRs (main y dev).
-- **Jesús:**
-  - confirmar las URLs de Stripe: `success_url` = `/checkout/confirmation?session_id={CHECKOUT_SESSION_ID}` y
-    `cancel_url` = `/checkout`;
-  - confirmar que una póliza emitida da `paidAccess` a la organización;
-  - publicar `contracts-v0.7.0` final cuando toque;
-  - regrabar la demo con el back en 0.7.
-- **Jesús:** no activar `prefill` ni las respuestas nuevas en producción antes de que este PR esté en producción.
-- PR #49 nunca se verificó contra el stack mock real, solo contra una API simulada.
+- **Fundador:** revisar la preview y fusionar el PR. Probar la descarga del PDF en un navegador real.
+- **Jesús:** `POST /orgs/:id/analyses` exige acceso pagado (`payment: true`). Una organización sin plan ni póliza vigente que
+  quiera comprar una póliza recibe 402 y el front la manda a Billing. Si debe poder comprar igual, el back tendría que dejar
+  adjuntar sin pago cuando es para comprar una póliza.

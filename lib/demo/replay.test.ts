@@ -89,6 +89,13 @@ describe("the demo's replay", () => {
     expect(answer("/nowhere").status).toBe(404);
   });
 
+  it("lists no policies for the demo organization until the recording carries them", async () => {
+    const answer = createReplay(story, clock);
+    const read = answer("/orgs/org_1/policies");
+    expect(read.status).toBe(200);
+    expect(await read.json()).toEqual([]);
+  });
+
   it("pushes every expiry a day ahead, so recorded tokens never expire", () => {
     const later = Date.now() + 23 * 60 * 60 * 1000;
     const body = freshen({ token: "t", expiresAt: "2020-01-01T00:00:00.000Z", nested: [{ expiresAt: "2020-01-01" }] }) as {

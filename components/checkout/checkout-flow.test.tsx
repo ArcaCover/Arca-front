@@ -9,9 +9,9 @@ import CheckoutPage from "@/app/checkout/page";
 import ConfirmationPage from "@/app/checkout/confirmation/page";
 import UnderwritingOutcome from "@/components/assessment/UnderwritingOutcome";
 import { ApiError, getAssessmentResult, getPolicy, startPolicyCheckout } from "@/lib/api/client";
-import { createClaim } from "@/lib/app/client";
+import { attachAnalysis, createClaim, getMe } from "@/lib/app/client";
 import { loadDraft } from "@/lib/app/pre-checkout";
-import { loadPendingClaim } from "@/lib/app/session";
+import { loadPendingClaim, saveAppSession } from "@/lib/app/session";
 import { POLL_ATTEMPTS, rememberChoice } from "@/lib/checkout";
 import { fixturePayableResult, fixturePolicy, fixtureUnderwritingResult } from "@/lib/test-fixtures/assessment";
 
@@ -29,7 +29,7 @@ vi.mock("@/lib/api/client", async original => ({
   startPolicyCheckout: vi.fn(),
   getPolicy: vi.fn(),
 }));
-vi.mock("@/lib/app/client", () => ({ createClaim: vi.fn(), getMe: vi.fn() }));
+vi.mock("@/lib/app/client", () => ({ createClaim: vi.fn(), getMe: vi.fn(), attachAnalysis: vi.fn() }));
 
 const assign = vi.fn();
 const CHOICE = { scanId: "sc_demo", assessmentId: "as_demo", limitAmount: 1000000, paymentOption: "annual" as const };
@@ -37,6 +37,7 @@ const CHARGE_WORDS = /\bpaid\b|payment received|received your payment|thank you 
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   sessionStorage.setItem("arca.scan.sc_demo", "token-1");
   search = new URLSearchParams({ scan: "sc_demo", a: "as_demo", limit: "1000000", pay: "annual" });
   vi.stubGlobal("location", { ...window.location, assign });
@@ -157,6 +158,67 @@ describe("/checkout", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  describe("signed in with an organization", () => {
+    const CLAIM = { claimId: "cl_1", email: "jane@smithlaw.com", expiresAt: "2099-01-01T00:00:00.000Z" };
+    const ORG = { id: "org_1", name: "Smith Law", domain: "smithlaw.com", billingStatus: "active", role: "owner",
+      deletionPending: false, paidAccess: true } as const;
+    function signedIn(email = "jane@smithlaw.com", org: Partial<typeof ORG> | Record<string, unknown> = {}) {
+      saveAppSession({ token: "app-token", email, expiresAt: "2099-01-01T00:00:00.000Z" });
+      vi.mocked(getMe).mockResolvedValue({ user: { id: "u_1", email }, organizations: [{ ...ORG, ...org }], platformAdmin: false } as never);
+      vi.mocked(createClaim).mockResolvedValue(CLAIM);
+      vi.mocked(attachAnalysis).mockResolvedValue({} as never);
+    }
+
+    it("adds the assessment to the organization it already has and opens the payment, with no sign-up", async () => {
+      signedIn();
+      vi.mocked(startPolicyCheckout).mockRejectedValueOnce(new ApiError("pre_checkout_required", "Claim first.")).mockResolvedValueOnce(pending);
+      render(<CheckoutPage />);
+      await userEvent.click(await continueButton());
+      expect(attachAnalysis).toHaveBeenCalledWith("org_1", "cl_1");
+      expect(startPolicyCheckout).toHaveBeenCalledTimes(2);
+      expect(assign).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_test_1");
+      expect(push).not.toHaveBeenCalled();
+      expect(loadPendingClaim()).toBeNull();
+    });
+
+    it("sends someone signed in with another email, or a role that can't add analyses, through the pre-checkout", async () => {
+      vi.mocked(startPolicyCheckout).mockRejectedValue(new ApiError("pre_checkout_required", "Claim first."));
+      signedIn("someone@else.com");
+      render(<CheckoutPage />);
+      await userEvent.click(await continueButton());
+      expect(push).toHaveBeenCalledWith("/app/signup?claim=cl_1");
+      cleanup();
+      push.mockClear();
+      signedIn("jane@smithlaw.com", { role: "viewer" });
+      render(<CheckoutPage />);
+      await userEvent.click(await continueButton());
+      expect(push).toHaveBeenCalledWith("/app/signup?claim=cl_1");
+      expect(attachAnalysis).not.toHaveBeenCalled();
+    });
+
+    it("points to Billing when the organization's plan is not active, and creates no new organization", async () => {
+      signedIn();
+      vi.mocked(startPolicyCheckout).mockRejectedValue(new ApiError("pre_checkout_required", "Claim first."));
+      vi.mocked(attachAnalysis).mockRejectedValue(new ApiError("payment_required", "No subscription."));
+      render(<CheckoutPage />);
+      await userEvent.click(await continueButton());
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toMatch(/plan is not active/);
+      expect(within(alert).getByRole("link", { name: "Go to Billing" }).getAttribute("href")).toBe("/app/billing");
+      expect(push).not.toHaveBeenCalled();
+    });
+
+    it("does not loop when the payment still asks for the pre-checkout after adding the assessment", async () => {
+      signedIn();
+      vi.mocked(startPolicyCheckout).mockRejectedValue(new ApiError("pre_checkout_required", "Claim first."));
+      render(<CheckoutPage />);
+      await userEvent.click(await continueButton());
+      expect(await screen.findByRole("alert")).toBeTruthy();
+      expect(startPolicyCheckout).toHaveBeenCalledTimes(2);
+      expect(push).not.toHaveBeenCalled();
+    });
   });
 
   it("reads the choice kept in the tab when Stripe's cancel comes back without it, and shows no error", async () => {
