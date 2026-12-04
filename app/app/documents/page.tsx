@@ -215,9 +215,10 @@ function DeclarationRow({ policy }: { policy: PolicyView }) {
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-bruma">
         <ShieldCheck aria-hidden className="h-4 w-4" />
       </span>
-      <div className="min-w-0 flex-1">
+      {/* At least 12rem wide, so on a phone the button drops to its own line instead of splitting the policy number. */}
+      <div className="min-w-0 flex-1 basis-48">
         <p className="text-sm font-semibold">Policy declaration</p>
-        <p className="break-all text-xs text-marino/60">
+        <p className="text-xs text-marino/60">
           {policy.policyNumber} · {STATE_LABEL[policyState(policy)]}
         </p>
         {failed && (
