@@ -1,12 +1,16 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
-import { Download, FileText, Upload, X } from "lucide-react";
+import { Download, FileText, Loader2, ShieldCheck, Upload, X } from "lucide-react";
+import type { PolicyView } from "@arca/contracts";
 
 import { SampleGate } from "@/components/app/shell/OrgNotices";
 import { useAnalyses } from "@/components/app/useAnalyses";
 import { Badge, Card, EmptyState, PageHeader, ReadOnlyNotice, buttonClass, formatDate, usePreview } from "@/components/app/ui";
 import { useCan } from "@/lib/app/access";
+import { downloadPolicyDeclaration } from "@/lib/app/policy-declaration";
+import { policyState } from "@/lib/app/policies";
+import { useOrgPolicies } from "@/lib/app/use-org-policies";
 import { SAMPLE_TEMPLATES } from "@/lib/app/mock/records";
 
 type Picked = { key: number; name: string; size: number };
@@ -168,10 +172,74 @@ function EvidenceZone() {
   );
 }
 
+const STATE_LABEL = { active: "Active", upcoming: "Issued", expired: "Ended" } as const;
+
+// The declaration of each policy the organization bought. Outside the sample gate, like /app/coverage: the policies need no paid
+// access, so an ended policy's declaration can still be downloaded.
+function PolicyDocuments() {
+  const { policies, error } = useOrgPolicies();
+  if (!error && (!policies || policies.length === 0)) return null;
+  return (
+    <Card className="mb-6" title="Policy" description="The declaration of your policy: the insured firm, the limit, the premium and the period.">
+      {error ? (
+        <p role="alert" className="text-sm text-rojo">
+          {error}
+        </p>
+      ) : (
+        <ul aria-label="Policy documents" className="divide-y divide-marino/10">
+          {policies?.map(policy => <DeclarationRow key={policy.policyId} policy={policy} />)}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function DeclarationRow({ policy }: { policy: PolicyView }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function download() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await downloadPolicyDeclaration(policy);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <li className="flex flex-wrap items-center gap-3 py-3">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-bruma">
+        <ShieldCheck aria-hidden className="h-4 w-4" />
+      </span>
+      {/* At least 12rem wide, so on a phone the button drops to its own line instead of splitting the policy number. */}
+      <div className="min-w-0 flex-1 basis-48">
+        <p className="text-sm font-semibold">Policy declaration</p>
+        <p className="text-xs text-marino/60">
+          {policy.policyNumber} · {STATE_LABEL[policyState(policy)]}
+        </p>
+        {failed && (
+          <p role="alert" className="mt-1 text-xs text-rojo">
+            We could not create the PDF. Please try again.
+          </p>
+        )}
+      </div>
+      <button type="button" onClick={download} disabled={busy} aria-busy={busy} className={buttonClass.secondary}>
+        {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Download aria-hidden className="h-4 w-4" />}
+        Download PDF
+      </button>
+    </li>
+  );
+}
+
 export default function DocumentsPage() {
   return (
     <>
-      <PageHeader eyebrow="Documents" title="Reports and documents" description="Your analysis reports, firm templates and evidence." />
+      <PageHeader eyebrow="Documents" title="Reports and documents" description="Your policy, analysis reports, firm templates and evidence." />
+      <PolicyDocuments />
       <SampleGate feature="documents">
         <Documents />
       </SampleGate>

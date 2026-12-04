@@ -5,10 +5,10 @@ import { limitLabel } from "@/components/assessment/UnderwritingOutcome";
 // An issued policy as the back holds it: every figure and date is the API's, the screen only formats them. Shared by the purchase
 // confirmation and /app/coverage, where the policy lives afterwards.
 
-const usd = (value: number) => value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+export const usd = (value: number) => value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
 // The API's calendar days (YYYY-MM-DD) are read as midnight UTC and printed in UTC, so they stay the same day for every visitor.
-const day = (value: string) =>
+export const day = (value: string) =>
   new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(value));
 
 export function planText(policy: Policy): string {
