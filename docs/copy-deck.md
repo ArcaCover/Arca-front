@@ -1101,6 +1101,7 @@ Con el CTA de compra a la vista, la tarjeta "Keep these results" no sale.
 | Red | We could not reach ARCA. Check your connection and try again: your choice is kept. |
 | Otro error | We could not open the payment. Please try again in a moment. |
 | Fallo al crear el reclamo | We could not start your account. Please try again. |
+| Con sesión y organización sin plan activo (402 al adjuntar) | Your organization's plan is not active, so this assessment can't be added to it yet. Renew it from Billing, then come back to buy the policy. · Go to Billing |
 
 ### `/checkout/confirmation`
 
@@ -1129,11 +1130,14 @@ priced on. To change it, run a new assessment."
 | Dónde | Texto |
 |---|---|
 | `/quote?expired=1` | Your session has ended. Enter your email and website to start a new scan. |
-| `/app/coverage`, con póliza en la pestaña | Your policy is active · AI Professional Malpractice, issued to {organización}. · (resumen de la póliza) · About your policy |
+| `/app/coverage`, con póliza (`GET /orgs/:id/policies`) | Your policy is active (vencida: Your policy has ended; antes de empezar: Your policy is issued) · AI Professional Malpractice, issued to {insured.name}. · (resumen de la póliza) · About your policy |
 | `/app/coverage`, sin póliza | No active policy · Coverage starts from an assessment: when its results end in a quote, you choose the limit and the plan and buy the policy from there. |
 | `/app/coverage`, cabecera | Your policy, what it covers and how to reach us about it. |
 | `/app/coverage`, límites | Limits only. Your premium comes from your assessment's quote. · Illustrative: your quote shows the limits you can buy. |
 | `/app/coverage`, "Request a quote" | A quote starts from an assessment. · Run a scan and the assessment. When the results end in a quote, you choose the limit and the plan and buy the policy from there. · Start an assessment |
-| Overview, tarjeta Coverage | Active / Not active · {número de póliza} / Buy it from an assessment's quote |
+| Overview, tarjeta Coverage | Active / Issued / Ended / Not active · {número de póliza} / Buy it from an assessment's quote |
+| `/app/documents`, tarjeta Policy (solo con pólizas) | Policy · The declaration of your policy: the insured firm, the limit, the premium and the period. · Policy declaration · {número} · Active/Issued/Ended · Download PDF · (fallo) We could not create the PDF. Please try again. |
+| `/app/documents`, cabecera | Your policy, analysis reports, firm templates and evidence. |
+| PDF de la declaración | Arca (wordmark) · POLICY DECLARATION · AI Professional Malpractice · POLICY NUMBER {número} · Named insured · Coverage · Limit of liability ({límite} per claim) · Annual premium · Payment plan · Policy period (From {fecha} to {fecha}). Sin cláusulas ni condiciones. |
 | `/app/help` | How do I get a policy? · Run a scan and the assessment. When the results end in a quote, you choose the limit and how to pay, and pay on Stripe's secure page. The policy is issued as soon as the payment is confirmed, and it appears under Coverage. |
 | `/quote`, reevaluación | This website can be scanned again from {date}. (la fecha de la API es un día, `YYYY-MM-DD`; se imprime ese mismo día en cualquier zona horaria) |

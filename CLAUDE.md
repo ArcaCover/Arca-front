@@ -231,6 +231,8 @@ Hasta que el fundador las confirme explícitamente, **no asumas**:
 - Diseño visual de los dashboards. El flujo de cotización sí está construido (§9.2).
 
 **Resueltas desde que se escribió esta lista:**
+- ~~Librería de PDF en el front~~ — `@react-pdf/renderer`, solo para la declaración de póliza (Prompt 24). Los informes de
+  Capa 1 y 2 siguen generándose en la API.
 - ~~Lenguaje del backend~~ — **TypeScript**, como recomendaba el CTO. El repo es
   `ArcaCover/Arca-back`, monorepo npm con `apps/api` (Hono) y `packages/`
   (`contracts`, `scoring`). La premisa de lenguaje único se mantiene.
@@ -1194,7 +1196,7 @@ pendientes de producto. **Al añadir un `TODO` nuevo, añadirlo también aquí.*
   solo sale con el botón atrás del navegador.
 
 - **La confirmación de compra lleva a `/app/coverage`** (decisión del fundador, 2026-12-03): ahí vive la
-  póliza. Hoy la enseña solo en la pestaña que compró (ver "Capa 3 — estado real" al final).
+  póliza, leída de `GET /orgs/:id/policies` desde cualquier pestaña (ver "Capa 3 — estado real" al final).
 - ~~`/app/analyses` muestra score y tier de un assessment rechazado~~ — hecho (diciembre 2026):
   `isDeclined()` en `components/app/useAnalyses.ts`; lista, comparador, tarjeta del Overview y detalle
   dicen "Not yet" sin número, tier, barras ni puntos, como `/assessment/results`.
@@ -1788,14 +1790,33 @@ existe después de la compra.
 
 ### Capa 3 — estado real
 
-`/app` está construida para cuentas, organizaciones, análisis, plan de acción, miembros y la suscripción. **El contrato
-de la webapp todavía no tiene pólizas.** `/app/coverage` y la tarjeta "Coverage" del Overview enseñan la póliza solo en
-la pestaña que la compró: la leen con `GET /assessment/:id/policy` y el token del scan (`lib/app/use-tab-policy.ts`).
-En otra pestaña o dispositivo dicen "No active policy". Hace falta un endpoint de pólizas por organización en el back.
-Las descargas de `/app/documents` siguen deshabilitadas. **Decidido (2026-12-03):** la confirmación de compra lleva a
-**`/app/coverage`**, que es donde vive la póliza. **En el alta, la razón social ("Firm legal name") es el nombre de la organización**:
-no se añade otro campo. Sin sesión,
-`/app` manda al login; con una organización sin suscripción, la API responde 402 y la pantalla manda a `/app/billing`.
+`/app` está construida para cuentas, organizaciones, análisis, plan de acción, miembros, la suscripción y **las pólizas**
+(Prompt 24, contracts 0.7.0):
+
+- **`/app/coverage`, la tarjeta "Coverage" del Overview y `/app/documents` leen `GET /orgs/:id/policies`** con la sesión de
+  la organización (`useOrgPolicies`, `lib/app/use-org-policies.ts`), así que la póliza se ve igual desde otra pestaña, otro
+  dispositivo u otro día. La ruta no exige acceso pagado: la tarjeta de póliza va **fuera** del `SampleGate`, y una póliza
+  vencida se sigue viendo ("Your policy has ended" / "Ended"). Sin pólizas, las pantallas quedan como antes.
+- **Vigencia:** desde `effectiveFrom` hasta `effectiveTo` sin incluirlo, con el día en America/New_York, la misma regla que el
+  back usa para dar acceso (`lib/app/policies.ts`). Se muestra la vigente o, si no hay, la más reciente.
+- **Comprar con sesión iniciada no crea otra organización.** Si `/checkout` recibe `pre_checkout_required` y hay sesión con el
+  email del scan y una organización donde el rol puede `analysis.create`, adjunta el análisis a esa organización
+  (`POST /orgs/:id/analyses`) y abre el pago. El pre-checkout de 3 pasos queda para quien no tiene cuenta (o entra con otro
+  email, o con un rol que no adjunta). El back exige acceso pagado para adjuntar: una organización sin plan ni póliza vigente
+  recibe 402 y la pantalla la manda a Billing.
+- **Declaración de póliza en PDF** (`components/app/PolicyDeclaration.tsx`): se genera **en el navegador** con
+  `@react-pdf/renderer`, cargado solo al descargar. Decisión del fundador (Prompt 24); el Quick Scan y el informe de Capa 2
+  siguen saliendo de la API. Lleva solo wordmark, número, asegurado, límite por reclamo, prima, plan de pago y vigencia: **sin
+  cláusulas ni condiciones** hasta que haya carrier. Colores leídos de los tokens de `globals.css` al generar (custom
+  properties, que el navegador devuelve tal como se declaran); fuentes Space Grotesk y Mulish (OFL) en `public/fonts/` como
+  WOFF. El wordmark exporta sus trazados (`WORDMARK_PATHS`) para que el PDF dibuje la misma marca.
+- **`overrides` de `@react-pdf/font` a 4.1.2** en `package.json`: con 4.9.0 se resolvía font 4.2.0, que trae otro pdfkit y
+  rompe el PDF en el navegador ("Helvetica is not registered"). Quitar el override solo al subir el renderer a una versión que
+  use el mismo pdfkit que su font, y comprobar la descarga en un navegador real.
+
+Sin sesión, `/app` manda al login; con una organización sin suscripción ni póliza vigente, la API responde 402 en las rutas de
+pago y la pantalla manda a `/app/billing`. **Decidido (2026-12-03):** la confirmación de compra lleva a **`/app/coverage`**.
+**En el alta, la razón social ("Firm legal name") es el nombre de la organización**: no se añade otro campo.
 
 ## Protocolo entre sesiones
 
