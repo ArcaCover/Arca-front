@@ -4,16 +4,17 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Loader2, LockKeyhole, ShieldCheck } from "lucide-react";
-import { isUnderwritingResult, type PaymentOption, type QuoteLimit, type UnderwritingResult } from "@arca/contracts";
+import { can, isUnderwritingResult, type OrgView, type PaymentOption, type QuoteLimit, type UnderwritingResult } from "@arca/contracts";
 
+import { activeOrg } from "@/components/app/AppContext";
 import FunnelFrame, { FunnelCard } from "@/components/app/FunnelFrame";
 import { buttonClass } from "@/components/app/ui";
 import { limitLabel, planLabel } from "@/components/assessment/UnderwritingOutcome";
 import { ApiError, getAssessmentResult, startPolicyCheckout } from "@/lib/api/client";
 import { recallSession } from "@/lib/api/session";
-import { createClaim } from "@/lib/app/client";
+import { attachAnalysis, createClaim, getMe } from "@/lib/app/client";
 import { seedFromClaim } from "@/lib/app/pre-checkout";
-import { savePendingClaim } from "@/lib/app/session";
+import { currentAppSession, savePendingClaim } from "@/lib/app/session";
 import {
   SESSION_EXPIRED_HREF, choiceFromParams, recallChoice, rememberChoice, validChoice, type CheckoutChoice,
 } from "@/lib/checkout";
@@ -21,7 +22,21 @@ import {
 const usd = (value: number) => value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
 type Ready = { choice: CheckoutChoice; result: UnderwritingResult; limit: QuoteLimit; plan: PaymentOption };
-type Failure = { message: string; retry: boolean };
+type Failure = { message: string; retry: boolean; billing?: boolean };
+
+const sameEmail = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/**
+ * The organization a signed-in buyer already has, when the policy can go to it: their role adds analyses there and they are signed in
+ * as the scan's email (the back refuses another email). null sends the buyer through the pre-checkout instead, which creates one.
+ */
+async function existingOrg(scanEmail: string): Promise<OrgView | null> {
+  const session = await currentAppSession().catch(() => null);
+  if (!session || !sameEmail(session.email, scanEmail)) return null;
+  const me = await getMe().catch(() => null);
+  const org = me ? activeOrg(me.organizations) : null;
+  return org && can(org.role, "analysis.create") ? org : null;
+}
 
 const resultsHref = (choice: CheckoutChoice) =>
   `/assessment/results?scan=${encodeURIComponent(choice.scanId)}&a=${encodeURIComponent(choice.assessmentId)}`;
@@ -77,7 +92,8 @@ function CheckoutScreen() {
     };
   }, [params, router]);
 
-  async function pay() {
+  // `attached`: the assessment was just added to the buyer's organization, so a second pre_checkout_required is a failure, not a loop.
+  async function pay(attached = false) {
     if (!ready || busy) return;
     const { choice, result } = ready;
     const token = recallSession(choice.scanId);
@@ -102,16 +118,28 @@ function CheckoutScreen() {
       } else if (cause.code === "policy_exists") {
         router.push("/checkout/confirmation");
         return;
-      } else if (cause.code === "pre_checkout_required") {
-        // The policy is issued to an organization: the account and the firm come first, then the payment opens from here.
+      } else if (cause.code === "pre_checkout_required" && !attached) {
+        // The policy is issued to an organization. Someone signed in with one adds this assessment to it and pays at once; anyone else
+        // goes through the pre-checkout (account and firm), which opens the payment from here afterwards.
         try {
           const claim = await createClaim(token);
+          const org = await existingOrg(claim.email);
+          if (org) {
+            await attachAnalysis(org.id, claim.claimId);
+            setBusy(false);
+            await pay(true);
+            return;
+          }
           savePendingClaim({ ...claim, purpose: "policy" });
           seedFromClaim(claim, result);
           router.push(`/app/signup?claim=${encodeURIComponent(claim.claimId)}`);
           return;
-        } catch {
-          setFailure({ message: "We could not start your account. Please try again.", retry: true });
+        } catch (attach) {
+          if (attach instanceof ApiError && attach.code === "payment_required") {
+            setFailure({ message: "Your organization's plan is not active, so this assessment can't be added to it yet. Renew it from Billing, then come back to buy the policy.", retry: false, billing: true });
+          } else {
+            setFailure({ message: "We could not start your account. Please try again.", retry: true });
+          }
         }
       } else if (cause.code === "unauthorized" || cause.code === "expired") {
         router.replace(SESSION_EXPIRED_HREF);
@@ -174,7 +202,7 @@ function CheckoutScreen() {
         <div className="mt-7">
           <button
             type="button"
-            onClick={pay}
+            onClick={() => void pay()}
             disabled={busy}
             aria-busy={busy}
             className="group inline-flex items-center gap-3 rounded-full bg-oro py-2 pl-6 pr-2 font-heading text-base font-medium text-marino transition-transform motion-safe:hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-marino disabled:opacity-70"
@@ -188,7 +216,11 @@ function CheckoutScreen() {
         {failure && (
           <div role="alert" className="mt-4 rounded-2xl bg-bruma/60 p-4 text-sm leading-6">
             <p>{failure.message}</p>
-            {!failure.retry && (
+            {failure.billing ? (
+              <Link href="/app/billing" className="mt-2 inline-block font-semibold underline underline-offset-2">
+                Go to Billing
+              </Link>
+            ) : !failure.retry && (
               <Link href={resultsHref(ready.choice)} className="mt-2 inline-block font-semibold underline underline-offset-2">
                 Back to your results
               </Link>
