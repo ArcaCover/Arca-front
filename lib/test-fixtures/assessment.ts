@@ -1,4 +1,4 @@
-import type { AssessmentView, LegacyAssessmentResult, RenderedQuestion, UnderwritingResult, Policy } from "@arca/contracts";
+import type { AssessmentView, LegacyAssessmentResult, RenderedQuestion, UnderwritingResult, Policy, PolicyView } from "@arca/contracts";
 
 /** Synthetic payloads for unit tests, matching the shared API contract. */
 export function fixtureQuestion(overrides: Partial<RenderedQuestion> = {}): RenderedQuestion {
@@ -91,6 +91,15 @@ export function fixturePolicy(overrides: Partial<Policy> = {}): Policy {
     limitAmount: 1000000, annualPremium: 12707, paymentOption: "annual", totalAmount: 12207, installmentCount: 1,
     installmentAmount: 12207, firstInstallmentAmount: 12207, effectiveFrom: "2026-12-03", effectiveTo: "2027-12-03", status: "issued",
     issuedAt: "2026-12-03T15:00:00.000Z",
+    ...overrides,
+  };
+}
+
+/** An issued policy as GET /orgs/:id/policies lists it: in force from 2020 to 2099 unless the dates are overridden. */
+export function fixturePolicyView(overrides: Partial<PolicyView> = {}): PolicyView {
+  return {
+    ...fixturePolicy({ effectiveFrom: "2020-01-01", effectiveTo: "2099-01-01" }),
+    insured: { name: "Smith Law", domain: "smithlaw.com" },
     ...overrides,
   };
 }

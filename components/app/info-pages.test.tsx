@@ -10,10 +10,8 @@ import CoveragePage from "@/app/app/coverage/page";
 import DocumentsPage from "@/app/app/documents/page";
 import HelpPage from "@/app/app/help/page";
 import { fixtureResult } from "@/lib/api/fixture";
-import { getPolicy } from "@/lib/api/client";
-import { rememberChoice } from "@/lib/checkout";
-import { fixturePolicy } from "@/lib/test-fixtures/assessment";
-import { getMe, listAnalyses } from "@/lib/app/client";
+import { fixturePolicyView } from "@/lib/test-fixtures/assessment";
+import { getMe, listAnalyses, listPolicies } from "@/lib/app/client";
 import { saveAppSession } from "@/lib/app/session";
 
 const navigation = vi.hoisted(() => ({
@@ -29,7 +27,6 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/link", () => ({ default: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} /> }));
 vi.mock("@/lib/app/client");
-vi.mock("@/lib/api/client", async original => ({ ...(await original<typeof import("@/lib/api/client")>()), getPolicy: vi.fn() }));
 
 const future = () => new Date(Date.now() + 3_600_000).toISOString();
 const PREVIEW_ONLY = "Preview only: this isn't connected yet.";
@@ -98,17 +95,31 @@ describe("/app/coverage", () => {
     expect(screen.getAllByText(/^Sample data/).length).toBeGreaterThanOrEqual(2);
   });
 
-  it("shows the policy bought in this tab, as the API holds it, instead of the empty state", async () => {
+  it("shows the organization's policy from the API, with no scan session in this tab", async () => {
     signedIn(org());
-    sessionStorage.setItem("arca.scan.sc_demo", "token-1");
-    rememberChoice({ scanId: "sc_demo", assessmentId: "as_demo", limitAmount: 1000000, paymentOption: "annual" });
-    vi.mocked(getPolicy).mockResolvedValue(fixturePolicy());
+    vi.mocked(listPolicies).mockResolvedValue([fixturePolicyView({ insured: { name: "Smith Law LLP", domain: "smithlaw.com" } })]);
     inApp("/app/coverage", <CoveragePage />);
     expect(await screen.findByRole("heading", { name: "Your policy is active" })).toBeTruthy();
     expect(screen.getByText("ARCA-FL-2026-000123")).toBeTruthy();
-    expect(getPolicy).toHaveBeenCalledWith("as_demo", "token-1");
+    expect(screen.getByText("AI Professional Malpractice, issued to Smith Law LLP.")).toBeTruthy();
+    expect(listPolicies).toHaveBeenCalledWith("org_1");
     expect(screen.queryByRole("heading", { name: "No active policy" })).toBeNull();
-    sessionStorage.clear();
+  });
+
+  it("still shows an expired policy, next to the way to cover the firm again", async () => {
+    signedIn(org(UNPAID));
+    vi.mocked(listPolicies).mockResolvedValue([fixturePolicyView({ effectiveFrom: "2024-01-01", effectiveTo: "2025-01-01" })]);
+    inApp("/app/coverage", <CoveragePage />);
+    expect(await screen.findByRole("heading", { name: "Your policy has ended" })).toBeTruthy();
+    expect(screen.getByText("ARCA-FL-2026-000123")).toBeTruthy();
+  });
+
+  it("keeps today's empty state when the organization has no policy", async () => {
+    signedIn(org());
+    vi.mocked(listPolicies).mockResolvedValue([]);
+    inApp("/app/coverage", <CoveragePage />);
+    expect(await screen.findByRole("heading", { name: "No active policy" })).toBeTruthy();
+    expect(screen.queryByText(/ARCA-FL-/)).toBeNull();
   });
 
   it("explains that a quote starts from an assessment", async () => {

@@ -22,7 +22,8 @@ import { updateAction } from "@/lib/app/client";
 import { ALERT_CATEGORY } from "@/lib/app/mock/alerts";
 import { SAMPLE_BENCHMARK, SAMPLE_SCORE_HISTORY } from "@/lib/app/mock/records";
 import { SAMPLE_TEAM } from "@/lib/app/mock/team";
-import { useTabPolicy } from "@/lib/app/use-tab-policy";
+import { currentPolicy, policyState } from "@/lib/app/policies";
+import { useOrgPolicies } from "@/lib/app/use-org-policies";
 
 const CALENDLY = "https://calendly.com/arcacover/discovery";
 
@@ -34,12 +35,15 @@ const STAT_GRID: Record<number, string> = {
   4: "grid-cols-2 lg:grid-cols-4",
 };
 
+const POLICY_STAT = { active: "Active", upcoming: "Issued", expired: "Ended" } as const;
+
 function Overview() {
   const { me, org } = useApp();
   const paid = useSearchParams().get("paid") === "1";
   // The API decides who gets in: an unpaid organization answers 402 here and the page moves on to billing.
   const { analyses, error } = useAnalyses();
-  const policy = useTabPolicy();
+  const { policies } = useOrgPolicies();
+  const policy = policies ? currentPolicy(policies) : null;
   const { alerts, unreadAlerts } = useSample();
   const { items, source, openCount, error: planError, refresh } = useActions();
   // What this role's Overview shows, card by card (DN-11 §6.3). Every way to /quote follows analysis.create.
@@ -144,7 +148,7 @@ function Overview() {
             icon={ShieldCheck}
             sample={false}
             label="Coverage"
-            value={policy ? "Active" : "Not active"}
+            value={policy ? POLICY_STAT[policyState(policy)] : "Not active"}
             hint={policy?.policyNumber ?? "Buy it from an assessment's quote"}
             href="/app/coverage"
           />
