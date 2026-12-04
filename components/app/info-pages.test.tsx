@@ -12,6 +12,7 @@ import HelpPage from "@/app/app/help/page";
 import { fixtureResult } from "@/lib/api/fixture";
 import { fixturePolicyView } from "@/lib/test-fixtures/assessment";
 import { getMe, listAnalyses, listPolicies } from "@/lib/app/client";
+import { downloadPolicyDeclaration } from "@/lib/app/policy-declaration";
 import { saveAppSession } from "@/lib/app/session";
 
 const navigation = vi.hoisted(() => ({
@@ -27,6 +28,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/link", () => ({ default: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} /> }));
 vi.mock("@/lib/app/client");
+vi.mock("@/lib/app/policy-declaration", () => ({ downloadPolicyDeclaration: vi.fn() }));
 
 const future = () => new Date(Date.now() + 3_600_000).toISOString();
 const PREVIEW_ONLY = "Preview only: this isn't connected yet.";
@@ -194,6 +196,40 @@ describe("the paywall on the information pages", () => {
 });
 
 describe("/app/documents", () => {
+  it("offers the declaration of the organization's policy and downloads it", async () => {
+    signedIn(org());
+    const policy = fixturePolicyView();
+    vi.mocked(listPolicies).mockResolvedValue([policy]);
+    vi.mocked(downloadPolicyDeclaration).mockResolvedValue();
+    inApp("/app/documents", <DocumentsPage />);
+    const list = await screen.findByRole("list", { name: "Policy documents" });
+    expect(within(list).getByText("Policy declaration")).toBeTruthy();
+    expect(within(list).getByText("ARCA-FL-2026-000123 · Active")).toBeTruthy();
+    await userEvent.click(within(list).getByRole("button", { name: "Download PDF" }));
+    expect(downloadPolicyDeclaration).toHaveBeenCalledWith(policy);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps an ended policy's declaration for an organization without paid access, and says when the PDF fails", async () => {
+    signedIn(org(UNPAID));
+    vi.mocked(listPolicies).mockResolvedValue([fixturePolicyView({ effectiveFrom: "2024-01-01", effectiveTo: "2025-01-01" })]);
+    vi.mocked(downloadPolicyDeclaration).mockRejectedValue(new Error("no fonts"));
+    inApp("/app/documents", <DocumentsPage />);
+    const list = await screen.findByRole("list", { name: "Policy documents" });
+    expect(within(list).getByText("ARCA-FL-2026-000123 · Ended")).toBeTruthy();
+    await userEvent.click(within(list).getByRole("button", { name: "Download PDF" }));
+    expect((await within(list).findByRole("alert")).textContent).toBe("We could not create the PDF. Please try again.");
+  });
+
+  it("shows no policy card when the organization has none", async () => {
+    signedIn(org());
+    vi.mocked(listPolicies).mockResolvedValue([]);
+    vi.mocked(listAnalyses).mockResolvedValue([]);
+    inApp("/app/documents", <DocumentsPage />);
+    expect(await screen.findByText("No analyses saved yet.")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Policy documents" })).toBeNull();
+  });
+
   it("lists the reports of each saved analysis, disabled until they can be generated", async () => {
     signedIn(org());
     vi.mocked(listAnalyses).mockResolvedValue([analysis()]);
