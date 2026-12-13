@@ -340,6 +340,19 @@ tras el primer scan real del fundador: el fallo del scan, el aviso de evidencia 
 del informe. El cuestionario y sus resultados están en la sección 11. El resto del embudo
 (formulario de `/quote`, mensajes de espera, tarjetas de señales) sigue sin transcribir.*
 
+### `/quote` — campos del formulario
+
+*Desde el 2026-12-13 (Prompt 26). Cada campo lleva una etiqueta visible encima; el placeholder del sitio web es
+solo un ejemplo y el del email desaparece. El botón ya no está apagado con el formulario vacío: al pulsarlo,
+cada campo vacío muestra su error.*
+
+| Elemento | Texto |
+|---|---|
+| Etiqueta del email | Work email |
+| Etiqueta del sitio web | Firm website |
+| Placeholder del sitio web | smithlaw.com *(antes: "Firm website (e.g. smithlaw.com)")* |
+| Email vacío *(nuevo)* | Please enter your work email. |
+
 ### `/quote` — dominio en espera de reevaluación
 
 *Desde el 2026-12-02 (Prompt 22). La API responde `409 reassessment_locked` con `availableFrom` cuando el dominio tuvo
