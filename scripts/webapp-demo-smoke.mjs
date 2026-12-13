@@ -106,7 +106,7 @@ async function signUpFromResults({ owner: { page } }) {
   if ((await page.getByLabel('Firm website').inputValue()) !== 'robust.arca.example') throw new Error('The mock firm is not robust.arca.example');
   await page.getByRole('button', { name: 'Scan my firm' }).click();
   await page.waitForURL(onPath('/score'), { timeout: SCAN_MS });
-  await page.getByRole('button', { name: 'Refine your score' }).click();
+  await page.getByRole('region', { name: 'Your result' }).getByRole('button', { name: 'Refine your score' }).click();
   await page.waitForURL(onPath('/assessment'));
   await setPanel(page, true);
   await published(page, state => ['READY', 'IN_PROGRESS'].includes(state.status), 'a planned assessment in the panel');

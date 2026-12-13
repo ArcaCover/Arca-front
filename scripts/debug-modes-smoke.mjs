@@ -149,7 +149,7 @@ async function happyPath(page, seen) {
   await published(page, state => state.status === 'COMPLETED', 'status COMPLETED in the panel on /score');
   await shot(page, '1-score');
   await setPanel(page, false);
-  await page.getByRole('button', { name: 'Refine your score' }).click();
+  await page.getByRole('region', { name: 'Your result' }).getByRole('button', { name: 'Refine your score' }).click();
   await page.waitForURL(onPath('/assessment'));
   await setPanel(page, true);
   // Auto-answer reads the questions once: it waits for the planner to have written them.

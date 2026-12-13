@@ -107,6 +107,9 @@ async function showScore(result = base, status: "COMPLETED" | "PARTIAL" = "COMPL
 }
 
 const downloadButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "Download report (PDF)" });
+// The CTA of the main result card. With a score there is a second one after the evidence, so the card's is found inside it.
+const heroRefine = () =>
+  within(screen.getByRole("region", { name: "Your result" })).getByRole("button", { name: "Refine your score" });
 const comesBefore = (first: Element, second: Element) =>
   Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 
@@ -131,7 +134,7 @@ describe("/score report download", () => {
     expect(top).not.toBeNull();
     expect(within(top!).getByRole("button", { name: "Download report (PDF)" })).toBeTruthy();
     expect(comesBefore(downloadButton(), screen.getByRole("heading", { name: "Score breakdown" }))).toBe(true);
-    expect(comesBefore(downloadButton(), screen.getByRole("button", { name: "Refine your score" }))).toBe(true);
+    expect(comesBefore(downloadButton(), heroRefine())).toBe(true);
     // Gold is for the one primary action; the report is a secondary, outlined control.
     expect(downloadButton().className).not.toContain("bg-oro");
     expect(screen.queryByText("Download Quick Scan Report")).toBeNull();
@@ -268,10 +271,17 @@ describe("/score evidence notice", () => {
     expect(notice.textContent).not.toContain("look your firm up");
   });
 
-  it("keeps the assessment at the end of the page when the website was read", async () => {
+  it("shows a category's signals when it opens, and still offers the assessment after them when the website was read", async () => {
     await showScore();
 
-    expect(comesBefore(screen.getByRole("heading", { name: "Signals detected" }), screen.getByRole("button", { name: "Refine your score" }))).toBe(true);
+    const breakdown = screen.getByRole("heading", { name: "Score breakdown" }).closest("section")!;
+    const signal = screen.getByText("AI usage policy published on the website");
+    expect(breakdown.contains(signal)).toBe(true);
+    expect(signal.closest("[hidden]")).not.toBeNull();
+    await userEvent.click(within(breakdown).getByRole("button", { name: /^AI Governance & Policy/ }));
+    expect(signal.closest("[hidden]")).toBeNull();
+    // Whoever reads the evidence to the end still has the next step.
+    expect(screen.getAllByRole("button", { name: "Refine your score" }).some(cta => comesBefore(breakdown, cta))).toBe(true);
   });
 
   it.each([
@@ -315,7 +325,11 @@ describe("/score with too little evidence to rate", () => {
 
     expect(screen.getAllByText("no evidence")).toHaveLength(3);
     expect(screen.getAllByText("partial evidence")).toHaveLength(1);
-    expect(screen.getByRole("heading", { name: "Signals detected" })).toBeTruthy();
+    const breakdown = screen.getByRole("heading", { name: "Score breakdown" }).closest("section")!;
+    const signal = screen.getByText("Every matched attorney is in active bar standing");
+    expect(signal.closest("[hidden]")).not.toBeNull();
+    await userEvent.click(within(breakdown).getByRole("button", { name: /^Professional Standing/ }));
+    expect(signal.closest("[hidden]")).toBeNull();
     const refine = screen.getByRole("button", { name: "Refine your score" });
     expect(screen.getAllByRole("button", { name: "Refine your score" })).toHaveLength(1);
     expect(comesBefore(screen.getByRole("heading", { name: unrated }), refine)).toBe(true);
