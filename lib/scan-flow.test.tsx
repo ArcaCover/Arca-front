@@ -185,7 +185,7 @@ describe("/score evidence notice", () => {
   it("says every source answered, and nothing about a decision, on a fully read firm", async () => {
     const notice = await showScore();
 
-    expect(notice.textContent).toBe("All three public sources answered: your website, the Florida Bar register and Avvo.");
+    expect(notice.textContent).toBe("All three public sources answered: your website, the Florida Bar register and the lawyer review directory.");
     expect(screen.getAllByRole("note")).toHaveLength(1);
     expect(screen.getByText("Confidence: high")).toBeTruthy();
   });
@@ -194,21 +194,21 @@ describe("/score evidence notice", () => {
     const notice = await showScore(fixtureResult({ preScore: insufficient }));
 
     expect(notice.textContent).toBe(
-      "All three public sources answered: your website, the Florida Bar register and Avvo. "
+      "All three public sources answered: your website, the Florida Bar register and the lawyer review directory. "
       + "What they show is not enough for a coverage decision on its own.",
     );
   });
 
   it.each([
     ["a directory that was never searched", { avvo: skipped },
-      "We could not look your firm up on Avvo. This score rests on less evidence than usual."],
+      "We could not look your firm up in the lawyer review directory. This score rests on less evidence than usual."],
     ["directories that did not answer", { bar: down, avvo: { ...down, status: "timeout", code: "DEADLINE_REACHED" } },
-      "The Florida Bar register and Avvo did not answer. This score rests on less evidence than usual."],
+      "The Florida Bar register and the lawyer review directory did not answer. This score rests on less evidence than usual."],
     ["a website read in part and directories read in part or skipped",
       { website: { ...base.sources.website, status: "partial", code: "DEADLINE_REACHED" },
         bar: { ...base.sources.bar, status: "partial", code: "TRUNCATED" }, avvo: skipped },
       "We could only read part of your website. The Florida Bar register answered only in part. "
-      + "We could not look your firm up on Avvo. This score rests on less evidence than usual."],
+      + "We could not look your firm up in the lawyer review directory. This score rests on less evidence than usual."],
   ])("names in plain words %s", async (_name, sources, text) => {
     const notice = await showScore(withSources(sources), "PARTIAL");
 
@@ -220,7 +220,7 @@ describe("/score evidence notice", () => {
     const notice = await showScore(withSources({ avvo: skipped }, { preScore: insufficient }), "PARTIAL");
 
     expect(notice.textContent).toBe(
-      "We could not look your firm up on Avvo. This score rests on less evidence than usual. "
+      "We could not look your firm up in the lawyer review directory. This score rests on less evidence than usual. "
       + "It is not enough for a coverage decision on its own.",
     );
   });
@@ -319,7 +319,7 @@ describe("/score with too little evidence to rate", () => {
     expect(screen.queryByText(/Confidence:/)).toBeNull();
     // One message each: the notice names the sources that fell short, the state says why there is no score.
     expect(notice.textContent).toBe(
-      "We could only read part of your website. We could not look your firm up on Avvo. This is not a coverage decision.",
+      "We could only read part of your website. We could not look your firm up in the lawyer review directory. This is not a coverage decision.",
     );
     expect(screen.getAllByRole("note")).toHaveLength(1);
     expect(notice.textContent).not.toMatch(/score|rate/i);
@@ -356,7 +356,7 @@ describe("/score with too little evidence to rate", () => {
       "We could not evaluate any of the 4 areas from public sources, so we are not showing a score.",
     );
     expect(notice.textContent).toBe(
-      "All three public sources answered: your website, the Florida Bar register and Avvo. This is not a coverage decision.",
+      "All three public sources answered: your website, the Florida Bar register and the lawyer review directory. This is not a coverage decision.",
     );
   });
 
