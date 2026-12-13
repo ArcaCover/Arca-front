@@ -577,6 +577,32 @@ No sale con la web ilegible: ahí no hay Professional Standing que matizar.
 **PDF del Quick Scan** — la misma línea en tercera persona, entre las notas bajo el score: "10 of
 the firm's 14 attorneys…", y la misma tarjeta B3.
 
+### `/score` — rediseño (Prompt 27, 2026-12-13)
+
+*Diseño del CGO. Los textos que vienen del contrato no cambian: etiquetas de señales y de
+categorías, aviso de evidencia, estados sin puntaje y la línea de Florida. Estos son los
+rótulos de interfaz nuevos o movidos, todos del front.*
+
+| Dónde | Texto |
+|---|---|
+| Arriba a la derecha (enlace a `/quote`) | Start over |
+| Junto al botón del PDF (versalitas) | Scanned *[Dec 4, 2026]* *(fecha de fin del scan, en la zona horaria del visitante)* |
+| Línea bajo el nombre | *[FL]* · *[Immigration]* · *[1 lawyer]* *(solo los datos que haya; ya no lleva la ciudad)* |
+| Bajo el número del medidor | out of 100 |
+| Tier | El nombre que manda la API, en tipo frase ("Fortress") |
+| Titular del desglose | Score breakdown *(versalitas)* |
+| Bajo el titular, solo con puntaje | Your *[86]* comes from *[three]* categories, each scored against public evidence. |
+| Píldora de fuente por categoría | Your website · Florida Bar · Avvo *(solo si todas sus señales vienen de la misma fuente)* |
+| Píldora con la web ilegible | Site not reachable *(solo en las categorías cuya fuente es la web; las del Florida Bar y Avvo quedan sin píldora, porque sin web no se consultan)* |
+| Panel al desplegar esa categoría | **We couldn't read your website** / The scan carried on with the sources it could reach, so this category holds only what those confirmed. The questionnaire is where the rest gets answered. |
+| Categoría abierta sin señales (web leída) | The scan could not confirm any individual signal in this category. |
+| Reputación, al pie del desglose | **Reputation** · *[etiquetas de sus señales]* · context only, not scored |
+| Panel del CTA en la tarjeta principal | There's more to your story. / Tell us which tools your team uses and for what. A few short questions turn this pre-score into your full score. / Refine your score |
+| CTA del final (solo con puntaje) | Igual que antes, sin "At most 10 questions": Go a little deeper / There's more to your story. / … / The pre-score is not a coverage decision. |
+
+*Retirado:* el pie "© 2026 Arca", los titulares "Signals detected" (las señales viven ahora dentro
+de cada categoría) y "At most 10 questions" (el tope real es 11).
+
 ---
 
 ## 11 · Capa 2 — `/assessment` y `/assessment/results`

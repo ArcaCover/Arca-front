@@ -8,6 +8,8 @@
   --color-oro-oscuro: #d4a12a;
   --color-bruma: #e4f4f7;
   --color-rojo: #ec3325;
+  /* Functional success colour from the brand system: positive findings only, never decoration. */
+  --color-verde: #1e9e74;
 
   /* Page canvas for everything between the hero and the pre-footer. Not a new
      brand colour: a trace of marino over white, so it warms or cools with the

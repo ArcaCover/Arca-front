@@ -281,6 +281,8 @@ descartó: un gris de base ensucia cualquier luz que se le ponga encima.
 - **Blanco `#FFFFFF`** — lienzo principal.
 - **Bruma `#E4F4F7`** — tarjetas y etiquetas (ya no fondos de sección).
 - **Rojo `#EC3325`** — RESERVADO solo para alertas y errores.
+- **Verde `#1E9E74`** — color funcional de éxito: SOLO para señales positivas (el icono, nunca texto
+  pequeño: da 3.4:1 sobre blanco). Nunca decorativo. Añadido en el Prompt 27 (diciembre 2026).
 
 **Token derivado (no es un color nuevo de marca):**
 - **`--color-canvas`** = `color-mix(in srgb, var(--color-marino) 2%, white)` ≈ `#FAFAFB`.
@@ -296,7 +298,7 @@ intermedios que no existan en la paleta se **derivan de los tokens con `color-mi
 **Excepción retirada:** existía una excepción para las constantes GLSL del shader WebGL
 del océano. Ese shader **ya no está en el código** (lo sustituyó el vídeo), así que la
 excepción desapareció con él. Comprobado: los **únicos hex de `app/` y `components/`
-son los seis tokens** de `globals.css`.
+son los siete tokens** de `globals.css`.
 
 **Única excepción viva:** `public/brand/og-source.svg` sí lleva los hex escritos. Es un
 asset que se rasteriza fuera del navegador (con `sharp`), donde no existen las
@@ -1173,9 +1175,10 @@ pendientes de producto. **Al añadir un `TODO` nuevo, añadirlo también aquí.*
   `useInView` y `ScoreGauge`. Es una regla nueva de react-hooks v7 sobre código que ya
   estaba y funciona; se dejó en `warn` para no reescribirlo de refilón al añadir el
   linter. Al resolverlos, subir la regla a `error` en `eslint.config.mjs`.
-- **`SignalCard` pinta las señales negativas en rojo**, y la §5 reserva el rojo para
-  errores y alertas. `/assessment/results` usa oro oscuro para lo mismo citando esa
-  regla. Es incoherencia previa a esta sesión; decidir cuál de las dos manda.
+- ~~`SignalCard` pinta las señales negativas en rojo~~ — resuelto (Prompt 27, 2026-12-13): las
+  señales negativas van en un signo neutro (marino) y las positivas en **verde** (`--color-verde`,
+  `#1E9E74`, color funcional de éxito del sistema de marca, solo para eso), en `/score` y en
+  `SignalCard`.
 - ~~Pasar `/score` a las vistas de `@arca/contracts`~~ — hecho el 2026-12-01 (contracts 0.6.1): `adaptScore`,
   `signalsToCards` y la regla de evidencia insuficiente viven **solo** en `packages/contracts/src/views.ts` de
   Arca-back, con sus tests. El front las importa y el PDF del Quick Scan también. **Un cambio de texto de `/score` se
