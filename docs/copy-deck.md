@@ -593,7 +593,7 @@ rótulos de interfaz nuevos o movidos, todos del front.*
 | Titular del desglose | Score breakdown *(versalitas)* |
 | Bajo el titular, solo con puntaje | Your *[86]* comes from *[three]* categories, each scored against public evidence. |
 | Píldora de fuente por categoría | Your website · Florida Bar · Avvo *(solo si todas sus señales vienen de la misma fuente)* |
-| Píldora con la web ilegible | Site not reachable *(en cada categoría sin ninguna señal)* |
+| Píldora con la web ilegible | Site not reachable *(solo en las categorías cuya fuente es la web; las del Florida Bar y Avvo quedan sin píldora, porque sin web no se consultan)* |
 | Panel al desplegar esa categoría | **We couldn't read your website** / The scan carried on with the sources it could reach, so this category holds only what those confirmed. The questionnaire is where the rest gets answered. |
 | Categoría abierta sin señales (web leída) | The scan could not confirm any individual signal in this category. |
 | Reputación, al pie del desglose | **Reputation** · *[etiquetas de sus señales]* · context only, not scored |

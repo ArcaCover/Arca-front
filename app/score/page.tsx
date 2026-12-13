@@ -247,6 +247,10 @@ const SOURCE_SHORT: Record<string, string> = {
 };
 const shortSource = (source: string) => SOURCE_SHORT[source] ?? source;
 
+// The engine names its rules by source: W for the website, B for the Florida Bar, A for Avvo (W9_A2 reads the website
+// and checks it against Avvo, so it counts as a website rule).
+const isWebsiteRule = (id: string) => id.startsWith("W");
+
 const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six"];
 
 // Small caps label: Space Grotesk with tracking stands in for a monospace face (no third web font on the funnel).
@@ -281,10 +285,13 @@ function CategoryRow({
   category,
   signals,
   websiteUnread,
+  fromWebsite,
 }: {
   category: CategoryView;
   signals: SignalView[];
   websiteUnread: boolean;
+  /** Every rule of the category reads the firm's website. */
+  fromWebsite: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -293,7 +300,10 @@ function CategoryRow({
   const caption = category.status === "KNOWN" ? null : category.status === "UNKNOWN" ? "no evidence" : "partial evidence";
   // Said only when every signal of the category comes from one place; a category fed by two shows none.
   const sources = new Set(signals.map((signal) => signal.source));
-  const unreachable = websiteUnread && signals.length === 0;
+  // Only where the website is the source: with the site unread, the Florida Bar and Avvo are never searched (there are
+  // no attorney names to look up), so their categories are empty for another reason and name no source. The evidence
+  // notice above already says why.
+  const unreachable = websiteUnread && fromWebsite && signals.length === 0;
   const pill = unreachable ? "Site not reachable" : sources.size === 1 ? shortSource([...sources][0]) : null;
 
   return (
@@ -402,7 +412,7 @@ function ScoreResult({
     <p
       role="note"
       aria-label="About this score"
-      className="mt-3 flex items-start gap-2 border-t border-marino/10 pt-3 text-left sm:mt-4 sm:pt-[15px] text-sm leading-[22px] text-marino/80"
+      className="order-last mx-5 my-4 flex items-start gap-2 text-left text-sm leading-[22px] text-marino/80 sm:order-none sm:mx-0 sm:mb-0 sm:mt-4 sm:border-t sm:border-marino/10 sm:pt-[15px]"
     >
       {evidence.kind === "complete" ? (
         <Info aria-hidden className="mt-[3px] h-4 w-4 shrink-0 text-marino/60" />
@@ -456,41 +466,40 @@ function ScoreResult({
             aria-label="Your result"
             className="mt-4 flex flex-col overflow-hidden rounded-[18px] border border-marino/10 bg-linear-[118deg] from-white from-52% to-cielo/10 shadow-[0_14px_34px_color-mix(in_srgb,var(--color-marino)_6%,transparent)] lg:flex-row lg:rounded-[20px]"
           >
-            <div className="flex min-w-0 flex-1 flex-col items-center gap-4 px-5 py-5 text-center sm:flex-row sm:gap-[34px] sm:px-9 sm:py-[30px] sm:text-left">
-              {notRated?.reason === "website_unavailable" ? (
-                <>
-                  {emptyDial}
-                  {/* No public evidence at all: low confidence, not high risk (DN-12 §14). */}
-                  <div className="min-w-0 flex-1">
-                    <h2 className={stateTitle}>No score from public evidence</h2>
-                    <p className="mt-2 text-[15px] leading-[23px] sm:mt-3 text-marino">Confidence: low</p>
-                    {notice}
-                  </div>
-                </>
-              ) : notRated ? (
-                <>
-                  {emptyDial}
-                  <div className="min-w-0 flex-1">
-                    <h2 className={stateTitle}>Not enough evidence to rate</h2>
-                    <p className="mt-2 text-[15px] leading-[23px] sm:mt-3 text-marino/80">
-                      {notRatedSentence(notRated.evaluated)} The assessment below fills in what public sources cannot show.
-                    </p>
-                    {notice}
-                  </div>
-                </>
-              ) : (
-                <>
-                  {score === null ? emptyDial : <ScoreDial score={score} tier={tier} />}
-                  <div className="min-w-0 flex-1">
-                    {/* The API's tier, by name, read in sentence case: the text stays the contract's word. */}
-                    <p className="font-heading text-[30px] font-bold lowercase leading-[34px] tracking-[-0.03em] text-marino first-letter:uppercase sm:text-[34px] sm:leading-[38px]">
-                      {tierStyle(tier).name}
-                    </p>
-                    <p className="mt-2 text-[15px] leading-[23px] sm:mt-3 text-marino">Confidence: {confidence.toLowerCase()}</p>
-                    {notice}
-                  </div>
-                </>
-              )}
+            {/* On a phone the two wrappers below dissolve (display: contents), so the card reads dial, tier and
+                confidence, the CTA panel, then the evidence notice: the notice's length, which comes from the contract,
+                can never push the CTA out of the first screen. From sm up the layout is unchanged. */}
+            <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-row sm:items-center sm:gap-[34px] sm:px-9 sm:py-[30px]">
+              <div className="mt-5 self-center sm:mt-0">
+                {notRated || score === null ? emptyDial : <ScoreDial score={score} tier={tier} />}
+              </div>
+              <div className="contents sm:block sm:min-w-0 sm:flex-1">
+                <div className="px-5 pb-5 pt-4 text-center sm:p-0 sm:text-left">
+                  {notRated?.reason === "website_unavailable" ? (
+                    <>
+                      {/* No public evidence at all: low confidence, not high risk (DN-12 §14). */}
+                      <h2 className={stateTitle}>No score from public evidence</h2>
+                      <p className="mt-2 text-[15px] leading-[23px] text-marino sm:mt-3">Confidence: low</p>
+                    </>
+                  ) : notRated ? (
+                    <>
+                      <h2 className={stateTitle}>Not enough evidence to rate</h2>
+                      <p className="mt-2 text-[15px] leading-[23px] text-marino/80 sm:mt-3">
+                        {notRatedSentence(notRated.evaluated)} The assessment below fills in what public sources cannot show.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      {/* The API's tier, by name, read in sentence case: the text stays the contract's word. */}
+                      <p className="font-heading text-[30px] font-bold lowercase leading-[34px] tracking-[-0.03em] text-marino first-letter:uppercase sm:text-[34px] sm:leading-[38px]">
+                        {tierStyle(tier).name}
+                      </p>
+                      <p className="mt-2 text-[15px] leading-[23px] text-marino sm:mt-3">Confidence: {confidence.toLowerCase()}</p>
+                    </>
+                  )}
+                </div>
+                {notice}
+              </div>
             </div>
             <div className="flex flex-col justify-center border-t border-marino/10 bg-bruma/40 p-5 lg:w-[374px] lg:shrink-0 lg:border-l lg:border-t-0 lg:px-[34px] lg:py-[30px]">
               <RefineCta refine={refine} variant="hero" />
@@ -513,6 +522,7 @@ function ScoreResult({
                 category={category}
                 signals={grouped.get(category.key) ?? []}
                 websiteUnread={evidence.kind === "website_unavailable"}
+                fromWebsite={(rules[category.key] ?? []).length > 0 && (rules[category.key] ?? []).every(isWebsiteRule)}
               />
             ))}
           </ul>
