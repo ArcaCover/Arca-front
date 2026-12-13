@@ -6,8 +6,13 @@ import { tierStyle, type TierName } from "@/lib/score-tiers";
 
 // The full-circle dial of /score. Drawn with pathLength=100 so the dash offset is just `100 - score`, like ScoreGauge.
 // The tier is a prop, never derived from the score here: the API owns the banding.
+/** The score as the page shows it, so the dial and any line that quotes it say the same number. */
+export function displayScore(score: number) {
+  return Math.min(100, Math.max(0, Math.round(score)));
+}
+
 export default function ScoreDial({ score, tier }: { score: number; tier: TierName }) {
-  const value = Math.min(100, Math.max(0, Math.round(score)));
+  const value = displayScore(score);
 
   // The ring starts empty and fills on mount: one state flip, the transition runs on the compositor.
   const [filled, setFilled] = useState(false);

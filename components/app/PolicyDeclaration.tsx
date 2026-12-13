@@ -1,7 +1,13 @@
 import { Document, Page, Path, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import type { PolicyView } from "@arca/contracts";
 
-import { WORDMARK_PATHS, WORDMARK_VIEWBOX } from "@/components/brand/ArcaWordmark";
+import {
+  WORDMARK_FILLS,
+  WORDMARK_LINECAP,
+  WORDMARK_LINEJOIN,
+  WORDMARK_STROKES,
+  WORDMARK_VIEWBOX,
+} from "@/components/brand/ArcaWordmark";
 import { limitLabel } from "@/components/assessment/UnderwritingOutcome";
 import { day, planText, usd } from "@/components/checkout/PolicySummary";
 
@@ -47,9 +53,13 @@ export default function PolicyDeclaration({ policy, palette }: { policy: PolicyV
     <Document title={`Policy declaration ${policy.policyNumber ?? ""}`.trim()} author="ARCA" creator="ARCA" producer="ARCA">
       <Page size="LETTER" style={styles.page}>
         <View style={styles.header}>
-          <Svg viewBox={WORDMARK_VIEWBOX} style={{ width: 96, height: 33 }}>
-            {WORDMARK_PATHS.map(d => (
-              <Path key={d} d={d} fill={palette.marino} fillRule="evenodd" />
+          <Svg viewBox={WORDMARK_VIEWBOX} style={{ width: 96, height: 30.5 }}>
+            {WORDMARK_FILLS.map(d => (
+              <Path key={d} d={d} fill={palette.marino} />
+            ))}
+            {WORDMARK_STROKES.map(({ d, width }) => (
+              <Path key={d} d={d} fill="none" stroke={palette.marino} strokeWidth={width}
+                strokeLinecap={WORDMARK_LINECAP} strokeLinejoin={WORDMARK_LINEJOIN} />
             ))}
           </Svg>
           <Text style={styles.eyebrow}>Policy declaration</Text>

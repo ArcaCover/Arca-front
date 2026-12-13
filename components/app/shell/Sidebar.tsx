@@ -85,7 +85,7 @@ export default function Sidebar({
       >
         <div className="flex items-center justify-between px-5 pb-2 pt-5">
           <Link href="/app" onClick={onClose} aria-label="Arca workspace home">
-            <ArcaWordmark className="h-6 w-auto text-marino" />
+            <ArcaWordmark className="h-[22px] w-auto text-marino" />
           </Link>
           <button type="button" onClick={onClose} aria-label="Close navigation" className="rounded-full p-1.5 hover:bg-marino/5 lg:hidden">
             <X aria-hidden className="h-4 w-4" />

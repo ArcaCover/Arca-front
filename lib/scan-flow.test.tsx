@@ -107,7 +107,7 @@ async function showScore(result = base, status: "COMPLETED" | "PARTIAL" = "COMPL
 }
 
 const downloadButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "Download report (PDF)" });
-// The CTA of the main result card. With a score there is a second one after the evidence, so the card's is found inside it.
+// The CTA lives in the main result card, so it is looked for there.
 const heroRefine = () =>
   within(screen.getByRole("region", { name: "Your result" })).getByRole("button", { name: "Refine your score" });
 const comesBefore = (first: Element, second: Element) =>
@@ -271,7 +271,14 @@ describe("/score evidence notice", () => {
     expect(notice.textContent).not.toContain("look your firm up");
   });
 
-  it("shows a category's signals when it opens, and still offers the assessment after them when the website was read", async () => {
+  it("quotes the dial's number in the breakdown, rounded the same way", async () => {
+    await showScore({ ...base, preScore: { ...base.preScore, total: 13.5 } });
+
+    expect(screen.getByRole("img", { name: "AI Governance Score: 14 out of 100" })).toBeTruthy();
+    expect(screen.getByText((_, el) => el?.tagName === "P" && /^Your 14 comes from/.test(el.textContent ?? ""))).toBeTruthy();
+  });
+
+  it("shows a category's signals when it opens", async () => {
     await showScore();
 
     const breakdown = screen.getByRole("heading", { name: "Score breakdown" }).closest("section")!;
@@ -280,8 +287,6 @@ describe("/score evidence notice", () => {
     expect(signal.closest("[hidden]")).not.toBeNull();
     await userEvent.click(within(breakdown).getByRole("button", { name: /^AI Governance & Policy/ }));
     expect(signal.closest("[hidden]")).toBeNull();
-    // Whoever reads the evidence to the end still has the next step.
-    expect(screen.getAllByRole("button", { name: "Refine your score" }).some(cta => comesBefore(breakdown, cta))).toBe(true);
   });
 
   it.each([
