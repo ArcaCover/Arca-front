@@ -403,7 +403,7 @@ aplica (con evidencia insuficiente para puntuar cambia su cierre; ver la subsecc
 
 **Caso 1 — respondieron las tres fuentes** *(fondo bruma, icono de información)*
 
-> All three public sources answered: your website, the Florida Bar register and Avvo.
+> All three public sources answered: your website, the Florida Bar register and the lawyer review directory.
 
 Si aun así la evidencia no alcanza para suscribir, se añade:
 
@@ -419,9 +419,9 @@ Una frase por tipo de hueco, en este orden, y después el cierre:
 | Qué pasó | Frase |
 |---|---|
 | La web se leyó solo en parte | We could only read part of your website. |
-| Un directorio no respondió (error o tiempo agotado) | The Florida Bar register did not answer. · Avvo did not answer. · The Florida Bar register and Avvo did not answer. |
-| Un directorio respondió a medias | The Florida Bar register answered only in part. · Avvo answered only in part. |
-| Un directorio no se llegó a consultar (no había datos suficientes de la firma para buscarla) | We could not look your firm up in the Florida Bar register. · …on Avvo. · …in the Florida Bar register or on Avvo. |
+| Un directorio no respondió (error o tiempo agotado) | The Florida Bar register did not answer. · The lawyer review directory did not answer. · The Florida Bar register and the lawyer review directory did not answer. |
+| Un directorio respondió a medias | The Florida Bar register answered only in part. · The lawyer review directory answered only in part. |
+| Un directorio no se llegó a consultar (no había datos suficientes de la firma para buscarla) | We could not look your firm up in the Florida Bar register. · …in the lawyer review directory. · …in the Florida Bar register or in the lawyer review directory. |
 
 **Cierre**
 
@@ -502,7 +502,7 @@ decisión; no habla de "this score", porque no hay score en pantalla:
 
 Con las tres fuentes respondiendo:
 
-> All three public sources answered: your website, the Florida Bar register and Avvo. This is
+> All three public sources answered: your website, the Florida Bar register and the lawyer review directory. This is
 > not a coverage decision.
 
 Si ninguna fuente explica el hueco: "Part of the public evidence could not be read. This is not
@@ -592,8 +592,8 @@ rótulos de interfaz nuevos o movidos, todos del front.*
 | Tier | El nombre que manda la API, en tipo frase ("Fortress") |
 | Titular del desglose | Score breakdown *(versalitas)* |
 | Bajo el titular, solo con puntaje | Your *[86]* *(el mismo número redondeado que el medidor)* comes from *[three]* categories, each scored against public evidence. |
-| Píldora de fuente por categoría | Your website · Florida Bar · Avvo *(solo si todas sus señales vienen de la misma fuente)* |
-| Píldora con la web ilegible | Site not reachable *(solo en las categorías cuya fuente es la web; las del Florida Bar y Avvo quedan sin píldora, porque sin web no se consultan)* |
+| Píldora de fuente por categoría | Your website · Florida Bar · Review directory *(solo si todas sus señales vienen de la misma fuente)* |
+| Píldora con la web ilegible | Site not reachable *(solo en las categorías cuya fuente es la web; las del Florida Bar y del directorio de reseñas quedan sin píldora, porque sin web no se consultan)* |
 | Panel al desplegar esa categoría | **We couldn't read your website** / The scan carried on with the sources it could reach, so this category holds only what those confirmed. The questionnaire is where the rest gets answered. |
 | Categoría abierta sin señales (web leída) | The scan could not confirm any individual signal in this category. |
 | Reputación, al pie del desglose | **Reputation** · *[etiquetas de sus señales]* · context only, not scored |

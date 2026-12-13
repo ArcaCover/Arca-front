@@ -32,12 +32,12 @@ function evidenceNotice({ evidence, decisionWithheld, notRated }: ScoreView): st
   // the place of the score.
   if (notRated) {
     const sources = evidence.kind === "complete"
-      ? "All three public sources answered: your website, the Florida Bar register and Avvo."
+      ? "All three public sources answered: your website, the Florida Bar register and the lawyer review directory."
       : evidence.gaps.length ? evidence.gaps.join(" ") : "Part of the public evidence could not be read.";
     return `${sources} This is not a coverage decision.`;
   }
   if (evidence.kind === "complete") {
-    return `All three public sources answered: your website, the Florida Bar register and Avvo.${
+    return `All three public sources answered: your website, the Florida Bar register and the lawyer review directory.${
       decisionWithheld ? " What they show is not enough for a coverage decision on its own." : ""
     }`;
   }
@@ -243,7 +243,7 @@ function ScoreScreen({ scanId }: { scanId: string | null }) {
 const SOURCE_SHORT: Record<string, string> = {
   "Website scan": "Your website",
   "Florida Bar": "Florida Bar",
-  Avvo: "Avvo",
+  "Lawyer review directory": "Review directory",
 };
 const shortSource = (source: string) => SOURCE_SHORT[source] ?? source;
 
