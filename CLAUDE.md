@@ -316,8 +316,11 @@ actualizarlo también.
   que el PDF de la póliza dibuje lo mismo (comprobado descargándolo en Chromium). **Se
   dimensiona por ancho:** es más grueso y más ancho que el anterior, así que ocupa el mismo
   ancho que ocupaba aquel (≈0.91 de su altura) para tener el mismo tamaño óptico.
-  **Pendiente:** `public/brand/arca-wordmark.svg`, `arca-wordmark-marino.png`,
-  `og-source.svg` y `public/og.png` siguen con el logo viejo.
+  Los respaldos de `public/brand/` (`arca-wordmark.svg` en `currentColor`,
+  `arca-wordmark-marino.png` a 1294×412) y la imagen para compartir llevan ya el mismo logo.
+  **El favicon no cambió:** `public/icon.svg` ya llevaba la A oficial (sus cuatro trazados son
+  idénticos a los del archivo del CGO), y `favicon.ico` (sus 6 tamaños), `icon-16`, `icon-32` y
+  `apple-touch-icon` coinciden píxel a píxel con `icon.svg` rasterizado con `sharp`.
 - **Regla de exportación de SVG:** las letras deben venir como compound paths —
   contorno y contraforma en un mismo trazado. Si la contraforma va como `<path>` aparte,
   `fill-rule="evenodd"` no cala y las letras salen macizas. Pasó con las dos versiones
@@ -333,6 +336,11 @@ actualizarlo también.
   marino + wordmark real + titular de Products). El SVG fuente vive en
   `public/brand/og-source.svg`: si cambia el copy, se reedita ese archivo y se
   re-rasteriza con `sharp`, no se retoca el PNG.
+  **Ojo con las fuentes:** el SVG pide "Segoe UI, Arial…", que no existen en el entorno de
+  Claude Code (cae en Liberation Sans): rasterizado aquí, el titular cambia de letra y llega a
+  tocar el anillo del orbe. Al cambiar el wordmark (Prompt 28) se rasterizó el SVG entero pero
+  solo se copió al PNG la zona del logo; el texto es el del PNG aprobado. Si hay que cambiar el
+  texto, comprobar antes con qué fuente sale.
 
 ---
 
