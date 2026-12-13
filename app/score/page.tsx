@@ -8,7 +8,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, Download, Info, Loader2, Minu
 import RefineCta, { useRefine } from "@/components/assessment/RefineCta";
 import { completedOn } from "@/components/assessment/result-meta";
 import { ArcaWordmark } from "@/components/brand/ArcaWordmark";
-import { ScoreDial } from "@/components/score";
+import { ScoreDial, displayScore } from "@/components/score";
 import {
   WEBSITE_UNREAD_NOTICE,
   adaptScore,
@@ -185,7 +185,7 @@ function ScoreScreen({ scanId }: { scanId: string | null }) {
     return (
       <main className="flex min-h-screen items-center justify-center px-6 py-16">
         <div className="flex w-full max-w-[480px] flex-col items-center text-center">
-          <ArcaWordmark className="h-7 w-auto text-marino" />
+          <ArcaWordmark className="h-[26px] w-auto text-marino" />
           <AlertTriangle aria-hidden className="mt-16 h-10 w-10 text-oro-oscuro" />
           <h1 className="mt-6 font-heading text-xl font-semibold tracking-tight text-marino">
             We couldn&apos;t show your results
@@ -381,10 +381,9 @@ function ScoreResult({
   completedAt: string;
   download: ReactNode;
 }) {
-  // One opener for both "Refine your score" buttons, so they share one preload and never start two assessments.
   const refine = useRefine(scanId);
   const { firm, score, tier, confidence, categories, signals, evidence, notRated, floridaOnly } = view;
-  // With no score to show there is little below to look at, so the assessment comes first.
+  // With no score there is no total for the breakdown to explain.
   const assessmentFirst = notRated !== null;
   const details = [
     firm.state,
@@ -502,7 +501,7 @@ function ScoreResult({
               </div>
             </div>
             <div className="flex flex-col justify-center border-t border-marino/10 bg-bruma/40 p-5 lg:w-[374px] lg:shrink-0 lg:border-l lg:border-t-0 lg:px-[34px] lg:py-[30px]">
-              <RefineCta refine={refine} variant="hero" />
+              <RefineCta refine={refine} />
             </div>
           </section>
         </section>
@@ -511,7 +510,7 @@ function ScoreResult({
           <h2 className={`text-[11px] text-marino/80 ${CAPS}`}>Score breakdown</h2>
           {!assessmentFirst && score !== null && (
             <p className="mt-2 text-[15px] leading-[22px] text-marino/80">
-              Your <b className="font-bold text-marino">{score}</b> comes from {COUNT_WORDS[scored.length] ?? scored.length}{" "}
+              Your <b className="font-bold text-marino">{displayScore(score)}</b> comes from {COUNT_WORDS[scored.length] ?? scored.length}{" "}
               categories, each scored against public evidence.
             </p>
           )}
@@ -557,13 +556,6 @@ function ScoreResult({
             );
           })}
         </section>
-
-        {/* With a score, the evidence is long once opened: whoever reads to the end still has the next step. */}
-        {!assessmentFirst && (
-          <section className="mt-14 flex flex-col items-center">
-            <RefineCta refine={refine} variant="closing" />
-          </section>
-        )}
       </main>
     </div>
   );

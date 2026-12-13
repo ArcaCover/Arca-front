@@ -308,8 +308,16 @@ actualizarlo también.
 ### Assets de marca
 
 - **Logo:** el wordmark oficial vive en `components/brand/ArcaWordmark.tsx` (SVG con
-  `currentColor`). Respaldos estáticos en `public/brand/`. **Ya no se usa texto plano
-  como logo.** El wordmark dice "Arca" con A mayúscula.
+  `currentColor`). **Ya no se usa texto plano como logo.** El wordmark dice "Arca" con A
+  mayúscula. Desde el Prompt 28 (diciembre 2026) es el del paquete del CGO
+  (`arca-wordmark-marino.svg`, viewBox `0 -8 1294 412`): la A son cuatro rellenos y "rca" son
+  **trazos** (grosor 80 el asta, 76 las curvas). Lo que había antes era un contorno de letra
+  que no era la marca. Se exporta en dos listas, `WORDMARK_FILLS` y `WORDMARK_STROKES`, para
+  que el PDF de la póliza dibuje lo mismo (comprobado descargándolo en Chromium). **Se
+  dimensiona por ancho:** es más grueso y más ancho que el anterior, así que ocupa el mismo
+  ancho que ocupaba aquel (≈0.91 de su altura) para tener el mismo tamaño óptico.
+  **Pendiente:** `public/brand/arca-wordmark.svg`, `arca-wordmark-marino.png`,
+  `og-source.svg` y `public/og.png` siguen con el logo viejo.
 - **Regla de exportación de SVG:** las letras deben venir como compound paths —
   contorno y contraforma en un mismo trazado. Si la contraforma va como `<path>` aparte,
   `fill-rule="evenodd"` no cala y las letras salen macizas. Pasó con las dos versiones
@@ -1812,7 +1820,7 @@ existe después de la compra.
   siguen saliendo de la API. Lleva solo wordmark, número, asegurado, límite por reclamo, prima, plan de pago y vigencia: **sin
   cláusulas ni condiciones** hasta que haya carrier. Colores leídos de los tokens de `globals.css` al generar (custom
   properties, que el navegador devuelve tal como se declaran); fuentes Space Grotesk y Mulish (OFL) en `public/fonts/` como
-  WOFF. El wordmark exporta sus trazados (`WORDMARK_PATHS`) para que el PDF dibuje la misma marca.
+  WOFF. El wordmark exporta sus rellenos y trazos (`WORDMARK_FILLS`, `WORDMARK_STROKES`) para que el PDF dibuje la misma marca.
 - **`overrides` de `@react-pdf/font` a 4.1.2** en `package.json`: con 4.9.0 se resolvía font 4.2.0, que trae otro pdfkit y
   rompe el PDF en el navegador ("Helvetica is not registered"). Quitar el override solo al subir el renderer a una versión que
   use el mismo pdfkit que su font, y comprobar la descarga en un navegador real.

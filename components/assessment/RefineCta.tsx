@@ -12,20 +12,20 @@ import {
 import { assessmentHref } from "@/lib/assessment";
 
 export type Refine = {
-  open: (from: string) => Promise<void>;
-  /** Which control was clicked, while the assessment opens; null otherwise. */
-  openingFrom: string | null;
-  /** Which control the last failed open came from. */
-  failedFrom: string | null;
+  open: () => Promise<void>;
+  /** True while the assessment opens. */
+  opening: boolean;
+  /** True when the last open failed. */
+  failed: boolean;
 };
 
-/** The assessment opener behind every "Refine your score" on a page. One preload per scan, shared by all of them, so
-    two buttons never start two assessments. */
+/** The assessment opener behind "Refine your score": starts one assessment per scan in the background, so the click
+    usually finds it ready. */
 export function useRefine(scanId: string): Refine {
   const router = useRouter();
   const pending = useRef<Promise<string> | null>(null);
-  const [openingFrom, setOpeningFrom] = useState<string | null>(null);
-  const [failedFrom, setFailedFrom] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState(false);
   const mounted = useRef(true);
   const openingRef = useRef(false);
 
@@ -47,11 +47,11 @@ export function useRefine(scanId: string): Refine {
     };
   }, [scanId]);
 
-  async function open(from: string) {
+  async function open() {
     if (openingRef.current) return;
     openingRef.current = true;
-    setOpeningFrom(from);
-    setFailedFrom(null);
+    setOpening(true);
+    setFailed(false);
     try {
       const token = recallSession(scanId);
       if (!token) {
@@ -69,54 +69,37 @@ export function useRefine(scanId: string): Refine {
       rememberAssessment(scanId, id);
       if (mounted.current) router.push(assessmentHref(scanId, id));
     } catch {
-      if (mounted.current) setFailedFrom(from);
+      if (mounted.current) setFailed(true);
       pending.current = null;
     } finally {
       openingRef.current = false;
-      if (mounted.current) setOpeningFrom(null);
+      if (mounted.current) setOpening(false);
     }
   }
 
-  return { open, openingFrom, failedFrom };
+  return { open, opening, failed };
 }
 
-/** `hero`: the panel beside the result, compact enough for a phone's first screen. `closing`: the one after the
-    evidence, for a visitor who read it all. */
-export default function RefineCta({ refine, variant }: { refine: Refine; variant: "hero" | "closing" }) {
-  const opening = refine.openingFrom === variant;
-  const hero = variant === "hero";
-
+/** The panel beside the result, compact enough for a phone's first screen. */
+export default function RefineCta({ refine }: { refine: Refine }) {
   return (
-    <div className={hero ? "text-left" : "w-full rounded-[28px] border border-cielo/20 bg-bruma/40 p-6 text-center sm:p-8"}>
-      {!hero && (
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-marino/70">
-          Go a little deeper
-        </p>
-      )}
-      <h2
-        className={
-          hero
-            ? "font-heading text-[24px] font-bold leading-[28px] tracking-[-0.03em] text-marino sm:text-[27px] sm:leading-[31px]"
-            : "mt-3 font-heading text-2xl font-medium tracking-tight text-marino"
-        }
-      >
+    <div className="text-left">
+      <h2 className="font-heading text-[24px] font-bold leading-[28px] tracking-[-0.03em] text-marino sm:text-[27px] sm:leading-[31px]">
         There’s more to your story.
       </h2>
-      <p className={hero ? "mt-2 text-sm leading-[22px] text-marino/80" : "mx-auto mt-3 max-w-[470px] text-sm leading-7 text-marino/70"}>
+      <p className="mt-2 text-sm leading-[22px] text-marino/80">
         Tell us which tools your team uses and for what. A few short
         questions turn this pre-score into your full score.
       </p>
       <button
         type="button"
-        onClick={() => void refine.open(variant)}
-        disabled={refine.openingFrom !== null}
-        className={`cta-glow group inline-flex cursor-pointer items-center gap-3.5 rounded-full bg-oro py-2.5 pl-7 pr-2.5 font-heading text-[16px] font-medium tracking-tight text-marino transition-transform duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-marino disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none ${
-          hero ? "mt-4 w-full justify-between" : "mt-6"
-        }`}
+        onClick={() => void refine.open()}
+        disabled={refine.opening}
+        className="cta-glow group mt-4 inline-flex w-full cursor-pointer items-center justify-between gap-3.5 rounded-full bg-oro py-2.5 pl-7 pr-2.5 font-heading text-[16px] font-medium tracking-tight text-marino transition-transform duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-marino disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none"
       >
-        {opening ? "Opening assessment…" : "Refine your score"}
+        {refine.opening ? "Opening assessment…" : "Refine your score"}
         <span className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white">
-          {opening ? (
+          {refine.opening ? (
             <Loader2
               aria-hidden
               className="h-4 w-4 animate-spin motion-reduce:animate-none"
@@ -126,14 +109,9 @@ export default function RefineCta({ refine, variant }: { refine: Refine; variant
           )}
         </span>
       </button>
-      {refine.failedFrom === variant && (
+      {refine.failed && (
         <p role="alert" className="mt-3 text-sm text-rojo">
           We couldn’t open your assessment. Please try again.
-        </p>
-      )}
-      {!hero && (
-        <p className="mt-4 text-xs leading-6 text-marino/70">
-          The pre-score is not a coverage decision.
         </p>
       )}
     </div>
