@@ -2,9 +2,10 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, CheckCircle2, RotateCcw } from "lucide-react";
+import { AlertTriangle, RotateCcw } from "lucide-react";
 
 import { ArcaWordmark } from "@/components/brand/ArcaWordmark";
+import { SuccessCheck } from "@/components/ui/SuccessCheck";
 import { ApiError, pollScan } from "@/lib/api/client";
 import { forgetSession, recallSession } from "@/lib/api/session";
 import { publishDebugState } from "@/lib/debug/bridge";
@@ -246,7 +247,7 @@ function ScanningScreen() {
 
         {done ? (
           <p className="mt-16 flex h-7 items-center gap-2 font-heading text-lg text-marino">
-            <CheckCircle2 aria-hidden className="h-5 w-5 text-cielo" />
+            <SuccessCheck />
             Your results are ready.
           </p>
         ) : (

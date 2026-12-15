@@ -836,6 +836,130 @@ body {
   }
 }
 
+/*
+ * Micro-interactions: the ticks, the success check, the figures, the toasts and the reveal after a skeleton. Each one plays
+ * once, on transform, opacity or a stroke, and says nothing on its own. The resting state is written outside the media query and
+ * the movement inside it, so with reduced motion everything is simply already there.
+ */
+.check-tick,
+.success-check {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.check-tick {
+  stroke-width: 2;
+  opacity: 0;
+}
+
+.check-tick[data-checked] {
+  opacity: 1;
+}
+
+.success-check {
+  stroke-width: 2;
+}
+
+.success-check > * {
+  stroke-dasharray: 1;
+}
+
+.pop-char {
+  display: inline-block;
+  white-space: pre;
+}
+
+.pop-char::before {
+  content: attr(data-char);
+}
+
+.toast {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.toast > * {
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .check-tick {
+    transition: opacity 120ms ease-out;
+  }
+
+  .check-tick path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    /* Unticking fades the whole tick first, then winds it back unseen. */
+    transition: stroke-dashoffset 0s linear 120ms;
+  }
+
+  .check-tick[data-checked] path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 240ms cubic-bezier(0.3, 0.7, 0.2, 1) 40ms;
+  }
+
+  .success-check > * {
+    animation: draw-stroke 320ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  .success-check > path {
+    animation-duration: 240ms;
+    animation-delay: 320ms;
+  }
+
+  .pop-char {
+    animation: pop-char 320ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+    animation-delay: calc(var(--pop-index, 0) * 22ms);
+  }
+
+  .bar-grow {
+    transform-origin: left;
+    animation: bar-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .reveal {
+    animation: reveal 320ms ease-out both;
+  }
+
+  .toast {
+    animation: toast-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .toast[data-leaving] {
+    animation: toast-out 180ms ease-in both;
+  }
+}
+
+@keyframes draw-stroke {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes pop-char {
+  from { opacity: 0; transform: translateY(0.35em) scale(0.8); }
+}
+
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
+}
+
+/* Opacity alone: a transform here would make the page the containing block of any fixed child. */
+@keyframes reveal {
+  from { opacity: 0; }
+}
+
+@keyframes toast-in {
+  from { grid-template-rows: 0fr; opacity: 0; }
+}
+
+@keyframes toast-out {
+  to { grid-template-rows: 0fr; opacity: 0; }
+}
+
 /* Layer 2 uses the existing illuminated canvas and the Arca eye, without video. */
 .assessment-canvas {
   background:

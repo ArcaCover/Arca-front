@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarClock, CheckCircle2, ExternalLink, LockKeyhole } from "lucide-react";
 import type { PaymentOption, PaymentOptionId, UnderwritingResult } from "@arca/contracts";
 
+import { PopNumber } from "@/components/ui/PopNumber";
 import { checkoutHref } from "@/lib/checkout";
 
 // Bank 4.0's outcome (DN-14 in Arca-back) beside the score: a quote or a booking link. A decline has its own screen
@@ -69,7 +70,7 @@ export default function UnderwritingOutcome({ outcome, buy = null }: {
           </div>
         </fieldset>
         <p className="mt-6 font-heading text-4xl font-medium tabular-nums tracking-tight" aria-live="polite">
-          {usd(selected.annualPremium)}
+          <PopNumber>{usd(selected.annualPremium)}</PopNumber>
           <span className="ml-2 text-sm font-normal text-marino/70">per year</span>
         </p>
         {buy && plan && (

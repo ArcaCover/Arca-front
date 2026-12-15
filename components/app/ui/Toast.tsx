@@ -24,7 +24,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={notify}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(24rem,calc(100%-2rem))] flex-col gap-2">
+      <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(24rem,calc(100%-2rem))] flex-col">
         {toasts.map(toast => (
           <ToastItem key={toast.id} toast={toast} onDismiss={dismiss} />
         ))}
@@ -33,21 +33,34 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
+const SHOWN_MS = 5000;
+/** How long .toast[data-leaving] plays in globals.css. A timer takes the toast away, not the end of the animation: with reduced
+ *  motion there is none. */
+const LEAVING_MS = 180;
+
 function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number) => void }) {
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => onDismiss(toast.id), 5000);
+    const timer = leaving
+      ? setTimeout(() => onDismiss(toast.id), LEAVING_MS)
+      : setTimeout(() => setLeaving(true), SHOWN_MS);
     return () => clearTimeout(timer);
-  }, [toast.id, onDismiss]);
+  }, [toast.id, leaving, onDismiss]);
   return (
-    <div role="status" className="pointer-events-auto flex items-start gap-3 rounded-2xl bg-marino p-4 text-sm text-white shadow-xl">
-      <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-oro" />
-      <div className="flex-1">
-        <p className="font-semibold">{toast.title}</p>
-        {toast.detail && <p className="mt-0.5 text-white/75">{toast.detail}</p>}
+    <div className="toast" data-leaving={leaving || undefined}>
+      {/* The space between toasts lives inside, so it opens and closes with the row. */}
+      <div className="pt-2">
+        <div role="status" className="pointer-events-auto flex items-start gap-3 rounded-2xl bg-marino p-4 text-sm text-white shadow-xl">
+          <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-oro" />
+          <div className="flex-1">
+            <p className="font-semibold">{toast.title}</p>
+            {toast.detail && <p className="mt-0.5 text-white/75">{toast.detail}</p>}
+          </div>
+          <button type="button" aria-label="Dismiss" onClick={() => setLeaving(true)} className="rounded-full p-0.5 hover:bg-white/10">
+            <X aria-hidden className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
-      <button type="button" aria-label="Dismiss" onClick={() => onDismiss(toast.id)} className="rounded-full p-0.5 hover:bg-white/10">
-        <X aria-hidden className="h-3.5 w-3.5" />
-      </button>
     </div>
   );
 }

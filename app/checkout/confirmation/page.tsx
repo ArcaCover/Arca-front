@@ -8,6 +8,7 @@ import type { Policy } from "@arca/contracts";
 import { activeOrg } from "@/components/app/AppContext";
 import FunnelFrame, { FunnelCard } from "@/components/app/FunnelFrame";
 import PolicySummary from "@/components/checkout/PolicySummary";
+import { SuccessCheck } from "@/components/ui/SuccessCheck";
 import { getPolicy } from "@/lib/api/client";
 import { recallSession } from "@/lib/api/session";
 import { getMe } from "@/lib/app/client";
@@ -76,7 +77,7 @@ function ConfirmationScreen() {
         description="This takes a few seconds. Keep this page open.">
         <FunnelCard>
           <p role="status" className="flex items-center gap-3 text-sm">
-            <Loader2 aria-hidden className="h-5 w-5 animate-spin text-cielo" />
+            <Loader2 aria-hidden className="h-5 w-5 animate-spin text-cielo motion-reduce:animate-none" />
             Issuing your policy…
           </p>
         </FunnelCard>
@@ -89,6 +90,7 @@ function ConfirmationScreen() {
       <FunnelFrame eyebrow="You're covered" title="Your policy is issued."
         description="Your coverage is active and your ARCA workspace is open: your policy, your score and your action plan, in one place.">
         <FunnelCard>
+          <SuccessCheck className="mb-5 h-14 w-14 text-verde" />
           <PolicySummary policy={state.policy} firm={firm} />
           <GoToCoverage />
         </FunnelCard>

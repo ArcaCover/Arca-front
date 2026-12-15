@@ -232,7 +232,7 @@ function ResultsScreen() {
               />
             ) : (
             <>
-            <section className="overflow-hidden rounded-[28px] border border-marino/8 bg-white p-6 shadow-sm sm:p-8">
+            <section className="reveal overflow-hidden rounded-[28px] border border-marino/8 bg-white p-6 shadow-sm sm:p-8">
               <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-marino/70">
                 <FileCheck2 aria-hidden className="h-4 w-4" />
                 Your outlook

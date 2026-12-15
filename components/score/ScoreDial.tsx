@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { PopNumber } from "@/components/ui/PopNumber";
 import { tierStyle, type TierName } from "@/lib/score-tiers";
 
 // The full-circle dial of /score. Drawn with pathLength=100 so the dash offset is just `100 - score`, like ScoreGauge.
@@ -49,7 +50,7 @@ export default function ScoreDial({ score, tier }: { score: number; tier: TierNa
       </svg>
       <div aria-hidden className="relative text-center">
         <span className="block font-heading text-[46px] font-bold leading-[44px] tracking-[-0.04em] tabular-nums text-marino sm:text-[62px] sm:leading-[58px]">
-          {value}
+          <PopNumber>{value}</PopNumber>
         </span>
         <span className="mt-1.5 block font-heading text-[10px] font-medium uppercase tracking-[0.16em] text-marino/80">
           out of 100
