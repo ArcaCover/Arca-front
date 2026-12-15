@@ -1734,10 +1734,10 @@ Detalle en `docs/implementation/real-accounts.md` y copy en `docs/copy-deck.md` 
 `dev` (called `Dev` until 2026-11-25, when the repository kept only `main`, `staging` and `dev`) is the founder's long-lived branch for UI/UX work: it never touches production and never needs real data. Its
 Vercel preview builds in **`demo`** mode on its own (no variable to set): every API call is answered in the browser from
 a recording of the mock back, so the whole product can be clicked through with no back at all — quote → scanning →
-Pre-Score (PDF included) → assessment → results → sign-up → simulated payment → every `/app` page.
+Pre-Score (PDF included) → assessment → results → checkout → policy issued, and every `/app` page.
 
 - **Where it lives:** `lib/demo/replay.ts` (the stand-in for the API, hooked into `apiSend` in `lib/api/client.ts`),
-  `lib/demo/recording.json` (276 recorded exchanges) and `components/debug/DemoBar.tsx` (a floating pill at the bottom
+  `lib/demo/recording.json` (308 recorded exchanges, the purchase of the policy included) and `components/debug/DemoBar.tsx` (a floating pill at the bottom
   centre with "View as" — Visitor, Owner, Admin, Member, Viewer, ARCA admin — and "Start over"). It is a pill and not a
   strip at the top on purpose: a strip would sit over the navbar of the pages being redesigned.
 - **How it replays:** the recording is read in chapters split by each write, so pages show the right state whatever order
