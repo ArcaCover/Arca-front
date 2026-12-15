@@ -267,10 +267,14 @@ function AssessmentScreen({
     inFlight.current = true;
     setBusy(true);
     setError(null);
+    // Once the page is on its way to the results the button stays busy: it would read as a click that did nothing.
+    let leaving = false;
     try {
       await completeAssessment(view.assessmentId, token);
-      if (alive.current)
+      if (alive.current) {
+        leaving = true;
         router.replace(assessmentHref(scanId, view.assessmentId, true));
+      }
     } catch (cause) {
       if (!alive.current) return;
       if (
@@ -281,6 +285,7 @@ function AssessmentScreen({
         return;
       }
       if (cause instanceof ApiError && cause.code === "already_completed") {
+        leaving = true;
         router.replace(assessmentHref(scanId, view.assessmentId, true));
         return;
       }
@@ -293,8 +298,10 @@ function AssessmentScreen({
         "We couldn’t confirm completion. Your saved answers are safe. Try again; the same assessment will only be completed once.",
       );
     } finally {
-      inFlight.current = false;
-      if (alive.current) setBusy(false);
+      if (!leaving) {
+        inFlight.current = false;
+        if (alive.current) setBusy(false);
+      }
     }
   }
 

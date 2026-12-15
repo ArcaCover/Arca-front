@@ -214,6 +214,8 @@ describe("assessment route interactions", () => {
     expect(button("Calculating…").disabled).toBe(true);
     await act(async () => pending.resolve(fixtureAssessmentResult()));
     expect(navigation.router.replace).toHaveBeenCalledWith("/assessment/results?scan=sc_demo&a=as_demo");
+    // Still busy while the results load: the button never reads as ready again on the way out.
+    expect(button("Calculating…").disabled).toBe(true);
   });
 
   it("retries an uncertain completion against the same assessment", async () => {
