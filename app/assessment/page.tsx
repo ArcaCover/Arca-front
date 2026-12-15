@@ -580,7 +580,6 @@ function PreparingCard({ scanId }: { scanId: string | null }) {
       >
         We’re preparing your questions across three areas: AI and data governance, professional standing and firm maturity.
         Every answer stays yours to confirm.
-        Every answer stays yours to confirm.
       </p>
       <p className="mt-5 flex items-center gap-2 text-xs text-marino/70">
         <Loader2
