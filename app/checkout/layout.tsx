@@ -16,7 +16,7 @@ export default function CheckoutLayout({ children }: { children: ReactNode }) {
     <div className={`assessment-canvas min-h-screen text-marino${strip ? " pt-6" : ""}`}>
       <header className="mx-auto flex max-w-[1240px] items-center px-6 py-4 sm:px-8 lg:px-12">
         <Link href="/" aria-label="Arca" className="rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-marino">
-          <ArcaWordmark className="h-6 w-auto text-marino" />
+          <ArcaWordmark className="h-[22px] w-auto text-marino" />
         </Link>
       </header>
       <main className="mx-auto max-w-[1240px] px-5 pb-16 pt-4 sm:px-8 lg:px-12 lg:pt-8">{children}</main>

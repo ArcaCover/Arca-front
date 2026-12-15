@@ -54,7 +54,7 @@ export default function AssessmentShell({
             aria-label="Arca, back to scan"
             className="rounded focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-marino"
           >
-            <ArcaWordmark className="h-7 w-auto text-marino" />
+            <ArcaWordmark className="h-[26px] w-auto text-marino" />
           </Link>
         </header>
         <nav

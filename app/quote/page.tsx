@@ -2,7 +2,7 @@
 
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Globe, Loader2, Mail } from "lucide-react";
+import { ArrowRight, CircleAlert, Loader2 } from "lucide-react";
 
 import { ArcaWordmark } from "@/components/brand/ArcaWordmark";
 import { ApiError, startScan } from "@/lib/api/client";
@@ -27,14 +27,30 @@ const SESSION_EXPIRED = "Your session has ended. Enter your email and website to
 function ExpiredNotice() {
   if (useSearchParams().get("expired") !== "1") return null;
   return (
-    <p role="status" className="mt-5 rounded-xl bg-bruma px-4 py-3 text-sm text-marino">
+    <p role="status" className="mt-5 rounded-xl bg-bruma px-3 py-2.5 text-sm leading-5 text-marino">
       {SESSION_EXPIRED}
     </p>
   );
 }
 
+const LABEL_CLASS = "mb-2 block font-heading text-[13px] font-semibold tracking-[0.02em] text-marino";
+
 const INPUT_CLASS =
-  "w-full rounded-xl border border-bruma bg-white py-3.5 pl-12 pr-4 text-marino transition-colors placeholder:text-marino/40 focus:border-cielo focus:outline-none";
+  "w-full rounded-xl border-[1.5px] border-marino/20 bg-white px-4 py-3.5 text-base leading-6 text-marino transition-colors placeholder:text-marino/50 focus:border-cielo focus:outline-none focus:ring-[3px] focus:ring-cielo/25 aria-invalid:border-rojo";
+
+// Red marks the state (border and icon); the message stays marino, because rojo text on
+// this panel reads at 3.6:1 and fails AA.
+const ERROR_PANEL_CLASS =
+  "flex items-start gap-2 rounded-xl border border-rojo/50 bg-rojo/10 px-3 py-2.5 text-sm leading-5 text-marino";
+
+function FieldError({ id, children }: { id: string; children: string }) {
+  return (
+    <p id={id} className={`mt-2.5 ${ERROR_PANEL_CLASS}`}>
+      <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-rojo" />
+      <span>{children}</span>
+    </p>
+  );
+}
 
 function waitMessage(seconds: number | undefined) {
   if (!seconds) return "You have run several scans recently. Please try again a little later.";
@@ -55,10 +71,13 @@ export default function QuotePage() {
   const [domainRejected, setDomainRejected] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const emailError =
-    emailTouched && email.trim() && !EMAIL_PATTERN.test(email.trim())
-      ? "Please enter a valid email address."
-      : null;
+  const emailError = !emailTouched
+    ? null
+    : !email.trim()
+      ? "Please enter your work email."
+      : !EMAIL_PATTERN.test(email.trim())
+        ? "Please enter a valid email address."
+        : null;
 
   const usesFreeMailbox =
     !emailError && EMAIL_PATTERN.test(email.trim()) && isEmailProviderAddress(email.trim());
@@ -70,8 +89,6 @@ export default function QuotePage() {
       : domainTouched && isEmailProviderDomain(domain)
         ? PROVIDER_AS_WEBSITE
         : null);
-
-  const canSubmit = Boolean(email.trim()) && Boolean(domain.trim()) && !submitting;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -134,40 +151,40 @@ export default function QuotePage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-16">
-      <div className="w-full max-w-[480px]">
-        <ArcaWordmark className="mx-auto h-7 w-auto text-marino" />
+    <main className="flex min-h-screen items-center justify-center px-6 pb-[72px] pt-12 sm:pb-28 sm:pt-16">
+      <div className="w-full max-w-[420px] sm:max-w-[460px]">
+        <ArcaWordmark className="mx-auto block h-auto w-[92px] text-marino sm:w-[104px]" />
 
-        <h1 className="mt-12 text-center font-heading text-2xl font-semibold tracking-tight text-marino">
+        <h1 className="mt-8 text-center font-heading text-[32px] font-bold leading-9 tracking-[-0.025em] text-marino sm:mt-11 sm:text-[42px] sm:leading-[46px]">
           Let&apos;s scan your firm.
         </h1>
-        <p className="mx-auto mt-4 text-center text-base text-marino/60">
+        <p className="mx-auto mt-3.5 text-balance text-center text-base leading-[26px] text-marino/80 sm:mt-4 sm:text-[17px] sm:leading-[27px]">
           Enter your work email and your firm&apos;s website. We&apos;ll analyze your AI
           risk exposure in under 60 seconds.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-10" noValidate>
+        <form onSubmit={handleSubmit} className="mt-8 sm:mt-10" noValidate>
           <div>
-            <div className="relative">
-              <Mail
-                aria-hidden
-                className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-marino/40"
-              />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onBlur={() => setEmailTouched(true)}
-                placeholder="Work email"
-                aria-label="Work email"
-                aria-invalid={Boolean(emailError)}
-                className={INPUT_CLASS}
-              />
-            </div>
-            {emailError && <p className="mt-2 text-sm text-rojo">{emailError}</p>}
+            <label htmlFor="quote-email" className={LABEL_CLASS}>
+              Work email
+            </label>
+            {/* aria-label repeats the label on purpose: the debug "Fill mock firm" finds the field by it. */}
+            <input
+              id="quote-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              onBlur={() => setEmailTouched(true)}
+              aria-label="Work email"
+              aria-invalid={Boolean(emailError)}
+              aria-describedby={emailError ? "quote-email-error" : undefined}
+              className={INPUT_CLASS}
+            />
+            {emailError && <FieldError id="quote-email-error">{emailError}</FieldError>}
             {usesFreeMailbox && (
               <p
-                className="mt-2 text-sm"
+                className="mt-2.5 text-sm leading-5"
                 // Oro-oscuro on its own reads at 2.27:1 over the canvas. Pulled
                 // towards marino until it clears AA at 4.86:1, still warm enough
                 // to say "note" rather than "error".
@@ -181,27 +198,26 @@ export default function QuotePage() {
             )}
           </div>
 
-          <div className="mt-5">
-            <div className="relative">
-              <Globe
-                aria-hidden
-                className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-marino/40"
-              />
-              <input
-                type="text"
-                value={domain}
-                onChange={(e) => {
-                  setDomain(e.target.value);
-                  setDomainRejected(null);
-                }}
-                onBlur={() => setDomainTouched(true)}
-                placeholder="Firm website (e.g. smithlaw.com)"
-                aria-label="Firm website"
-                aria-invalid={Boolean(domainError)}
-                className={INPUT_CLASS}
-              />
-            </div>
-            {domainError && <p className="mt-2 text-sm text-rojo">{domainError}</p>}
+          <div className="mt-[18px]">
+            <label htmlFor="quote-website" className={LABEL_CLASS}>
+              Firm website
+            </label>
+            <input
+              id="quote-website"
+              type="text"
+              value={domain}
+              onChange={(e) => {
+                setDomain(e.target.value);
+                setDomainRejected(null);
+              }}
+              onBlur={() => setDomainTouched(true)}
+              placeholder="smithlaw.com"
+              aria-label="Firm website"
+              aria-invalid={Boolean(domainError)}
+              aria-describedby={domainError ? "quote-website-error" : undefined}
+              className={INPUT_CLASS}
+            />
+            {domainError && <FieldError id="quote-website-error">{domainError}</FieldError>}
           </div>
 
           {/* Its own Suspense: only this line waits for the URL, and the form still prerenders. */}
@@ -212,15 +228,17 @@ export default function QuotePage() {
           )}
 
           {formError && (
-            <p role="alert" className="mt-5 rounded-xl bg-rojo/10 px-4 py-3 text-sm text-marino">
-              {formError}
+            <p role="alert" className={`mt-5 ${ERROR_PANEL_CLASS}`}>
+              <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-rojo" />
+              <span>{formError}</span>
             </p>
           )}
 
           <button
             type="submit"
-            disabled={!canSubmit}
-            className="cta-glow group mt-8 flex w-full cursor-pointer items-center justify-center gap-3.5 rounded-full bg-oro py-2.5 pl-6 pr-2.5 font-heading text-[17px] font-medium tracking-tight text-marino transition-transform duration-200 hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+            // Only while sending: an empty form stays clickable and the click runs the validation.
+            disabled={submitting}
+            className="cta-glow group mt-7 flex w-full cursor-pointer items-center justify-center gap-3.5 rounded-full bg-oro py-2.5 pl-6 pr-2.5 font-heading text-[17px] font-medium tracking-tight text-marino transition-transform duration-200 hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
           >
             {submitting ? (
               <Loader2 aria-label="Scanning" className="my-[7px] h-6 w-6 animate-spin" />
@@ -235,14 +253,14 @@ export default function QuotePage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-marino/40">
+        <p className="mt-[18px] text-balance text-center text-[13px] leading-5 text-marino/80 sm:mt-5">
           By continuing, you agree to Arca&apos;s{" "}
           {/* TODO: link to legal pages */}
-          <a href="#" className="underline underline-offset-2 hover:text-marino/60">
+          <a href="#" className="underline underline-offset-2 hover:text-marino">
             Terms of Service
           </a>{" "}
           and{" "}
-          <a href="#" className="underline underline-offset-2 hover:text-marino/60">
+          <a href="#" className="underline underline-offset-2 hover:text-marino">
             Privacy Policy
           </a>
           .

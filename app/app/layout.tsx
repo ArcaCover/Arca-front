@@ -218,7 +218,7 @@ function Frame({ header, wide = false, children }: { header?: ReactNode; wide?: 
     <div className={`min-h-screen text-marino${wide ? " assessment-canvas" : ""}${debugStrip() ? " pt-6" : ""}`}>
       <header className={`flex flex-wrap items-center justify-between gap-4 px-6 py-4${wide ? " mx-auto max-w-[1240px] sm:px-8 lg:px-12" : " border-b border-marino/10 bg-white"}`}>
         <Link href="/app" aria-label="Arca" className="rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-marino">
-          <ArcaWordmark className="h-6 w-auto text-marino" />
+          <ArcaWordmark className="h-[22px] w-auto text-marino" />
         </Link>
         {header}
       </header>
