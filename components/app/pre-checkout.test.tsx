@@ -12,6 +12,7 @@ import SignupPage from "@/app/app/signup/page";
 import { ApiError } from "@/lib/api/client";
 import { signIn } from "@/lib/app/auth";
 import { checkout, createOrg, embeddedCheckout, enroll, getMe, getOrg, getPlans, syncBilling } from "@/lib/app/client";
+import { seedDraft } from "@/lib/app/pre-checkout";
 import { loadPendingClaim, recallOrg, saveAppSession, savePendingClaim } from "@/lib/app/session";
 import { stripePromise } from "@/lib/app/stripe";
 import { PROFILE, choosePlan, fillFirm, fillYou, throughPlan } from "@/lib/test-fixtures/pre-checkout";
@@ -326,6 +327,46 @@ describe.each(["mock", "live-debug"])("the pre-checkout with the simulated accou
     } finally {
       window.history.replaceState(null, "", "/");
     }
+  });
+});
+
+// Contracts 0.7.0: a claim made to buy a policy. The workspace's plan and payment are skipped; the policy's payment follows at
+// /checkout. The form opens with what the scan and the assessment told (the claim's prefill).
+describe("the pre-checkout for a policy", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_ARCA_MODE", "mock");
+    savePendingClaim({ claimId: "cl_1", email: "ana@smithlaw.com", expiresAt: future(), purpose: "policy" });
+    seedDraft("cl_1", { firmName: "Smith Law LLP", addressStreet: "100 Main St", city: "Miami", state: "FL", phone: null,
+      attorneyCount: 12, attorneyCountSource: "assessment" });
+  });
+
+  it("asks three steps, opens filled in with the count locked, and goes to /checkout once the organization exists", async () => {
+    inApp("/app/signup", <SignupPage />);
+    const steps = await screen.findByRole("list", { name: "Steps" });
+    expect(within(steps).getAllByRole("listitem").map(item => item.textContent)).toEqual([
+      expect.stringContaining("You"), expect.stringContaining("Your firm"), expect.stringContaining("Verify email")]);
+    expect(screen.getByText("Step 1 of 3")).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>("Full name").value).toBe("");
+    await fillYou();
+    expect(screen.getByLabelText<HTMLInputElement>("Firm legal name").value).toBe("Smith Law LLP");
+    expect(screen.getByLabelText<HTMLInputElement>("Street address").value).toBe("100 Main St");
+    expect(screen.getByLabelText<HTMLInputElement>("City").value).toBe("Miami");
+    expect(screen.getByLabelText<HTMLSelectElement>("State").value).toBe("FL");
+    expect(screen.getByLabelText<HTMLInputElement>(/^EIN/).value).toBe("");
+    expect(screen.getByLabelText<HTMLInputElement>("ZIP code").value).toBe("");
+    const attorneys = screen.getByLabelText<HTMLInputElement>("Licensed attorneys at the firm");
+    expect([attorneys.value, attorneys.readOnly]).toEqual(["12", true]);
+    expect(screen.getByText("It's the number your quote was priced on. To change it, run a new assessment.")).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("ZIP code"), "33101");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Florida" }));
+    await userEvent.click(button("Continue"));
+    expect(stepNow()).toContain("Verify email");
+    expect(screen.getByText("Step 3 of 3")).toBeTruthy();
+    expect(getPlans).not.toHaveBeenCalled();
+    await userEvent.click(button("Create my account"));
+    await waitFor(() => expect(navigation.router.push).toHaveBeenCalledWith("/checkout"));
+    expect(createOrg).toHaveBeenCalledExactlyOnceWith("Smith Law LLP", "cl_1", expect.objectContaining({ attorneyCount: 12 }));
+    expect(checkout).not.toHaveBeenCalled();
   });
 });
 

@@ -1,7 +1,13 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { FileWarning, Handshake, MessageSquareQuote, ShieldOff } from "lucide-react";
+import Link from "next/link";
+import { FileWarning, Handshake, MessageSquareQuote, ShieldCheck, ShieldOff } from "lucide-react";
+import type { PolicyView } from "@arca/contracts";
+
+import PolicySummary from "@/components/checkout/PolicySummary";
+import { currentPolicy, policyState, type PolicyState } from "@/lib/app/policies";
+import { useOrgPolicies } from "@/lib/app/use-org-policies";
 
 import { SampleGate } from "@/components/app/shell/OrgNotices";
 import { Badge, Card, Dialog, PageHeader, ReadOnlyNotice, buttonClass, inputClass, usePreview } from "@/components/app/ui";
@@ -11,7 +17,30 @@ import { ILLUSTRATIVE_LIMITS } from "@/lib/app/mock/records";
 
 type Open = "quote" | "broker" | "incident" | null;
 
-function Coverage() {
+const POLICY_TITLE: Record<PolicyState, string> = {
+  active: "Your policy is active",
+  upcoming: "Your policy is issued",
+  expired: "Your policy has ended",
+};
+
+function IssuedPolicy({ policy }: { policy: PolicyView }) {
+  return (
+    <Card className="mb-6">
+      <div className="mb-5 flex items-center gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-bruma">
+          <ShieldCheck aria-hidden className="h-5 w-5" />
+        </span>
+        <div>
+          <h2 className="font-heading text-lg font-semibold">{POLICY_TITLE[policyState(policy)]}</h2>
+          <p className="text-sm text-marino/70">AI Professional Malpractice, issued to {policy.insured.name}.</p>
+        </div>
+      </div>
+      <PolicySummary policy={policy} firm={policy.insured.name} />
+    </Card>
+  );
+}
+
+function Coverage({ insured }: { insured: boolean }) {
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   const preview = usePreview();
@@ -25,18 +54,22 @@ function Coverage() {
         <ReadOnlyNotice>Ask an owner or admin to request a quote, connect with a broker or report an incident.</ReadOnlyNotice>
       )}
       <Card>
-        <div className="flex flex-wrap items-start gap-4">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-bruma">
-            <ShieldOff aria-hidden className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-heading text-lg font-semibold">No active policy</h2>
-            <p className="mt-1 max-w-2xl text-sm text-marino/70">
-              ARCA does not have an agreement with an insurance carrier yet, so it cannot bind or issue policies. Scoring
-              works today; coverage opens once a carrier partner is in place.
-            </p>
+        {insured ? (
+          <h2 className="font-heading text-lg font-semibold">About your policy</h2>
+        ) : (
+          <div className="flex flex-wrap items-start gap-4">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-bruma">
+              <ShieldOff aria-hidden className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-heading text-lg font-semibold">No active policy</h2>
+              <p className="mt-1 max-w-2xl text-sm text-marino/70">
+                Coverage starts from an assessment: when its results end in a quote, you choose the limit and the plan and
+                buy the policy from there.
+              </p>
+            </div>
           </div>
-        </div>
+        )}
         {canAct && (
           <div className="mt-5 flex flex-wrap gap-2">
             <button type="button" onClick={() => setOpen("quote")} className={buttonClass.primary}>
@@ -82,7 +115,7 @@ function Coverage() {
       <Card
         className="mt-6"
         title="Limit options"
-        description="Limits only. There is no price to show until ARCA has a carrier partner."
+        description="Limits only. Your premium comes from your assessment's quote."
         sample="illustrative"
       >
         <ul className="grid gap-4 sm:grid-cols-3">
@@ -103,7 +136,7 @@ function Coverage() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-xs text-marino/60">Illustrative: final limits depend on the carrier partner.</p>
+        <p className="mt-4 text-xs text-marino/60">Illustrative: your quote shows the limits you can buy.</p>
       </Card>
 
       <Dialog
@@ -116,10 +149,14 @@ function Coverage() {
           </button>
         }
       >
-        <p className="font-semibold">Quotes open once ARCA has a carrier partner.</p>
+        <p className="font-semibold">A quote starts from an assessment.</p>
         <p className="mt-2 text-marino/70">
-          Until then ARCA cannot price or bind a policy. Keep improving your score: it is what a quote will start from.
+          Run a scan and the assessment. When the results end in a quote, you choose the limit and the plan and buy the policy
+          from there.
         </p>
+        <Link href="/quote" className={`${buttonClass.primary} mt-4`}>
+          Start an assessment
+        </Link>
       </Dialog>
 
       <Dialog
@@ -212,15 +249,24 @@ function IncidentForm({ onCancel }: { onCancel: () => void }) {
 }
 
 export default function CoveragePage() {
+  // Outside the sample gate: the policies need no paid access, so an expired one still shows here.
+  const { policies, error } = useOrgPolicies();
+  const policy = policies ? currentPolicy(policies) : null;
   return (
     <>
       <PageHeader
         eyebrow="Coverage"
         title="Your coverage"
-        description="What an ARCA policy would cover and where things stand today."
+        description="Your policy, what it covers and how to reach us about it."
       />
+      {error && (
+        <p role="alert" className="mb-6 text-sm text-rojo">
+          {error}
+        </p>
+      )}
+      {policy && <IssuedPolicy policy={policy} />}
       <SampleGate feature="coverage">
-        <Coverage />
+        <Coverage insured={policy !== null && policyState(policy) !== "expired"} />
       </SampleGate>
     </>
   );

@@ -37,20 +37,19 @@ const FAQ: { question: string; answer: ReactNode }[] = [
           score means lower exposure.
         </p>
         <p className="mt-2">
-          The scan reads public signals about your firm and scores four categories: AI Governance &amp; Policy, Professional
-          Standing, Reputation and Firm Maturity. The assessment adds your own answers about policy, tools, human review, data
-          protection, training and incident preparedness. The scoring rules are still provisional.
+          The scan reads public signals about your firm and scores three categories: AI &amp; Data Governance, Professional
+          Standing and Firm Maturity. Reputation is shown as context and does not count toward the score. The assessment adds
+          your own answers about the AI tools you use, how their work is reviewed and how client data is protected.
         </p>
       </>
     ),
   },
   {
-    question: "Why is there no policy yet?",
+    question: "How do I get a policy?",
     answer: (
       <p>
-        An insurance policy needs a carrier, the company that takes on the risk. ARCA does not have an agreement with a carrier
-        yet, so it cannot quote, bind or issue policies. Until then you can score your firm and work on what would lower its
-        risk; quotes open once a carrier partner is in place.
+        Run a scan and the assessment. When the results end in a quote, you choose the limit and how to pay, and pay on
+        Stripe&apos;s secure page. The policy is issued as soon as the payment is confirmed, and it appears under Coverage.
       </p>
     ),
   },

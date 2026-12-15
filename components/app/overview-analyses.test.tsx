@@ -13,9 +13,9 @@ import SaveResultsCta from "@/components/app/SaveResultsCta";
 import { ApiError } from "@/lib/api/client";
 import { fixtureResult } from "@/lib/api/fixture";
 import { rememberSession } from "@/lib/api/session";
-import { attachAnalysis, createClaim, getActionPlan, getMe, listAnalyses, updateAction } from "@/lib/app/client";
+import { attachAnalysis, createClaim, getActionPlan, getMe, listAnalyses, listPolicies, updateAction } from "@/lib/app/client";
 import { loadPendingClaim, saveAppSession } from "@/lib/app/session";
-import { fixtureAssessmentResult } from "@/lib/test-fixtures/assessment";
+import { fixtureAssessmentResult, fixturePolicyView } from "@/lib/test-fixtures/assessment";
 
 // DN-11 §6.2 and §6.3 for the Overview and the analyses: what each role sees card by card, every way to /quote following
 // analysis.create, the debug switch bringing it all back in mock only, and the analysis the real plan comes from.
@@ -135,6 +135,29 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
+});
+
+describe("the Overview's coverage card", () => {
+  it("reads the organization's policy from the API, on any tab", async () => {
+    signedIn(org());
+    vi.mocked(listPolicies).mockResolvedValue([fixturePolicyView()]);
+    await overview();
+    expect(await screen.findByText("ARCA-FL-2026-000123")).toBeTruthy();
+    expect(screen.getByText("Active")).toBeTruthy();
+    expect(listPolicies).toHaveBeenCalledWith("org_1");
+  });
+
+  it("says an expired policy has ended, and stays empty without one", async () => {
+    signedIn(org());
+    vi.mocked(listPolicies).mockResolvedValue([fixturePolicyView({ effectiveFrom: "2024-01-01", effectiveTo: "2025-01-01" })]);
+    await overview();
+    expect(await screen.findByText("Ended")).toBeTruthy();
+    cleanup();
+    vi.mocked(listPolicies).mockResolvedValue([]);
+    await overview();
+    expect(await screen.findByText("Not active")).toBeTruthy();
+    expect(screen.getByText("Buy it from an assessment's quote")).toBeTruthy();
+  });
 });
 
 describe("the Overview by role", () => {

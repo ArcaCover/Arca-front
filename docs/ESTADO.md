@@ -1,0 +1,33 @@
+# Estado — Arca-front
+
+Última actualización: 2026-12-04, Prompt 24 (la póliza vive en la plataforma). Protocolo en `CLAUDE.md` ("Protocolo entre
+sesiones"). Lo permanente va en `CLAUDE.md`.
+
+## Ramas y PRs
+
+- Rama `claude/gracious-lovelace-99shor`, PR a `main` (abierto, lo fusiona el fundador). Gemela a `dev`: ver abajo.
+- Instala `@arca/contracts` 0.7.0 final.
+
+## Hecho
+
+- `/app/coverage`, el Overview y `/app/documents` leen `GET /orgs/:id/policies`: la póliza se ve desde cualquier pestaña,
+  dispositivo o día; una vencida se sigue viendo; sin pólizas, todo queda como antes.
+- `/checkout` con sesión y organización: adjunta el análisis a la organización existente y abre Stripe, sin alta ni
+  organización nueva. El pre-checkout queda para quien no tiene cuenta.
+- `/app/documents`: "Policy declaration" descargable en PDF (`@react-pdf/renderer`, generado en el navegador).
+- Verificado: typecheck, lint (sin warnings nuevos), 1189 tests, build de producción con check-no-debug (0 secretos, 0
+  fugas). En Chromium a 1440 y 390 contra una API interceptada: póliza activa, vencida y sin póliza en las tres pantallas, sin
+  scroll horizontal; la descarga produce un PDF de una página (revisado como imagen).
+
+## Lo que falta o queda a medias
+
+- La compra con sesión iniciada se probó con tests y no en el navegador contra el back real.
+- **Modo demo (solo en `dev`):** la grabación sigue siendo de 0.6; además de lo que ya faltaba, necesita `GET /orgs/:id/policies`.
+- Las descargas de informes de análisis de `/app/documents` siguen deshabilitadas.
+
+## Qué hace falta de una persona
+
+- **Fundador:** revisar la preview y fusionar el PR. Probar la descarga del PDF en un navegador real.
+- **Jesús:** `POST /orgs/:id/analyses` exige acceso pagado (`payment: true`). Una organización sin plan ni póliza vigente que
+  quiera comprar una póliza recibe 402 y el front la manda a Billing. Si debe poder comprar igual, el back tendría que dejar
+  adjuntar sin pago cuando es para comprar una póliza.

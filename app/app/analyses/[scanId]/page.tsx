@@ -8,7 +8,7 @@ import { DOMAIN_LABELS, isUnderwritingResult, type AnalysisView } from "@arca/co
 
 import { useActions } from "@/components/app/ActionsState";
 import AnalysisCard from "@/components/app/AnalysisCard";
-import { headline, useAnalyses } from "@/components/app/useAnalyses";
+import { headline, isDeclined, useAnalyses } from "@/components/app/useAnalyses";
 import { Badge, Card, EmptyState, PageHeader, ReadOnlyNotice, Sparkline, Tabs, buttonClass, formatDate } from "@/components/app/ui";
 import { SignalCard } from "@/components/score";
 import { useCan } from "@/lib/app/access";
@@ -138,7 +138,7 @@ function Detail({ analysis, back }: { analysis: AnalysisView; back: ReactNode })
             plan.length > 0 ? (
               <Card
                 title="Recommended actions"
-                description="Recommended at the time of this analysis. Points are from the demo scoring model."
+                description="Recommended at the time of this analysis."
                 actions={
                   current && (
                     <Link href="/app/action-plan" className="text-sm font-semibold underline-offset-4 hover:underline">
@@ -156,7 +156,7 @@ function Detail({ analysis, back }: { analysis: AnalysisView; back: ReactNode })
                         <p className="mt-0.5 text-sm text-marino/70">{item.detail}</p>
                         <p className="mt-1 text-xs text-marino/55">{domainLabel(item.domain)}</p>
                       </div>
-                      <Badge tone="info">up to +{item.pointsGain} demo points</Badge>
+                      {!isDeclined(analysis) && <Badge tone="info">up to +{item.pointsGain} points</Badge>}
                     </li>
                   ))}
                 </ol>

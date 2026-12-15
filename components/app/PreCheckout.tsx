@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Check, LockKeyhole, ShieldCheck } from "lucide-react";
 import type { OrgView, PlanView } from "@arca/contracts";
 
@@ -23,8 +24,11 @@ import { formatPrice } from "@/lib/app/price";
 import { clearPendingClaim, rememberOrg } from "@/lib/app/session";
 import { US_STATES, stateName, type UsStateCode } from "@/lib/app/us-states";
 
-const STEPS = ["You", "Your firm", "Plan", "Verify email", "Payment"] as const;
 type Step = 1 | 2 | 3 | 4 | 5;
+const LABELS: Record<Step, string> = { 1: "You", 2: "Your firm", 3: "Plan", 4: "Verify email", 5: "Payment" };
+// Buying a policy skips the workspace's plan and payment: the policy's own payment follows, at /checkout.
+const SUBSCRIPTION_STEPS: Step[] = [1, 2, 3, 4, 5];
+const POLICY_STEPS: Step[] = [1, 2, 4];
 const YOU_FIELDS: DraftField[] = ["contactName", "contactRole", "phone"];
 const FIRM_FIELDS: DraftField[] = ["legalName", "ein", "line1", "city", "state", "postalCode", "attorneyCount", "practiceStates"];
 const fieldId = (field: DraftField) => `pc-${field}`;
@@ -35,8 +39,10 @@ const fieldId = (field: DraftField) => `pc-${field}`;
  * organization with the firm's profile, and the payment opens with it already on Stripe's side. `real` is the real accounts
  * (Supabase's code, Stripe embedded); otherwise the simulated sign-in and checkout of the debug modes, with the same four steps.
  */
-export default function PreCheckout({ claimId, email, signedInAs, real, notice, eyebrow }: {
+export default function PreCheckout({ claimId, email, signedInAs, real, notice, eyebrow, forPolicy = false }: {
   claimId: string;
+  /** The claim was made to buy a policy: no plan and no payment here; the account and the firm, then /checkout. */
+  forPolicy?: boolean;
   /** Over the headline: what the whole flow does for this person. */
   eyebrow: string;
   /** The claim's email, locked; null only for a claim from a link whose email the enroll tells. */
@@ -47,7 +53,9 @@ export default function PreCheckout({ claimId, email, signedInAs, real, notice, 
   /** The live-debug line about the simulation, under the title. */
   notice?: ReactNode;
 }) {
+  const router = useRouter();
   const [saved] = useState(() => loadDraft(claimId));
+  const steps = forPolicy ? POLICY_STEPS : SUBSCRIPTION_STEPS;
   const [step, setStep] = useState<Step>(saved?.step ?? 1);
   const [draft, setDraft] = useState<ProfileDraft>(saved?.draft ?? EMPTY_DRAFT);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -94,12 +102,16 @@ export default function PreCheckout({ claimId, email, signedInAs, real, notice, 
     clearDraft(claimId);
     rememberOrg(organization.id);
     setOrg(organization);
-    setStep(5);
+    // The scan now belongs to the organization, so the policy's payment can open. /checkout keeps the choice in this tab.
+    if (forPolicy) router.push("/checkout");
+    else setStep(5);
   }
 
   const field = { draft, errors, set };
   // The simulated sign-in of the debug modes sends no code, so its step 4 does not promise one.
-  const headline = step === 4 && inbox ? INBOX : step === 4 && !real ? SIMULATED_VERIFY : HEADLINES[step];
+  const headline = forPolicy
+    ? step === 4 && inbox ? POLICY_INBOX : step === 4 && !real ? POLICY_SIMULATED_VERIFY : POLICY_HEADLINES[step as 1 | 2 | 4]
+    : step === 4 && inbox ? INBOX : step === 4 && !real ? SIMULATED_VERIFY : HEADLINES[step];
   return (
     <FunnelFrame eyebrow={eyebrow} title={headline.title} description={headline.description}
       aside={
@@ -109,10 +121,10 @@ export default function PreCheckout({ claimId, email, signedInAs, real, notice, 
         </ul>
       }>
       {notice}
-      <Stepper step={step} />
+      <Stepper step={step} steps={steps} />
       <FunnelCard className="mt-6">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-marino/55">
-          Step {step} of {STEPS.length}
+          Step {steps.indexOf(step) + 1} of {steps.length}
         </p>
         <h2 ref={heading} tabIndex={-1} className="mt-1 font-heading text-xl font-semibold tracking-tight focus:outline-none">
           {TITLES[step]}
@@ -128,7 +140,7 @@ export default function PreCheckout({ claimId, email, signedInAs, real, notice, 
           </form>
         )}
         {step === 2 && (
-          <form noValidate onSubmit={next(validateFirm, FIRM_FIELDS, 3)} className="mt-6 space-y-5">
+          <form noValidate onSubmit={next(validateFirm, FIRM_FIELDS, forPolicy ? 4 : 3)} className="mt-6 space-y-5">
             <Text name="legalName" label="Firm legal name" autoComplete="organization" maxLength={200} {...field} />
             <Text name="ein" label="EIN" optional inputMode="numeric" placeholder="12-3456789" maxLength={10}
               hint="It goes on your invoices as the firm's tax ID." {...field} />
@@ -138,9 +150,16 @@ export default function PreCheckout({ claimId, email, signedInAs, real, notice, 
               <StateSelect {...field} />
               <Text name="postalCode" label="ZIP code" autoComplete="postal-code" inputMode="numeric" maxLength={10} {...field} />
             </div>
-            <Text name="attorneyCount" label="Licensed attorneys at the firm" type="number" inputMode="numeric" min={ATTORNEY_COUNT_MIN}
-              max={ATTORNEY_COUNT_MAX} step={1} className={`${inputClass} sm:max-w-40`}
-              hint="The exact number. It is the count your premium is priced on." {...field} />
+            {/* The firm's own answer in its assessment is the count the quote was priced on: POST /orgs refuses another. */}
+            {saved?.attorneysLocked ? (
+              <Text name="attorneyCount" label="Licensed attorneys at the firm" type="number" readOnly
+                className={`${inputClass.replace("bg-white", "bg-bruma/40")} sm:max-w-40`}
+                hint="It's the number your quote was priced on. To change it, run a new assessment." {...field} />
+            ) : (
+              <Text name="attorneyCount" label="Licensed attorneys at the firm" type="number" inputMode="numeric" min={ATTORNEY_COUNT_MIN}
+                max={ATTORNEY_COUNT_MAX} step={1} className={`${inputClass} sm:max-w-40`}
+                hint="The exact number. It is the count your premium is priced on." {...field} />
+            )}
             <PracticeStates {...field} />
             <Actions onBack={() => setStep(1)} />
           </form>
@@ -150,7 +169,7 @@ export default function PreCheckout({ claimId, email, signedInAs, real, notice, 
             onBack={() => setStep(2)} onNext={picked => { setPlan(picked); setStep(4); }} />
         )}
         {step === 4 && (
-          <VerifyStep claimId={claimId} email={email} signedInAs={signedInAs} real={real} onBack={() => setStep(3)} onCodeSent={() => setInbox(true)}
+          <VerifyStep claimId={claimId} email={email} signedInAs={signedInAs} real={real} onBack={() => setStep(forPolicy ? 2 : 3)} onCodeSent={() => setInbox(true)}
             create={() => createOrg(draft.legalName.trim(), claimId, profileOf(draft))} onCreated={created} />
         )}
         {step === 5 && org && planCode && (
@@ -172,17 +191,27 @@ const HEADLINES: Record<Step, { title: string; description: string }> = {
 const SIMULATED_VERIFY = { title: "One step from your results.", description: "Confirm the email of your scan to create your account." };
 const INBOX = { title: "Check your inbox.", description: "Type the 6-digit code we just sent. It creates your account and saves your results." };
 
+// Buying a policy: three steps, and the policy's payment after them.
+const POLICY_HEADLINES: Record<1 | 2 | 4, { title: string; description: string }> = {
+  1: { title: "Your coverage in three short steps.", description: "Tell us who you are and which firm the policy is for. Payment comes next, on Stripe's secure page." },
+  2: { title: "The firm behind the policy.", description: "The legal name and the address go on the policy and its invoices. Check what we filled in from your scan." },
+  4: { title: "One step from payment.", description: "We'll send a 6-digit code to verify it's you. No password, now or later." },
+};
+const POLICY_SIMULATED_VERIFY = { title: "One step from payment.", description: "Confirm the email of your scan to create your account." };
+const POLICY_INBOX = { title: "Check your inbox.", description: "Type the 6-digit code we just sent. It creates your account and takes you to payment." };
+
 const TITLES: Record<Step, string> = {
   1: "Tell us about you", 2: "Your firm", 3: "Choose your plan", 4: "Verify your email", 5: "Payment",
 };
 
-function Stepper({ step }: { step: Step }) {
+function Stepper({ step, steps }: { step: Step; steps: Step[] }) {
   return (
-    <ol aria-label="Steps" className="mt-6 grid grid-cols-5 gap-2">
-      {STEPS.map((label, index) => {
+    <ol aria-label="Steps" className={`mt-6 grid gap-2 ${steps.length === 3 ? "grid-cols-3" : "grid-cols-5"}`}>
+      {steps.map((id, index) => {
+        const label = LABELS[id];
         const number = index + 1;
-        const done = number < step;
-        const current = number === step;
+        const done = id < step;
+        const current = id === step;
         return (
           <li key={label} aria-current={current ? "step" : undefined} className="min-w-0">
             <span aria-hidden className={`block h-1 rounded-full ${done || current ? "bg-marino" : "bg-marino/10"}`} />

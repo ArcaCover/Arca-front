@@ -250,14 +250,14 @@ function ActionPlan({ adding, closeAdding }: { adding: boolean; closeAdding: () 
                 {done} of {all.length} actions done
               </p>
             </div>
-            {/* The demo model estimates each action's gain alone, with every other answer held fixed, and never estimated
+            {/* The model estimates each action's gain alone, with every other answer held fixed, and never estimated
                 them together: the total is this page's sum, and says so. */}
             <StatCard
               icon={Sparkles}
               sample={false}
-              label="Demo points still open"
+              label="Points still open"
               value={`+${Math.round(atStake * 10) / 10}`}
-              hint="Each open action's own demo estimate, added up. They were not estimated together."
+              hint="Each open action's own gain, added up. They were not measured together."
             />
             <StatCard icon={CheckCircle2} sample={false} label="Done" value={done} hint={`${all.length - done} still open`} />
           </div>
@@ -409,7 +409,7 @@ function ActionRow({
         </div>
         {item.detail && <p className="mt-1 text-sm text-marino/70">{item.detail}</p>}
         <p className="mt-2 flex flex-wrap items-center gap-3 text-xs text-marino/60">
-          {item.pointsGain !== null && <span className="font-semibold text-marino">+{item.pointsGain} demo pts</span>}
+          {item.pointsGain !== null && <span className="font-semibold text-marino">+{item.pointsGain} pts</span>}
           {!canAssign && (
             <>
               <span>{owner ? `Assigned to ${owner}` : "Unassigned"}</span>

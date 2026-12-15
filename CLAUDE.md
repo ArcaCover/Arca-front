@@ -108,8 +108,10 @@ distintos hacia la misma lógica.
 
 ## 3. Estado del proyecto y decisiones confirmadas
 
-- **Carrier:** aún **no** hay carrier con acuerdo. Consecuencia: **no se emiten pólizas
-  reales** todavía. El foco actual es el sitio institucional y la plataforma de scoring.
+- **Carrier:** aún **no** hay carrier con acuerdo. Aun así, por decisión del CEO (diciembre
+  2026), el flujo de compra está encendido en los tres entornos (`BINDING_ENABLED=true`,
+  producción incluida) y la demo de Lloyd's Lab corre en arcacover.com. Ver "Alineación con
+  el CLAUDE.md del back" al final.
 - **Producto core definido:** AI Professional Malpractice. Score Engine diseñado (3
   capas). Pendiente de implementación técnica.
 - **Principio de arquitectura:** **API-first**. Toda la lógica de negocio vive en un
@@ -147,6 +149,10 @@ distintos hacia la misma lógica.
   repo y Vercel no necesita token. Para una versión nueva del contrato: subir `version`
   en `packages/contracts/package.json` del back, crear el tag (el workflow
   `contracts-release.yml` publica el `.tgz`) y apuntar aquí la dependencia a la URL nueva.
+  **Las sesiones de Claude Code no pueden crear tags** (ni por `git push` ni por la API): el
+  tag lo publica una persona desde su máquina. Cuando haga falta, dejar los comandos listos
+  con el SHA y avisar. El front valida con zod `.strict()`, así que **el front se despliega
+  siempre antes que el back** y todo campo nuevo del contrato entra opcional.
 - **Dominio:** **arcacover.com** (confirmado). Vive como valor por defecto en
   `app/layout.tsx` para que producción no dependa de configurar nada;
   `NEXT_PUBLIC_SITE_URL` existe solo para apuntar previews o staging a sí mismos.
@@ -225,6 +231,8 @@ Hasta que el fundador las confirme explícitamente, **no asumas**:
 - Diseño visual de los dashboards. El flujo de cotización sí está construido (§9.2).
 
 **Resueltas desde que se escribió esta lista:**
+- ~~Librería de PDF en el front~~ — `@react-pdf/renderer`, solo para la declaración de póliza (Prompt 24). Los informes de
+  Capa 1 y 2 siguen generándose en la API.
 - ~~Lenguaje del backend~~ — **TypeScript**, como recomendaba el CTO. El repo es
   `ArcaCover/Arca-back`, monorepo npm con `apps/api` (Hono) y `packages/`
   (`contracts`, `scoring`). La premisa de lenguaje único se mantiene.
@@ -273,6 +281,8 @@ descartó: un gris de base ensucia cualquier luz que se le ponga encima.
 - **Blanco `#FFFFFF`** — lienzo principal.
 - **Bruma `#E4F4F7`** — tarjetas y etiquetas (ya no fondos de sección).
 - **Rojo `#EC3325`** — RESERVADO solo para alertas y errores.
+- **Verde `#1E9E74`** — color funcional de éxito: SOLO para señales positivas (el icono, nunca texto
+  pequeño: da 3.4:1 sobre blanco). Nunca decorativo. Añadido en el Prompt 27 (diciembre 2026).
 
 **Token derivado (no es un color nuevo de marca):**
 - **`--color-canvas`** = `color-mix(in srgb, var(--color-marino) 2%, white)` ≈ `#FAFAFB`.
@@ -288,7 +298,7 @@ intermedios que no existan en la paleta se **derivan de los tokens con `color-mi
 **Excepción retirada:** existía una excepción para las constantes GLSL del shader WebGL
 del océano. Ese shader **ya no está en el código** (lo sustituyó el vídeo), así que la
 excepción desapareció con él. Comprobado: los **únicos hex de `app/` y `components/`
-son los seis tokens** de `globals.css`.
+son los siete tokens** de `globals.css`.
 
 **Única excepción viva:** `public/brand/og-source.svg` sí lleva los hex escritos. Es un
 asset que se rasteriza fuera del navegador (con `sharp`), donde no existen las
@@ -298,8 +308,19 @@ actualizarlo también.
 ### Assets de marca
 
 - **Logo:** el wordmark oficial vive en `components/brand/ArcaWordmark.tsx` (SVG con
-  `currentColor`). Respaldos estáticos en `public/brand/`. **Ya no se usa texto plano
-  como logo.** El wordmark dice "Arca" con A mayúscula.
+  `currentColor`). **Ya no se usa texto plano como logo.** El wordmark dice "Arca" con A
+  mayúscula. Desde el Prompt 28 (diciembre 2026) es el del paquete del CGO
+  (`arca-wordmark-marino.svg`, viewBox `0 -8 1294 412`): la A son cuatro rellenos y "rca" son
+  **trazos** (grosor 80 el asta, 76 las curvas). Lo que había antes era un contorno de letra
+  que no era la marca. Se exporta en dos listas, `WORDMARK_FILLS` y `WORDMARK_STROKES`, para
+  que el PDF de la póliza dibuje lo mismo (comprobado descargándolo en Chromium). **Se
+  dimensiona por ancho:** es más grueso y más ancho que el anterior, así que ocupa el mismo
+  ancho que ocupaba aquel (≈0.91 de su altura) para tener el mismo tamaño óptico.
+  Los respaldos de `public/brand/` (`arca-wordmark.svg` en `currentColor`,
+  `arca-wordmark-marino.png` a 1294×412) y la imagen para compartir llevan ya el mismo logo.
+  **El favicon no cambió:** `public/icon.svg` ya llevaba la A oficial (sus cuatro trazados son
+  idénticos a los del archivo del CGO), y `favicon.ico` (sus 6 tamaños), `icon-16`, `icon-32` y
+  `apple-touch-icon` coinciden píxel a píxel con `icon.svg` rasterizado con `sharp`.
 - **Regla de exportación de SVG:** las letras deben venir como compound paths —
   contorno y contraforma en un mismo trazado. Si la contraforma va como `<path>` aparte,
   `fill-rule="evenodd"` no cala y las letras salen macizas. Pasó con las dos versiones
@@ -315,6 +336,11 @@ actualizarlo también.
   marino + wordmark real + titular de Products). El SVG fuente vive en
   `public/brand/og-source.svg`: si cambia el copy, se reedita ese archivo y se
   re-rasteriza con `sharp`, no se retoca el PNG.
+  **Ojo con las fuentes:** el SVG pide "Segoe UI, Arial…", que no existen en el entorno de
+  Claude Code (cae en Liberation Sans): rasterizado aquí, el titular cambia de letra y llega a
+  tocar el anillo del orbe. Al cambiar el wordmark (Prompt 28) se rasterizó el SVG entero pero
+  solo se copió al PNG la zona del logo; el texto es el del PNG aprobado. Si hay que cambiar el
+  texto, comprobar antes con qué fuente sale.
 
 ---
 
@@ -375,6 +401,8 @@ competitivo.
 - Output: Pre-Score + señales detectadas + Quick Scan Report.
 
 **CAPA 2 — DEEP SCAN (Cuestionario inteligente, ~5 min)**
+> Diseño original. Lo que corre hoy es el banco 4.0: gate G1/G2, perfiles P0–P4, tope de 10
+> preguntas y tres categorías (ver "Alineación con el CLAUDE.md del back" al final).
 - **8-12 preguntas adaptativas** (de un banco de 20) basadas en lo que Capa 1 ya
   detectó. Si detectamos AI policy en el web, NO preguntamos "¿tienen policy?" —
   preguntamos "¿con qué frecuencia la actualizan?"
@@ -436,6 +464,10 @@ las dos versiones convivieron hasta septiembre de 2026, así que una firma con 8
 salía FORTRESS en el backend y FORTIFIED en la pantalla. Se resolvió a favor del backend
 (§3, API-first) y **el frontend ya no calcula el tier para Capa 1**: lo lee de
 `preScore.tier`. `tierForScore()` sobrevive solo para el mock de Capa 2.
+
+**El tier es solo display.** Nunca razonar desde el tier: la decisión la toma el back con
+el score, la confianza y la exposición, y llega como `outcome` (`quote`, `schedule`,
+`declined`).
 
 El tier dejó de numerarse del 1 al 5: el contrato usa el nombre, y `UNKNOWN` no tiene
 número. Es un estado real, no un error: la Capa 1 lo devuelve cuando no pudo reunir
@@ -578,7 +610,12 @@ ARCA llena ese hueco.
 - **Nunca** usar imágenes, videos, fuentes de pago ni assets tomados de otras empresas o
   sitios, aunque estén accesibles públicamente. Todo original o de licencia libre para
   uso comercial. Los visuales (orbe, océano, arcos) se construyen **con código**.
-- **No** prometer inmediatez ni cobertura que hoy no existe (no hay carrier ni cotizador).
+- **Cambió (decisión del CEO, diciembre 2026):** el flujo se presenta como un producto
+  terminado, sin lenguaje de provisionalidad en ninguna pantalla que vea un cliente. Ya no se
+  escribe "indicative estimate", "provisional assessment" ni "not an offer of insurance"; un
+  test falla si vuelven a aparecer. Sigue en pie lo de arriba: nada falso ni inventado, sin
+  estadísticas sin fuente, sin testimonios ficticios, sin datos de firmas que no vengan del
+  scan.
 - **No** nombrar competidores en textos comerciales (publicidad comparativa).
 - No mezclar con **Otonomi** (otra empresa del fundador, sin relación con Arca).
 
@@ -776,8 +813,9 @@ Ojo: `lib/types/assessment-results.ts` es el contrato del **mock**, no el del ba
 su `UnderwritingDecision` tiene 4 valores y el backend tiene 6. No reutilizarlo para
 Capa 1.
 
-**`/score` muestra 4 categorías, no 6 dominios.** La Capa 1 mide AI Governance (35),
-Professional Standing (30), Reputation (20) y Firm Maturity (15). Los 6 dominios D1-D6
+**`/score` muestra las categorías de Capa 1, no 6 dominios.** La Capa 1 puntúa **tres**: AI and
+Data Governance (40), Professional Standing (35) y Firm Maturity (25). Reputation salió del total y
+viaja como contexto en `reputationContext` (antes eran 4 categorías: 35/30/20/15). Los 6 dominios D1-D6
 son de Capa 2 y siguen en `/assessment/results`. La pantalla los pintaba antes de
 conectar la API, sobre datos que la Capa 1 nunca produjo: no observa oversight, training
 ni incident preparedness, así que derivarlos habría sido inventar tres de seis (§7).
@@ -817,8 +855,8 @@ web nos bloqueó. Dominios mock: `blocked.arca.example` (negativa definitiva) y
 fundador). Un scan real de hklaw.com dio "3 / 100 CRITICAL" con una sola categoría evaluada, y
 a medias, y confianza baja: se leía como un veredicto sobre la firma y era un hueco en lo que
 pudimos ver. **Regla** (`hasInsufficientEvidence` en `@arca/contracts`, la misma que aplica el
-PDF del Quick Scan en Arca-back, DN-12 §12): confianza `LOW` **y** menos de 2 de las 4
-categorías con estado distinto de `UNKNOWN`. La web ilegible (flag `WEBSITE_UNAVAILABLE`, o la
+PDF del Quick Scan en Arca-back, DN-12 §12): confianza `LOW` **y** menos de 2 de las 3
+categorías puntuadas (sin contar reputation) con estado distinto de `UNKNOWN`. La web ilegible (flag `WEBSITE_UNAVAILABLE`, o la
 web caída sin flag) no entra en esta regla sino en su estado hermano: `notRated` lleva `reason`
 (`website_unavailable` o `thin_evidence`) y la web ilegible va primero (párrafo anterior).
 En su lugar sale "Not enough evidence to rate" con cuántas áreas se pudieron evaluar, "Refine
@@ -871,9 +909,9 @@ Clio, así que Q1.1 y Q2.1 se saltan y en su lugar van sus preguntas de seguimie
 pantalla acredita el ahorro ("Skipped for you: …"). Es la demostración visible de por
 qué la Capa 1 existe.
 
-**⚠ Todo el pricing que se ve en `/assessment/results` es placeholder** — no hay carrier
-ni tarifas presentadas. Las dos pantallas llevan disclaimer visible, que es lo que hoy
-cumple la §7. Antes de lanzar hay que decidir si se retiran las cifras.
+~~**⚠ Todo el pricing que se ve en `/assessment/results` es placeholder**~~ — superado
+(diciembre 2026): la prima la calcula la API y se presenta como cotización en firme, sin
+disclaimer, por decisión del CEO (§7).
 
 **Aún no conectado:** la compra ("Get coverage", falta Stripe) y la derivación a broker
 ("Connect with a broker"); los dos botones se retiraron de la pantalla con el prototipo de
@@ -1153,15 +1191,16 @@ pendientes de producto. **Al añadir un `TODO` nuevo, añadirlo también aquí.*
   `useInView` y `ScoreGauge`. Es una regla nueva de react-hooks v7 sobre código que ya
   estaba y funciona; se dejó en `warn` para no reescribirlo de refilón al añadir el
   linter. Al resolverlos, subir la regla a `error` en `eslint.config.mjs`.
-- **`SignalCard` pinta las señales negativas en rojo**, y la §5 reserva el rojo para
-  errores y alertas. `/assessment/results` usa oro oscuro para lo mismo citando esa
-  regla. Es incoherencia previa a esta sesión; decidir cuál de las dos manda.
+- ~~`SignalCard` pinta las señales negativas en rojo~~ — resuelto (Prompt 27, 2026-12-13): las
+  señales negativas van en un signo neutro (marino) y las positivas en **verde** (`--color-verde`,
+  `#1E9E74`, color funcional de éxito del sistema de marca, solo para eso), en `/score` y en
+  `SignalCard`.
 - ~~Pasar `/score` a las vistas de `@arca/contracts`~~ — hecho el 2026-12-01 (contracts 0.6.1): `adaptScore`,
   `signalsToCards` y la regla de evidencia insuficiente viven **solo** en `packages/contracts/src/views.ts` de
   Arca-back, con sus tests. El front las importa y el PDF del Quick Scan también. **Un cambio de texto de `/score` se
   hace allí**: nueva versión de los contratos y subir aquí la dependencia.
-- **Arrancar el checkout de Stripe** desde los resultados. El botón "Get coverage" ya no
-  existe: salió con el prototipo de Capa 2 y vuelve cuando haya checkout.
+- ~~Arrancar el checkout de Stripe desde los resultados~~ — hecho (diciembre 2026, Prompt 22): "Get coverage" en la
+  tarjeta de la cotización, `/checkout` y `/checkout/confirmation` (ver "El flujo de compra" al final).
 - **Enrutar la derivación a broker** desde los resultados — es la rama REFERRAL del
   Flujo B de la §6.4 y todavía no existe. El botón "Connect with a broker" tampoco está
   ya en la pantalla.
@@ -1174,6 +1213,23 @@ pendientes de producto. **Al añadir un `TODO` nuevo, añadirlo también aquí.*
   montan el navbar**, así que no tienen wordmark ni ninguna forma de volver. Puede ser
   deliberado (un embudo sin fugas), pero hoy no está decidido: quien entra a cotizar
   solo sale con el botón atrás del navegador.
+
+- **La confirmación de compra lleva a `/app/coverage`** (decisión del fundador, 2026-12-03): ahí vive la
+  póliza, leída de `GET /orgs/:id/policies` desde cualquier pestaña (ver "Capa 3 — estado real" al final).
+- ~~`/app/analyses` muestra score y tier de un assessment rechazado~~ — hecho (diciembre 2026):
+  `isDeclined()` en `components/app/useAnalyses.ts`; lista, comparador, tarjeta del Overview y detalle
+  dicen "Not yet" sin número, tier, barras ni puntos, como `/assessment/results`.
+- ~~"My account" del navbar es `href="#"`~~ — hecho: lleva a `/app` en escritorio y móvil.
+- ~~`/app/help` dice que el scoring es provisional~~ — hecho, junto con los "demo pts"/"demo points" y la
+  línea "Commercial decisions are blocked for this demo" de `/app`. Quedan a propósito las etiquetas
+  "Sample data" de las tarjetas con datos de muestra (§7: son datos ficticios) y los textos de "no hay
+  pólizas" (FAQ de `/app/help`, `/app/coverage`, tarjeta "Coverage" del Overview), que esperan al trabajo
+  de pólizas en Capa 3.
+- **`/app?paid=1` dice "Payment received"**: correcto para la suscripción; no reutilizarlo para la
+  emisión de una póliza, donde no se dice "pagado", "recibido" ni "gracias por tu pago".
+- ~~El mensaje de la ventana de reevaluación de `/quote` revelaba un rechazo~~ — hecho (2026-12-03): ahora
+  solo dice "This website can be scanned again from {date}.", sin mencionar ninguna evaluación
+  (`lib/reassessment-locked.ts`).
 
 **Hechos (completados):**
 - ~~Conectar el flujo con la API real (Capa 1)~~ — `/quote`, `/quote/scanning` y `/score`
@@ -1527,7 +1583,7 @@ This section applies only to this isolated implementation checkout and supersede
 - Layer 2 uses the shared `@arca/contracts` package from a release tarball (`contracts-v0.5.0`, which also carries the debug, webapp, role-view and DN-13 contracts), as §3 describes. It was briefly `file:../Arca-back/packages/contracts`, which broke every Vercel build because only this repo is cloned there. To try unreleased contracts locally, `npm install ../Arca-back/packages/contracts --no-save`; never commit a `file:` dependency.
 - `NEXT_PUBLIC_API_URL` is required in every environment. The production API fallback was removed in this fork so local testing cannot silently contact the live service.
 - `/score` preloads an assessment; `/assessment` renders and saves the server's adaptive question list, with evidence, unselected suggestions, review and explicit attestation; `/assessment/results` reads the saved API result.
-- Business rules, the question bank and scoring are provisional demo data. The screens clearly disclose this and make no insurance offer, price, benchmark or underwriting promise. The old Layer 2 mock data and inert commercial controls were removed.
+- ~~Business rules, the question bank and scoring are provisional demo data. The screens clearly disclose this and make no insurance offer, price, benchmark or underwriting promise.~~ Superseded in December 2026: no provisional language on customer screens (§7). The old Layer 2 mock data and inert commercial controls were removed.
 - Answers save on Continue or Save change. Resume is limited to the current tab and the 24-hour scan session. No tab-close, magic-link or cross-tab recovery is implemented or promised.
 - The frontend keeps only UI state; eligibility, hidden-answer invalidation, answer validation, scoring and audit behavior belong to the API.
 - Full local setup, scope and verification commands: `docs/implementation/layer2-isolated-demo.md`.
@@ -1536,7 +1592,9 @@ This section applies only to this isolated implementation checkout and supersede
 
 Sustituye a lo que digan sobre la Capa 2 la §9.2 y la lista de pendientes de arriba.
 
-- **Un solo aviso de demo por pantalla.** Vive en el shell (`DemoNotice` en
+- ~~**Un solo aviso de demo por pantalla.**~~ **Retirado en diciembre de 2026** (decisión del CEO, §7):
+  `DemoNotice` y la línea de versiones del pie ya no existen, y un test falla si vuelve texto de
+  provisionalidad. Lo que sigue es histórico. Vivía en el shell (`DemoNotice` en
   `components/assessment/AssessmentShell.tsx`) y es lo que cumple la §7: el banco de
   preguntas y el scoring son provisionales, los resultados son ilustrativos y nada es una
   oferta de seguro, un precio ni una decisión de suscripción. Antes la misma idea salía de
@@ -1691,9 +1749,115 @@ Sustituye lo que digan sobre la Capa 2 las secciones de arriba. Diseño y decisi
   solo cambia entre ellas.
 - **Los resultados anteriores** (6 dominios) siguen leyéndose igual: `/assessment/results`, las tarjetas de la webapp y
   la página de análisis aceptan los dos tipos.
-- **El aviso único** de la Capa 2 dice ahora "Provisional assessment… Any premium shown is an indicative estimate, not an
-  offer of insurance." (§7). `/score` sigue sin mencionar precios: una prueba lo exige.
-- **`/score`**: la Capa 1 se reescala a 40/35/25 y Reputation aparece como "context only, not scored".
+- ~~**El aviso único** de la Capa 2 dice ahora "Provisional assessment…"~~ Retirado en diciembre de 2026 (§7): la
+  cotización es en firme y no hay aviso. `/score` sigue sin mencionar precios: una prueba lo exige.
+- **`/score`**: la Capa 1 puntúa 40/35/25 y Reputation sale del total; viaja como contexto en `reputationContext`.
 - **El plan de acción** incluye todas las respuestas que perdieron puntos. Si el paso no sube el score, porque la evidencia
   pública ya llena la categoría, no se muestra la insignia "+0".
 - **Las acciones nuevas** de la webapp se asignan a las tres categorías (`ACTION_DOMAINS`).
+
+## Alineación con el CLAUDE.md del back — diciembre 2026
+
+Sustituye lo que digan arriba sobre scoring, compra y Capa 3 donde se contradigan. El back tiene su propio CLAUDE.md;
+donde se solapan, los dos dicen lo mismo.
+
+### Scoring
+
+- **Capa 1** puntúa tres categorías: AI and Data Governance 40, Professional Standing 35, Firm Maturity 25. Reputation
+  salió del total y viaja como contexto en `reputationContext`.
+- **Capa 2** arranca con un gate de 2 preguntas (G1 herramientas, G2 tareas autónomas) que clasifica a la firma en un
+  perfil P0–P4. Tope duro de 10 preguntas.
+- **La exposición (tamaño + área) no mueve el score**: mueve el umbral para bindear sin humano. E1 pide 70, E2 78, E3 85,
+  E4 nunca.
+- **El tier es solo display.** Nunca razonar desde el tier.
+- **Tres salidas:** `quote`, `schedule` (sin ningún número de precio en ninguna parte) y `declined`.
+
+### El flujo de compra
+
+```
+/assessment/results (quote) → cuenta y organización → /checkout
+   → Stripe Checkout → el cliente paga
+   → webhook → se emite la póliza → confirmación → /app (Capa 3)
+```
+
+- Se exige cuenta y organización **antes** del checkout. No se emite una póliza a un anónimo.
+- La póliza se emite cuando el webhook confirma el pago, no al hacer clic.
+- **Tener una póliza vigente da acceso a Capa 3.** Comprar la póliza no activa una suscripción a la plataforma: son dos
+  cosas distintas.
+- `BINDING_ENABLED` está en `true` en los tres entornos, producción incluida. La demo de Lloyd's Lab corre en
+  **arcacover.com**.
+- **Construido (Prompt 22, contracts 0.7.0-dev.1):**
+  - La tarjeta "Your quote" de `/assessment/results` enseña "How you pay" y "Get coverage" solo si el límite trae
+    `paymentOptions` y existe la webapp. Sin `paymentOptions`, la pantalla queda como antes. Con el CTA de compra a la
+    vista, "Keep these results" no sale.
+  - `/checkout?scan&a&limit&pay` comprueba la elección contra el resultado guardado y llama a
+    `POST /assessment/:id/policy` con el token del scan. Después redirige con `window.location` al `checkoutUrl` de
+    Stripe, sin SDK. La elección se guarda también en la pestaña (`lib/checkout.ts`), para que el `cancel_url` de Stripe
+    vuelva a `/checkout` sin parámetros y sin error.
+  - Errores: 409 `policy_exists` → confirmación; `pre_checkout_required` → reclamo y alta de 3 pasos (You, Your firm,
+    Verify email; sin plan ni pago de suscripción), que vuelve a `/checkout`; 400 → mensaje y vuelta a resultados;
+    401 → `/quote?expired=1`; red → reintento conservando la elección.
+  - `/checkout/confirmation` lee `GET /assessment/:id/policy` cada segundo durante 15 intentos. Pendiente pasado el
+    tope dice "We're processing your policy.", que no es un error. El cierre lleva a `/app/coverage`.
+  - Nunca se dice "paid", "received" ni "thank you for your payment"; un test lo comprueba.
+
+### El PDF no es una póliza
+
+El reporte descargable de Capa 1 y 2 es una **evaluación compartible**: un broker se la manda a un cliente, un socio la
+reenvía al equipo. Sin cláusulas, sin condiciones de cobertura, sin nada contractual. El contrato vive en Capa 3 y solo
+existe después de la compra.
+
+### Capa 3 — estado real
+
+`/app` está construida para cuentas, organizaciones, análisis, plan de acción, miembros, la suscripción y **las pólizas**
+(Prompt 24, contracts 0.7.0):
+
+- **`/app/coverage`, la tarjeta "Coverage" del Overview y `/app/documents` leen `GET /orgs/:id/policies`** con la sesión de
+  la organización (`useOrgPolicies`, `lib/app/use-org-policies.ts`), así que la póliza se ve igual desde otra pestaña, otro
+  dispositivo u otro día. La ruta no exige acceso pagado: la tarjeta de póliza va **fuera** del `SampleGate`, y una póliza
+  vencida se sigue viendo ("Your policy has ended" / "Ended"). Sin pólizas, las pantallas quedan como antes.
+- **Vigencia:** desde `effectiveFrom` hasta `effectiveTo` sin incluirlo, con el día en America/New_York, la misma regla que el
+  back usa para dar acceso (`lib/app/policies.ts`). Se muestra la vigente o, si no hay, la más reciente.
+- **Comprar con sesión iniciada no crea otra organización.** Si `/checkout` recibe `pre_checkout_required` y hay sesión con el
+  email del scan y una organización donde el rol puede `analysis.create`, adjunta el análisis a esa organización
+  (`POST /orgs/:id/analyses`) y abre el pago. El pre-checkout de 3 pasos queda para quien no tiene cuenta (o entra con otro
+  email, o con un rol que no adjunta). El back exige acceso pagado para adjuntar: una organización sin plan ni póliza vigente
+  recibe 402 y la pantalla la manda a Billing.
+- **Declaración de póliza en PDF** (`components/app/PolicyDeclaration.tsx`): se genera **en el navegador** con
+  `@react-pdf/renderer`, cargado solo al descargar. Decisión del fundador (Prompt 24); el Quick Scan y el informe de Capa 2
+  siguen saliendo de la API. Lleva solo wordmark, número, asegurado, límite por reclamo, prima, plan de pago y vigencia: **sin
+  cláusulas ni condiciones** hasta que haya carrier. Colores leídos de los tokens de `globals.css` al generar (custom
+  properties, que el navegador devuelve tal como se declaran); fuentes Space Grotesk y Mulish (OFL) en `public/fonts/` como
+  WOFF. El wordmark exporta sus rellenos y trazos (`WORDMARK_FILLS`, `WORDMARK_STROKES`) para que el PDF dibuje la misma marca.
+- **`overrides` de `@react-pdf/font` a 4.1.2** en `package.json`: con 4.9.0 se resolvía font 4.2.0, que trae otro pdfkit y
+  rompe el PDF en el navegador ("Helvetica is not registered"). Quitar el override solo al subir el renderer a una versión que
+  use el mismo pdfkit que su font, y comprobar la descarga en un navegador real.
+
+Sin sesión, `/app` manda al login; con una organización sin suscripción ni póliza vigente, la API responde 402 en las rutas de
+pago y la pantalla manda a `/app/billing`. **Decidido (2026-12-03):** la confirmación de compra lleva a **`/app/coverage`**.
+**En el alta, la razón social ("Firm legal name") es el nombre de la organización**: no se añade otro campo.
+
+## Protocolo entre sesiones
+
+Las sesiones de Claude Code se agotan y mueren. Para no perder el hilo:
+
+**Al empezar:** leer este archivo y `docs/ESTADO.md`. No re-explorar lo que ya está acá.
+
+**Al terminar una tarea, o cuando la sesión se esté quedando sin espacio:** actualizar `docs/ESTADO.md` con, en pocas
+líneas:
+- En qué rama y PR está el trabajo
+- Qué quedó hecho y qué quedó a medias
+- Qué decisiones se tomaron que no están en este archivo
+- Qué hace falta de una persona (tags, migraciones, decisiones de producto)
+
+Si una decisión es permanente, va en **este** archivo, no en `ESTADO.md`.
+
+## Disciplina de contexto
+
+Cada token gastado acorta la sesión. Entonces:
+
+- **Reportes cortos.** Lo que se hizo, lo que falta, lo que necesita decisión. Sin narrar el camino.
+- **Terminar cada reporte con "lo que necesito de ti"**, separado del resto. Si no hace falta nada, decirlo en una línea.
+- **No volver a leer archivos que ya están resumidos acá.**
+- **No pegar salidas largas de tests.** El resultado y los fallos, nada más.
+- **Una tarea por sesión** cuando se pueda.

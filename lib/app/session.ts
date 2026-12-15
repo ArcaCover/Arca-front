@@ -12,7 +12,8 @@ import { realAccounts } from "./accounts";
 // This is not the scan session of lib/api/session.ts: that token is bound to one scan and never mixes with this one.
 
 export type AppSession = { token: string; email: string; expiresAt: string };
-export type PendingClaim = { claimId: string; email: string; expiresAt: string };
+/** `purpose: "policy"`: the claim was made to buy a policy, so the sign-up ends at /checkout instead of the subscription's payment. */
+export type PendingClaim = { claimId: string; email: string; expiresAt: string; purpose?: "policy" };
 
 const SESSION_KEY = "arca.app.session";
 const CLAIM_KEY = "arca.app.claim";
@@ -85,21 +86,21 @@ export function clearAppSession(): void {
   remove(local, SESSION_KEY);
 }
 
-export function savePendingClaim({ claimId, email, expiresAt }: PendingClaim): void {
-  write(tab, CLAIM_KEY, JSON.stringify({ claimId, email, expiresAt }));
+export function savePendingClaim({ claimId, email, expiresAt, purpose }: PendingClaim): void {
+  write(tab, CLAIM_KEY, JSON.stringify({ claimId, email, expiresAt, ...(purpose ? { purpose } : {}) }));
 }
 
 /** The claim ticket waiting to become an organization, or null when there is none or its 24 hours are up. */
 export function loadPendingClaim(): PendingClaim | null {
   const stored = readObject(tab, CLAIM_KEY);
   if (!stored) return null;
-  const { claimId, email, expiresAt } = stored;
+  const { claimId, email, expiresAt, purpose } = stored;
   if (!isText(claimId) || !isText(email) || !isText(expiresAt)) return null;
   if (!inTime(expiresAt)) {
     clearPendingClaim();
     return null;
   }
-  return { claimId, email, expiresAt };
+  return { claimId, email, expiresAt, ...(purpose === "policy" ? { purpose } : {}) };
 }
 
 export function clearPendingClaim(): void {

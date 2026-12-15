@@ -12,7 +12,7 @@ import { ApiError } from "@/lib/api/client";
 import { fixtureResult } from "@/lib/api/fixture";
 import { getMe, listAnalyses, listMembers } from "@/lib/app/client";
 import { saveAppSession } from "@/lib/app/session";
-import { fixtureAssessmentResult } from "@/lib/test-fixtures/assessment";
+import { fixtureAssessmentResult, fixtureUnderwritingResult } from "@/lib/test-fixtures/assessment";
 import { thinEvidenceResult } from "@/lib/test-fixtures/layer1";
 
 const navigation = vi.hoisted(() => ({
@@ -87,6 +87,18 @@ function unreadAssessed(): AnalysisView {
     layer1: unreadLayer1("sc_down_assessed"),
     assessment: fixtureAssessmentResult({ scanId: "sc_down_assessed", layer1Score: null, layer2Score: 64, compositeScore: 64,
       tier: "FORTIFIED", flags: ["COMMERCIAL_DECISION_BLOCKED", "LAYER1_UNAVAILABLE", "WEBSITE_UNAVAILABLE"] }),
+  };
+}
+
+// A bank 4.0 assessment that ended in a decline: no view may show its score, tier, categories or points.
+function declined(): AnalysisView {
+  return {
+    scanId: "sc_declined", domain: "declined.smithlaw.com", scanStatus: "COMPLETED", claimedAt: "2026-11-28T10:00:00.000Z",
+    layer1: fixtureResult({ scanId: "sc_declined", domain: "declined.smithlaw.com" }),
+    assessment: fixtureUnderwritingResult({
+      scanId: "sc_declined", compositeScore: 18, tier: "CRITICAL",
+      outcome: { type: "declined", declined: { message: "Not on these answers yet.", bookingUrl: "https://calendly.com/arcacover/discovery", reassessAfterDays: 90 } },
+    }),
   };
 }
 
@@ -285,5 +297,47 @@ describe("the analysis detail", () => {
     navigation.params = { scanId: "sc_demo" };
     inApp("/app/analyses/sc_demo", <AnalysisDetailPage />);
     await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/app/billing"));
+  });
+});
+
+describe("a declined assessment", () => {
+  const noNumbers = (text: string | null) => {
+    expect(text).not.toMatch(/\b18\b|CRITICAL|points|pts|AI & Data Governance/);
+  };
+
+  it("shows no score or tier in the list, and sorts as unscored", async () => {
+    signedIn(org());
+    vi.mocked(listAnalyses).mockResolvedValue([declined(), assessed()]);
+    inApp("/app/analyses", <AnalysesPage />);
+    const row = within(await table()).getAllByRole("row").find(candidate => candidate.textContent?.includes("declined.smithlaw.com"))!;
+    expect(within(row).getByText("Not yet")).toBeTruthy();
+    expect(within(row).getByText("—")).toBeTruthy();
+    noNumbers(row.textContent);
+  });
+
+  it("shows no score, tier or category bars in the compare panel", async () => {
+    signedIn(org());
+    vi.mocked(listAnalyses).mockResolvedValue([declined(), assessed()]);
+    inApp("/app/analyses", <AnalysesPage />);
+    await table();
+    await userEvent.click(screen.getByRole("checkbox", { name: /Compare declined\.smithlaw\.com/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /Compare smithlaw\.com/ }));
+    const panel = await screen.findByRole("region", { name: /declined\.smithlaw\.com, saved/ });
+    expect(within(panel).getByText("Not yet")).toBeTruthy();
+    noNumbers(panel.textContent);
+  });
+
+  it("shows no gauge, tier, bars or points in the detail, and keeps the plan's steps", async () => {
+    signedIn(org());
+    navigation.params = { scanId: "sc_declined" };
+    vi.mocked(listAnalyses).mockResolvedValue([declined()]);
+    inApp("/app/analyses/sc_declined", <AnalysisDetailPage />);
+    expect(await screen.findByText(/Not yet, and here is the way forward/)).toBeTruthy();
+    expect(screen.queryByRole("img", { name: /AI Governance Score/ })).toBeNull();
+    expect(screen.getByRole("list", { name: "Action plan" }).textContent).toMatch(/does a lawyer review all of it/);
+    noNumbers(document.querySelector("main")!.textContent);
+    await userEvent.click(screen.getByRole("tab", { name: /Action plan/ }));
+    // Each step keeps the area it belongs to; only the points go.
+    expect(screen.getByRole("list", { name: "Recommended actions" }).textContent).not.toMatch(/points|pts|\+\d/);
   });
 });

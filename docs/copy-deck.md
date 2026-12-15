@@ -340,6 +340,32 @@ tras el primer scan real del fundador: el fallo del scan, el aviso de evidencia 
 del informe. El cuestionario y sus resultados están en la sección 11. El resto del embudo
 (formulario de `/quote`, mensajes de espera, tarjetas de señales) sigue sin transcribir.*
 
+### `/quote` — campos del formulario
+
+*Desde el 2026-12-13 (Prompt 26). Cada campo lleva una etiqueta visible encima; el placeholder del sitio web es
+solo un ejemplo y el del email desaparece. El botón ya no está apagado con el formulario vacío: al pulsarlo,
+cada campo vacío muestra su error.*
+
+| Elemento | Texto |
+|---|---|
+| Etiqueta del email | Work email |
+| Etiqueta del sitio web | Firm website |
+| Placeholder del sitio web | smithlaw.com *(antes: "Firm website (e.g. smithlaw.com)")* |
+| Email vacío *(nuevo)* | Please enter your work email. |
+
+### `/quote` — dominio en espera de reevaluación
+
+*Desde el 2026-12-02 (Prompt 22). La API responde `409 reassessment_locked` con `availableFrom` cuando el dominio tuvo
+un assessment rechazado hace menos de N días. Sale como error del formulario, debajo del botón. **No menciona ninguna
+evaluación ni el motivo** (decisión del 2026-12-03): cualquiera puede escribir cualquier dominio, y como solo los
+rechazos tienen esta espera, hablar de una evaluación previa ya insinuaba el resultado. La
+fecha va en la zona horaria del visitante (`lib/reassessment-locked.ts`).*
+
+| Caso | Texto |
+|---|---|
+| Con fecha | This website can be scanned again from {March 2, 2027}. |
+| Sin fecha válida | This website can't be scanned again yet. Please try again later. |
+
 ### `/quote/scanning` — cuando el scan falla
 
 **Titular**
@@ -377,7 +403,7 @@ aplica (con evidencia insuficiente para puntuar cambia su cierre; ver la subsecc
 
 **Caso 1 — respondieron las tres fuentes** *(fondo bruma, icono de información)*
 
-> All three public sources answered: your website, the Florida Bar register and Avvo.
+> All three public sources answered: your website, the Florida Bar register and the lawyer review directory.
 
 Si aun así la evidencia no alcanza para suscribir, se añade:
 
@@ -393,9 +419,9 @@ Una frase por tipo de hueco, en este orden, y después el cierre:
 | Qué pasó | Frase |
 |---|---|
 | La web se leyó solo en parte | We could only read part of your website. |
-| Un directorio no respondió (error o tiempo agotado) | The Florida Bar register did not answer. · Avvo did not answer. · The Florida Bar register and Avvo did not answer. |
-| Un directorio respondió a medias | The Florida Bar register answered only in part. · Avvo answered only in part. |
-| Un directorio no se llegó a consultar (no había datos suficientes de la firma para buscarla) | We could not look your firm up in the Florida Bar register. · …on Avvo. · …in the Florida Bar register or on Avvo. |
+| Un directorio no respondió (error o tiempo agotado) | The Florida Bar register did not answer. · The lawyer review directory did not answer. · The Florida Bar register and the lawyer review directory did not answer. |
+| Un directorio respondió a medias | The Florida Bar register answered only in part. · The lawyer review directory answered only in part. |
+| Un directorio no se llegó a consultar (no había datos suficientes de la firma para buscarla) | We could not look your firm up in the Florida Bar register. · …in the lawyer review directory. · …in the Florida Bar register or in the lawyer review directory. |
 
 **Cierre**
 
@@ -476,7 +502,7 @@ decisión; no habla de "this score", porque no hay score en pantalla:
 
 Con las tres fuentes respondiendo:
 
-> All three public sources answered: your website, the Florida Bar register and Avvo. This is
+> All three public sources answered: your website, the Florida Bar register and the lawyer review directory. This is
 > not a coverage decision.
 
 Si ninguna fuente explica el hueco: "Part of the public evidence could not be read. This is not
@@ -550,6 +576,32 @@ No sale con la web ilegible: ahí no hay Professional Standing que matizar.
 
 **PDF del Quick Scan** — la misma línea en tercera persona, entre las notas bajo el score: "10 of
 the firm's 14 attorneys…", y la misma tarjeta B3.
+
+### `/score` — rediseño (Prompt 27, 2026-12-13)
+
+*Diseño del CGO. Los textos que vienen del contrato no cambian: etiquetas de señales y de
+categorías, aviso de evidencia, estados sin puntaje y la línea de Florida. Estos son los
+rótulos de interfaz nuevos o movidos, todos del front.*
+
+| Dónde | Texto |
+|---|---|
+| Arriba a la derecha (enlace a `/quote`) | Start over |
+| Junto al botón del PDF (versalitas) | Scanned *[Dec 4, 2026]* *(fecha de fin del scan, en la zona horaria del visitante)* |
+| Línea bajo el nombre | *[FL]* · *[Immigration]* · *[1 lawyer]* *(solo los datos que haya; ya no lleva la ciudad)* |
+| Bajo el número del medidor | out of 100 |
+| Tier | El nombre que manda la API, en tipo frase ("Fortress") |
+| Titular del desglose | Score breakdown *(versalitas)* |
+| Bajo el titular, solo con puntaje | Your *[86]* *(el mismo número redondeado que el medidor)* comes from *[three]* categories, each scored against public evidence. |
+| Píldora de fuente por categoría | Your website · Florida Bar · Review directory *(solo si todas sus señales vienen de la misma fuente)* |
+| Píldora con la web ilegible | Site not reachable *(solo en las categorías cuya fuente es la web; las del Florida Bar y del directorio de reseñas quedan sin píldora, porque sin web no se consultan)* |
+| Panel al desplegar esa categoría | **We couldn't read your website** / The scan carried on with the sources it could reach, so this category holds only what those confirmed. The questionnaire is where the rest gets answered. |
+| Categoría abierta sin señales (web leída) | The scan could not confirm any individual signal in this category. |
+| Reputación, al pie del desglose | **Reputation** · *[etiquetas de sus señales]* · context only, not scored |
+| Panel del CTA en la tarjeta principal | There's more to your story. / Tell us which tools your team uses and for what. A few short questions turn this pre-score into your full score. / Refine your score |
+
+*Retirado:* el CTA del final de la página (Prompt 28: "Go a little deeper", su botón y "The pre-score is not a
+coverage decision."; queda solo el de la tarjeta principal, y la página termina en la línea de reputación), el pie "© 2026 Arca", los titulares "Signals detected" (las señales viven ahora dentro
+de cada categoría) y "At most 10 questions" (el tope real es 11).
 
 ---
 
@@ -1056,3 +1108,75 @@ modos simulados los cuatro primeros pasos son los mismos y el quinto lleva al ch
 ### Franja de `live-debug` con cuentas reales
 
 > LIVE DEBUG · real scans · real accounts
+
+## 13 · Compra de la póliza (Prompt 22, contracts 0.7.0)
+
+*Todas las cifras vienen de la API: el front solo las formatea. En ninguna pantalla de la emisión se dice "paid",
+"received" ni "thank you for your payment".*
+
+### `/assessment/results` — tarjeta "Your quote" (solo si el límite trae `paymentOptions`)
+
+| Elemento | Texto |
+|---|---|
+| Selector | How you pay · Annual: {total} once a year (· saves {ahorro} si lo hay) · Monthly: {n} payments of {cuota} (· first payment {primera} si difiere) |
+| CTA (oro) | Get coverage |
+| Pie | Secure payment by Stripe: your card goes to Stripe, never to ARCA. |
+
+Con el CTA de compra a la vista, la tarjeta "Keep these results" no sale.
+
+### `/checkout`
+
+| Elemento | Texto |
+|---|---|
+| Antetítulo · titular | Get covered · Review your coverage. |
+| Ayuda | Check the limit and the plan. Payment is on Stripe's secure page, and your policy is issued once it's confirmed. |
+| Tarjeta | AI PROFESSIONAL MALPRACTICE · Limit: {límite} per claim · Annual premium · Plan: {Annual/Monthly} · {detalle} · Change limit or plan |
+| CTA | Continue to secure payment (cargando: Opening secure payment…) |
+| Columna izquierda | Secure payment by Stripe: your card goes to Stripe, never to ARCA. · Your policy is issued as soon as the payment is confirmed. |
+| Cargando | Loading your quote… |
+| Sin elección en la pestaña | Let's get back to your quote. · There is no quote to check out in this tab. Coverage starts from the results of an assessment. · Start an assessment |
+| Elección inválida | That limit or plan is not part of your quote. Choose again from your results. · Back to your results |
+| 400 | Your quote can't be bought with that choice. Go back to your results and choose again. · Back to your results |
+| Red | We could not reach ARCA. Check your connection and try again: your choice is kept. |
+| Otro error | We could not open the payment. Please try again in a moment. |
+| Fallo al crear el reclamo | We could not start your account. Please try again. |
+| Con sesión y organización sin plan activo (402 al adjuntar) | Your organization's plan is not active, so this assessment can't be added to it yet. Renew it from Billing, then come back to buy the policy. · Go to Billing |
+
+### `/checkout/confirmation`
+
+| Estado | Titular · ayuda · tarjeta |
+|---|---|
+| Esperando (hasta ~15 s) | Confirming your payment… · This takes a few seconds. Keep this page open. · Issuing your policy… |
+| Emitida | You're covered · Your policy is issued. · Your coverage is active and your ARCA workspace is open: your policy, your score and your action plan, in one place. · Policy number · Insured firm · Coverage · Limit · Annual premium · Plan · Policy period · Go to your coverage |
+| Pendiente tras el tope | We're processing your policy. · It can take a few minutes. As soon as it's issued, your policy appears in your account, under Coverage. · There is nothing else to do on your side. · Questions? Write to hello@arcacover.com · Go to your coverage |
+| Cancelada | This policy is not active. · Write to us and we'll sort it out with you. · The policy for this quote was cancelled. · Questions? Write to hello@arcacover.com |
+
+### `/app/signup` para comprar (3 pasos: You, Your firm, Verify email)
+
+| Paso | Titular · ayuda |
+|---|---|
+| Antetítulo | Get covered |
+| 1 | Your coverage in three short steps. · Tell us who you are and which firm the policy is for. Payment comes next, on Stripe's secure page. |
+| 2 | The firm behind the policy. · The legal name and the address go on the policy and its invoices. Check what we filled in from your scan. |
+| 3 (código) | One step from payment. · We'll send a 6-digit code to verify it's you. No password, now or later. (tras pedirlo: Check your inbox. · Type the 6-digit code we just sent. It creates your account and takes you to payment.; simulado: Confirm the email of your scan to create your account.) |
+
+Pre-llenado (en los dos altas): razón social, dirección, ciudad, estado y teléfono del `prefill`; contacto, rol, EIN y ZIP en
+blanco. Con `attorneyCountSource: "assessment"` el número de abogados es de solo lectura: "It's the number your quote was
+priced on. To change it, run a new assessment."
+
+### Otros textos que cambian con la compra
+
+| Dónde | Texto |
+|---|---|
+| `/quote?expired=1` | Your session has ended. Enter your email and website to start a new scan. |
+| `/app/coverage`, con póliza (`GET /orgs/:id/policies`) | Your policy is active (vencida: Your policy has ended; antes de empezar: Your policy is issued) · AI Professional Malpractice, issued to {insured.name}. · (resumen de la póliza) · About your policy |
+| `/app/coverage`, sin póliza | No active policy · Coverage starts from an assessment: when its results end in a quote, you choose the limit and the plan and buy the policy from there. |
+| `/app/coverage`, cabecera | Your policy, what it covers and how to reach us about it. |
+| `/app/coverage`, límites | Limits only. Your premium comes from your assessment's quote. · Illustrative: your quote shows the limits you can buy. |
+| `/app/coverage`, "Request a quote" | A quote starts from an assessment. · Run a scan and the assessment. When the results end in a quote, you choose the limit and the plan and buy the policy from there. · Start an assessment |
+| Overview, tarjeta Coverage | Active / Issued / Ended / Not active · {número de póliza} / Buy it from an assessment's quote |
+| `/app/documents`, tarjeta Policy (solo con pólizas) | Policy · The declaration of your policy: the insured firm, the limit, the premium and the period. · Policy declaration · {número} · Active/Issued/Ended · Download PDF · (fallo) We could not create the PDF. Please try again. |
+| `/app/documents`, cabecera | Your policy, analysis reports, firm templates and evidence. |
+| PDF de la declaración | Arca (wordmark) · POLICY DECLARATION · AI Professional Malpractice · POLICY NUMBER {número} · Named insured · Coverage · Limit of liability ({límite} per claim) · Annual premium · Payment plan · Policy period (From {fecha} to {fecha}). Sin cláusulas ni condiciones. |
+| `/app/help` | How do I get a policy? · Run a scan and the assessment. When the results end in a quote, you choose the limit and how to pay, and pay on Stripe's secure page. The policy is issued as soon as the payment is confirmed, and it appears under Coverage. |
+| `/quote`, reevaluación | This website can be scanned again from {date}. (la fecha de la API es un día, `YYYY-MM-DD`; se imprime ese mismo día en cualquier zona horaria) |

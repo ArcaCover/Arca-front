@@ -10,7 +10,9 @@ import CoveragePage from "@/app/app/coverage/page";
 import DocumentsPage from "@/app/app/documents/page";
 import HelpPage from "@/app/app/help/page";
 import { fixtureResult } from "@/lib/api/fixture";
-import { getMe, listAnalyses } from "@/lib/app/client";
+import { fixturePolicyView } from "@/lib/test-fixtures/assessment";
+import { getMe, listAnalyses, listPolicies } from "@/lib/app/client";
+import { downloadPolicyDeclaration } from "@/lib/app/policy-declaration";
 import { saveAppSession } from "@/lib/app/session";
 
 const navigation = vi.hoisted(() => ({
@@ -26,6 +28,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/link", () => ({ default: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} /> }));
 vi.mock("@/lib/app/client");
+vi.mock("@/lib/app/policy-declaration", () => ({ downloadPolicyDeclaration: vi.fn() }));
 
 const future = () => new Date(Date.now() + 3_600_000).toISOString();
 const PREVIEW_ONLY = "Preview only: this isn't connected yet.";
@@ -80,7 +83,8 @@ describe("/app/coverage", () => {
     signedIn(org());
     inApp("/app/coverage", <CoveragePage />);
     expect(await screen.findByRole("heading", { name: "No active policy" })).toBeTruthy();
-    expect(screen.getByText(/does not have an agreement with an insurance carrier/)).toBeTruthy();
+    expect(screen.getByText(/Coverage starts from an assessment/)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/carrier partner|cannot bind/i);
     expect(screen.getByText("AI Work Product Errors")).toBeTruthy();
     expect(screen.getByText("Regulatory Compliance Costs")).toBeTruthy();
     expect(screen.getByText("Coverage names pending validation")).toBeTruthy();
@@ -93,12 +97,40 @@ describe("/app/coverage", () => {
     expect(screen.getAllByText(/^Sample data/).length).toBeGreaterThanOrEqual(2);
   });
 
-  it("explains that quotes open with a carrier partner", async () => {
+  it("shows the organization's policy from the API, with no scan session in this tab", async () => {
+    signedIn(org());
+    vi.mocked(listPolicies).mockResolvedValue([fixturePolicyView({ insured: { name: "Smith Law LLP", domain: "smithlaw.com" } })]);
+    inApp("/app/coverage", <CoveragePage />);
+    expect(await screen.findByRole("heading", { name: "Your policy is active" })).toBeTruthy();
+    expect(screen.getByText("ARCA-FL-2026-000123")).toBeTruthy();
+    expect(screen.getByText("AI Professional Malpractice, issued to Smith Law LLP.")).toBeTruthy();
+    expect(listPolicies).toHaveBeenCalledWith("org_1");
+    expect(screen.queryByRole("heading", { name: "No active policy" })).toBeNull();
+  });
+
+  it("still shows an expired policy, next to the way to cover the firm again", async () => {
+    signedIn(org(UNPAID));
+    vi.mocked(listPolicies).mockResolvedValue([fixturePolicyView({ effectiveFrom: "2024-01-01", effectiveTo: "2025-01-01" })]);
+    inApp("/app/coverage", <CoveragePage />);
+    expect(await screen.findByRole("heading", { name: "Your policy has ended" })).toBeTruthy();
+    expect(screen.getByText("ARCA-FL-2026-000123")).toBeTruthy();
+  });
+
+  it("keeps today's empty state when the organization has no policy", async () => {
+    signedIn(org());
+    vi.mocked(listPolicies).mockResolvedValue([]);
+    inApp("/app/coverage", <CoveragePage />);
+    expect(await screen.findByRole("heading", { name: "No active policy" })).toBeTruthy();
+    expect(screen.queryByText(/ARCA-FL-/)).toBeNull();
+  });
+
+  it("explains that a quote starts from an assessment", async () => {
     signedIn(org());
     inApp("/app/coverage", <CoveragePage />);
     await userEvent.click(await screen.findByRole("button", { name: "Request a quote" }));
     const dialog = screen.getByRole("dialog", { name: "Request a quote" });
-    expect(within(dialog).getByText("Quotes open once ARCA has a carrier partner.")).toBeTruthy();
+    expect(within(dialog).getByText("A quote starts from an assessment.")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Start an assessment" }).getAttribute("href")).toBe("/quote");
   });
 
   it("answers a broker introduction with the preview notice", async () => {
@@ -164,6 +196,40 @@ describe("the paywall on the information pages", () => {
 });
 
 describe("/app/documents", () => {
+  it("offers the declaration of the organization's policy and downloads it", async () => {
+    signedIn(org());
+    const policy = fixturePolicyView();
+    vi.mocked(listPolicies).mockResolvedValue([policy]);
+    vi.mocked(downloadPolicyDeclaration).mockResolvedValue();
+    inApp("/app/documents", <DocumentsPage />);
+    const list = await screen.findByRole("list", { name: "Policy documents" });
+    expect(within(list).getByText("Policy declaration")).toBeTruthy();
+    expect(within(list).getByText("ARCA-FL-2026-000123 · Active")).toBeTruthy();
+    await userEvent.click(within(list).getByRole("button", { name: "Download PDF" }));
+    expect(downloadPolicyDeclaration).toHaveBeenCalledWith(policy);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps an ended policy's declaration for an organization without paid access, and says when the PDF fails", async () => {
+    signedIn(org(UNPAID));
+    vi.mocked(listPolicies).mockResolvedValue([fixturePolicyView({ effectiveFrom: "2024-01-01", effectiveTo: "2025-01-01" })]);
+    vi.mocked(downloadPolicyDeclaration).mockRejectedValue(new Error("no fonts"));
+    inApp("/app/documents", <DocumentsPage />);
+    const list = await screen.findByRole("list", { name: "Policy documents" });
+    expect(within(list).getByText("ARCA-FL-2026-000123 · Ended")).toBeTruthy();
+    await userEvent.click(within(list).getByRole("button", { name: "Download PDF" }));
+    expect((await within(list).findByRole("alert")).textContent).toBe("We could not create the PDF. Please try again.");
+  });
+
+  it("shows no policy card when the organization has none", async () => {
+    signedIn(org());
+    vi.mocked(listPolicies).mockResolvedValue([]);
+    vi.mocked(listAnalyses).mockResolvedValue([]);
+    inApp("/app/documents", <DocumentsPage />);
+    expect(await screen.findByText("No analyses saved yet.")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Policy documents" })).toBeNull();
+  });
+
   it("lists the reports of each saved analysis, disabled until they can be generated", async () => {
     signedIn(org());
     vi.mocked(listAnalyses).mockResolvedValue([analysis()]);

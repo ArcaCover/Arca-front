@@ -1,3 +1,5 @@
+import { isUnderwritingResult, type AssessmentResult, type ClaimPrefill } from "@arca/contracts";
+
 import { ATTORNEY_COUNT_MAX, ATTORNEY_COUNT_MIN, ORG_CONTACT_ROLES, type OrgContactRole, type OrgProfileInput } from "./checkout-contract";
 import { isUsState, type UsStateCode } from "./us-states";
 
@@ -97,7 +99,9 @@ export function profileOf(draft: ProfileDraft): OrgProfileInput {
 
 // The draft lives in sessionStorage, so a reload keeps three steps of typing and nothing outlives the tab. Keyed by the claim: another
 // scan starts afresh. It goes once the organization exists.
-type Saved = { draft: ProfileDraft; planCode: string | null; step: 1 | 2 | 3 };
+// `attorneysLocked`: the count is the firm's own answer in its assessment, the one the quote was priced on (POST /orgs refuses
+// another), so the form shows it without letting it change.
+type Saved = { draft: ProfileDraft; planCode: string | null; step: 1 | 2 | 3; attorneysLocked?: boolean };
 const key = (claimId: string) => `arca.precheckout.${claimId}`;
 
 export function loadDraft(claimId: string): Saved | null {
@@ -107,7 +111,8 @@ export function loadDraft(claimId: string): Saved | null {
     const saved = JSON.parse(raw) as Partial<Saved>;
     if (!saved.draft || typeof saved.draft !== "object") return null;
     const step = saved.step === 2 || saved.step === 3 ? saved.step : 1;
-    return { draft: { ...EMPTY_DRAFT, ...saved.draft }, planCode: typeof saved.planCode === "string" ? saved.planCode : null, step };
+    return { draft: { ...EMPTY_DRAFT, ...saved.draft }, planCode: typeof saved.planCode === "string" ? saved.planCode : null, step,
+      attorneysLocked: saved.attorneysLocked === true };
   } catch {
     return null;
   }
@@ -121,13 +126,35 @@ export function saveDraft(claimId: string, saved: Saved): void {
   }
 }
 
+const inBounds = (count: number | null | undefined): count is number =>
+  typeof count === "number" && Number.isInteger(count) && count >= ATTORNEY_COUNT_MIN && count <= ATTORNEY_COUNT_MAX;
+
 /**
- * The attorney count the assessment priced the quote on, written into a fresh draft so step 2 opens with it filled in. A draft the
- * person already started is left as it is.
+ * A fresh draft filled in from what Arca already knows (contracts 0.7.0): the firm's name, address, state and phone from the scan,
+ * and the attorney count from the assessment or the scan. Every field stays editable but the count the quote was priced on. Not
+ * filled in: the contact's name and role, the EIN and the ZIP code, which the firm types. `fallbackAttorneys` is the count the
+ * quote's build-up shows, for a back that sends no prefill yet. A draft the person already started is left as it is.
  */
-export function seedAttorneyCount(claimId: string, count: number): void {
-  if (loadDraft(claimId) || !Number.isInteger(count) || count < ATTORNEY_COUNT_MIN || count > ATTORNEY_COUNT_MAX) return;
-  saveDraft(claimId, { draft: { ...EMPTY_DRAFT, attorneyCount: String(count) }, planCode: null, step: 1 });
+export function seedDraft(claimId: string, prefill: ClaimPrefill | undefined, fallbackAttorneys?: number): void {
+  if (loadDraft(claimId)) return;
+  const count = inBounds(prefill?.attorneyCount) ? prefill.attorneyCount : inBounds(fallbackAttorneys) ? fallbackAttorneys : null;
+  const draft: ProfileDraft = {
+    ...EMPTY_DRAFT,
+    legalName: prefill?.firmName ?? "",
+    line1: prefill?.addressStreet ?? "",
+    city: prefill?.city ?? "",
+    state: prefill?.state && isUsState(prefill.state) ? prefill.state : "",
+    phone: prefill?.phone ?? "",
+    attorneyCount: count === null ? "" : String(count),
+  };
+  const locked = count !== null && count === prefill?.attorneyCount && prefill.attorneyCountSource === "assessment";
+  saveDraft(claimId, { draft, planCode: null, step: 1, attorneysLocked: locked });
+}
+
+/** The draft of a claim just made from these results: the claim's prefill, or the quote's count without one. */
+export function seedFromClaim(claim: { claimId: string; prefill?: ClaimPrefill }, result?: AssessmentResult | null): void {
+  const buildUp = result && isUnderwritingResult(result) && result.outcome.type === "quote" ? result.outcome.quote.buildUp : null;
+  seedDraft(claim.claimId, claim.prefill, buildUp && !buildUp.attorneyCountAssumed ? buildUp.attorneys : undefined);
 }
 
 export function clearDraft(claimId: string): void {

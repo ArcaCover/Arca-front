@@ -32,6 +32,7 @@ import { saveFile } from "@/lib/api/download";
 import { recallSession } from "@/lib/api/session";
 import { recallAssessment } from "@/lib/api/assessment-session";
 import { assessmentHref } from "@/lib/assessment";
+import { buyableLimits } from "@/lib/checkout";
 import { publishDebugState } from "@/lib/debug/bridge";
 
 const SESSION_ENDED =
@@ -160,6 +161,11 @@ function ResultsScreen() {
   // 4.0 have no outcome and keep the screen they had.
   const outcome = result && isUnderwritingResult(result) ? result.outcome : null;
   const declined = outcome?.type === "declined" ? outcome.declined : null;
+  // A quote the API priced with ways to pay can be bought. Buying needs an account and an organization first (the pre-checkout),
+  // so it exists where the webapp does. Literal comparisons, as DN-09 asks.
+  const webapp = process.env.NEXT_PUBLIC_ARCA_MODE === "mock" || process.env.NEXT_PUBLIC_ARCA_MODE === "live-debug" ||
+    process.env.NEXT_PUBLIC_WEBAPP_ENABLED === "true";
+  const buy = webapp && scanId && assessmentId && outcome && buyableLimits(outcome).length > 0 ? { scanId, assessmentId } : null;
 
   return (
     <AssessmentShell
@@ -335,7 +341,7 @@ function ResultsScreen() {
                 )}
               </div>
             </section>
-            {isUnderwritingResult(result) && <UnderwritingOutcome outcome={result.outcome} />}
+            {isUnderwritingResult(result) && <UnderwritingOutcome outcome={result.outcome} buy={buy} />}
             <section className="mt-7 rounded-[28px] border border-marino/8 bg-white p-6 sm:p-8">
               <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-marino/70">
                 {isUnderwritingResult(result) ? "Three categories. One score." : "Six areas. One picture."}
@@ -425,7 +431,7 @@ function ResultsScreen() {
                 of any kind is on the screen. Results from before bank 4.0 have no outcome and keep it. */}
             {(process.env.NEXT_PUBLIC_ARCA_MODE === "mock" || process.env.NEXT_PUBLIC_ARCA_MODE === "live-debug" ||
               process.env.NEXT_PUBLIC_WEBAPP_ENABLED === "true") &&
-              scanId && (outcome === null || outcome.type === "quote") && <SaveResultsCta scanId={scanId} result={result} />}
+              scanId && !buy && (outcome === null || outcome.type === "quote") && <SaveResultsCta scanId={scanId} result={result} />}
             <div className="mt-8 flex items-center justify-between gap-3 border-t border-marino/10 pt-5">
               <span className="text-[10px] leading-5 text-marino/70">
                 {/* The bank and scoring versions read as an internal build here; they stay in the PDF and the State panel. */}

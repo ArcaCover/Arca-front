@@ -2,6 +2,7 @@ import Link from "next/link";
 import { isUnderwritingResult, type AnalysisView } from "@arca/contracts";
 
 import { ANSWERS_ONLY_LINE, answersOnly } from "@/components/assessment/result-notes";
+import { isDeclined } from "@/components/app/useAnalyses";
 import { DomainBar, ScoreGauge, TierBadge } from "@/components/score";
 import { adaptScore, notRatedText } from "@arca/contracts";
 import type { TierName } from "@/lib/score-tiers";
@@ -13,7 +14,10 @@ type Summary = { score: number | null; tier: TierName; bars: Bar[]; decisionWith
 // With an assessment, the combined score and its areas as /assessment/results shows them: bank 4.0's three categories,
 // or an older assessment's six domains. A scan claimed without
 // one keeps its Layer 1 score and four categories, as /score shows them.
-export function summary({ assessment, layer1, scanStatus }: AnalysisView): Summary {
+export function summary(analysis: AnalysisView): Summary {
+  const { assessment, layer1, scanStatus } = analysis;
+  // A declined assessment shows no number of any kind, as /assessment/results does (DeclinedResult).
+  if (isDeclined(analysis)) return { score: null, tier: "UNKNOWN", bars: [], decisionWithheld: false, notRated: null };
   if (assessment) {
     return {
       score: assessment.compositeScore,
@@ -50,6 +54,7 @@ export function summary({ assessment, layer1, scanStatus }: AnalysisView): Summa
 export default function AnalysisCard({ analysis, current = false }: { analysis: AnalysisView; current?: boolean }) {
   const { score, tier, bars, decisionWithheld, notRated } = summary(analysis);
   const plan = analysis.assessment?.actionPlan ?? [];
+  const declined = isDeclined(analysis);
 
   return (
     <article className="rounded-3xl border border-marino/10 bg-white p-6">
@@ -61,6 +66,11 @@ export default function AnalysisCard({ analysis, current = false }: { analysis: 
           {new Date(analysis.claimedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
         </p>
       </header>
+      {declined ? (
+        <p className="mt-6 text-sm leading-7 text-marino/75">
+          Not yet, and here is the way forward: the actions below are what would change the result.
+        </p>
+      ) : (
       <div className="mt-6 flex flex-col gap-6 sm:flex-row">
         <div className="w-full max-w-[200px] shrink-0">
           <ScoreGauge score={score} tier={tier} />
@@ -74,6 +84,7 @@ export default function AnalysisCard({ analysis, current = false }: { analysis: 
           ))}
         </div>
       </div>
+      )}
       {notRated ? (
         <p className="mt-5 text-xs text-marino/75">{notRated}</p>
       ) : (
@@ -85,7 +96,8 @@ export default function AnalysisCard({ analysis, current = false }: { analysis: 
         <ol aria-label="Action plan" className="mt-5 list-decimal space-y-1 pl-5 text-sm">
           {plan.map(item => (
             <li key={item.id}>
-              {item.title} <span className="text-xs text-marino/70">· up to +{item.pointsGain} demo points</span>
+              {item.title}
+              {!declined && <span className="text-xs text-marino/70"> · up to +{item.pointsGain} points</span>}
             </li>
           ))}
         </ol>
@@ -95,11 +107,6 @@ export default function AnalysisCard({ analysis, current = false }: { analysis: 
           Track these in the Action plan
         </Link>
       )}
-      {/* The same boundaries /assessment/results states: a saved analysis is no more of an offer than the funnel's. */}
-      <p className="mt-5 text-xs text-marino/75">
-        Scored with the demo scoring model. Commercial decisions are blocked for this demo, and this score does not establish
-        eligibility for insurance.
-      </p>
     </article>
   );
 }

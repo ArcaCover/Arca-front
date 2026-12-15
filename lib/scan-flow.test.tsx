@@ -107,6 +107,9 @@ async function showScore(result = base, status: "COMPLETED" | "PARTIAL" = "COMPL
 }
 
 const downloadButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "Download report (PDF)" });
+// The CTA lives in the main result card, so it is looked for there.
+const heroRefine = () =>
+  within(screen.getByRole("region", { name: "Your result" })).getByRole("button", { name: "Refine your score" });
 const comesBefore = (first: Element, second: Element) =>
   Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 
@@ -131,7 +134,7 @@ describe("/score report download", () => {
     expect(top).not.toBeNull();
     expect(within(top!).getByRole("button", { name: "Download report (PDF)" })).toBeTruthy();
     expect(comesBefore(downloadButton(), screen.getByRole("heading", { name: "Score breakdown" }))).toBe(true);
-    expect(comesBefore(downloadButton(), screen.getByRole("button", { name: "Refine your score" }))).toBe(true);
+    expect(comesBefore(downloadButton(), heroRefine())).toBe(true);
     // Gold is for the one primary action; the report is a secondary, outlined control.
     expect(downloadButton().className).not.toContain("bg-oro");
     expect(screen.queryByText("Download Quick Scan Report")).toBeNull();
@@ -182,7 +185,7 @@ describe("/score evidence notice", () => {
   it("says every source answered, and nothing about a decision, on a fully read firm", async () => {
     const notice = await showScore();
 
-    expect(notice.textContent).toBe("All three public sources answered: your website, the Florida Bar register and Avvo.");
+    expect(notice.textContent).toBe("All three public sources answered: your website, the Florida Bar register and the lawyer review directory.");
     expect(screen.getAllByRole("note")).toHaveLength(1);
     expect(screen.getByText("Confidence: high")).toBeTruthy();
   });
@@ -191,21 +194,21 @@ describe("/score evidence notice", () => {
     const notice = await showScore(fixtureResult({ preScore: insufficient }));
 
     expect(notice.textContent).toBe(
-      "All three public sources answered: your website, the Florida Bar register and Avvo. "
+      "All three public sources answered: your website, the Florida Bar register and the lawyer review directory. "
       + "What they show is not enough for a coverage decision on its own.",
     );
   });
 
   it.each([
     ["a directory that was never searched", { avvo: skipped },
-      "We could not look your firm up on Avvo. This score rests on less evidence than usual."],
+      "We could not look your firm up in the lawyer review directory. This score rests on less evidence than usual."],
     ["directories that did not answer", { bar: down, avvo: { ...down, status: "timeout", code: "DEADLINE_REACHED" } },
-      "The Florida Bar register and Avvo did not answer. This score rests on less evidence than usual."],
+      "The Florida Bar register and the lawyer review directory did not answer. This score rests on less evidence than usual."],
     ["a website read in part and directories read in part or skipped",
       { website: { ...base.sources.website, status: "partial", code: "DEADLINE_REACHED" },
         bar: { ...base.sources.bar, status: "partial", code: "TRUNCATED" }, avvo: skipped },
       "We could only read part of your website. The Florida Bar register answered only in part. "
-      + "We could not look your firm up on Avvo. This score rests on less evidence than usual."],
+      + "We could not look your firm up in the lawyer review directory. This score rests on less evidence than usual."],
   ])("names in plain words %s", async (_name, sources, text) => {
     const notice = await showScore(withSources(sources), "PARTIAL");
 
@@ -217,7 +220,7 @@ describe("/score evidence notice", () => {
     const notice = await showScore(withSources({ avvo: skipped }, { preScore: insufficient }), "PARTIAL");
 
     expect(notice.textContent).toBe(
-      "We could not look your firm up on Avvo. This score rests on less evidence than usual. "
+      "We could not look your firm up in the lawyer review directory. This score rests on less evidence than usual. "
       + "It is not enough for a coverage decision on its own.",
     );
   });
@@ -268,10 +271,22 @@ describe("/score evidence notice", () => {
     expect(notice.textContent).not.toContain("look your firm up");
   });
 
-  it("keeps the assessment at the end of the page when the website was read", async () => {
+  it("quotes the dial's number in the breakdown, rounded the same way", async () => {
+    await showScore({ ...base, preScore: { ...base.preScore, total: 13.5 } });
+
+    expect(screen.getByRole("img", { name: "AI Governance Score: 14 out of 100" })).toBeTruthy();
+    expect(screen.getByText((_, el) => el?.tagName === "P" && /^Your 14 comes from/.test(el.textContent ?? ""))).toBeTruthy();
+  });
+
+  it("shows a category's signals when it opens", async () => {
     await showScore();
 
-    expect(comesBefore(screen.getByRole("heading", { name: "Signals detected" }), screen.getByRole("button", { name: "Refine your score" }))).toBe(true);
+    const breakdown = screen.getByRole("heading", { name: "Score breakdown" }).closest("section")!;
+    const signal = screen.getByText("AI usage policy published on the website");
+    expect(breakdown.contains(signal)).toBe(true);
+    expect(signal.closest("[hidden]")).not.toBeNull();
+    await userEvent.click(within(breakdown).getByRole("button", { name: /^AI Governance & Policy/ }));
+    expect(signal.closest("[hidden]")).toBeNull();
   });
 
   it.each([
@@ -304,7 +319,7 @@ describe("/score with too little evidence to rate", () => {
     expect(screen.queryByText(/Confidence:/)).toBeNull();
     // One message each: the notice names the sources that fell short, the state says why there is no score.
     expect(notice.textContent).toBe(
-      "We could only read part of your website. We could not look your firm up on Avvo. This is not a coverage decision.",
+      "We could only read part of your website. We could not look your firm up in the lawyer review directory. This is not a coverage decision.",
     );
     expect(screen.getAllByRole("note")).toHaveLength(1);
     expect(notice.textContent).not.toMatch(/score|rate/i);
@@ -315,7 +330,11 @@ describe("/score with too little evidence to rate", () => {
 
     expect(screen.getAllByText("no evidence")).toHaveLength(3);
     expect(screen.getAllByText("partial evidence")).toHaveLength(1);
-    expect(screen.getByRole("heading", { name: "Signals detected" })).toBeTruthy();
+    const breakdown = screen.getByRole("heading", { name: "Score breakdown" }).closest("section")!;
+    const signal = screen.getByText("Every matched attorney is in active bar standing");
+    expect(signal.closest("[hidden]")).not.toBeNull();
+    await userEvent.click(within(breakdown).getByRole("button", { name: /^Professional Standing/ }));
+    expect(signal.closest("[hidden]")).toBeNull();
     const refine = screen.getByRole("button", { name: "Refine your score" });
     expect(screen.getAllByRole("button", { name: "Refine your score" })).toHaveLength(1);
     expect(comesBefore(screen.getByRole("heading", { name: unrated }), refine)).toBe(true);
@@ -337,7 +356,7 @@ describe("/score with too little evidence to rate", () => {
       "We could not evaluate any of the 4 areas from public sources, so we are not showing a score.",
     );
     expect(notice.textContent).toBe(
-      "All three public sources answered: your website, the Florida Bar register and Avvo. This is not a coverage decision.",
+      "All three public sources answered: your website, the Florida Bar register and the lawyer review directory. This is not a coverage decision.",
     );
   });
 

@@ -130,7 +130,7 @@ export default function Navbar() {
               through the font sizes the old text logo used. */}
           <ArcaWordmark
             className={`w-auto text-marino transition-[height] duration-300 ${
-              scrolled ? "h-5 md:h-6" : "h-7 md:h-9"
+              scrolled ? "h-[18px] md:h-[22px]" : "h-[26px] md:h-[33px]"
             }`}
           />
         </Link>
@@ -138,7 +138,7 @@ export default function Navbar() {
         {/* Right zone: [My account] [Get a quote (appears on scroll)] */}
         <div className="flex items-center justify-self-end">
           <a
-            href="#"
+            href="/app"
             className="hidden whitespace-nowrap text-sm font-semibold text-current transition-opacity hover:opacity-75 md:block"
           >
             My account
@@ -216,7 +216,7 @@ export default function Navbar() {
             </ul>
           </details>
           <a
-            href="#"
+            href="/app"
             className="block py-2 text-sm font-bold text-marino"
             onClick={() => setMobileOpen(false)}
           >
