@@ -208,7 +208,7 @@ function ScanningScreen() {
     return (
       <main className="flex min-h-screen items-center justify-center px-6 py-16">
         <div className="flex w-full max-w-[480px] flex-col items-center text-center">
-          <ArcaWordmark className="h-7 w-auto text-marino" />
+          <ArcaWordmark className="h-[26px] w-auto text-marino" />
           <AlertTriangle aria-hidden className="mt-16 h-10 w-10 text-oro-oscuro" />
           <h1 className="mt-6 font-heading text-xl font-semibold tracking-tight text-marino">
             We couldn&apos;t finish your scan
@@ -236,7 +236,7 @@ function ScanningScreen() {
   return (
     <main className="flex min-h-screen items-center justify-center px-6 py-16">
       <div className="flex w-full max-w-[480px] flex-col items-center">
-        <ArcaWordmark className="h-7 w-auto text-marino" />
+        <ArcaWordmark className="h-[26px] w-auto text-marino" />
 
         <div
           ref={orbRef}

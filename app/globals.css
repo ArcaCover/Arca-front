@@ -8,6 +8,8 @@
   --color-oro-oscuro: #d4a12a;
   --color-bruma: #e4f4f7;
   --color-rojo: #ec3325;
+  /* Functional success colour from the brand system: positive findings only, never decoration. */
+  --color-verde: #1e9e74;
 
   /* Page canvas for everything between the hero and the pre-footer. Not a new
      brand colour: a trace of marino over white, so it warms or cools with the
@@ -889,6 +891,11 @@ body {
     aspect-ratio: 12 / 7;
     border-radius: 9999px 9999px 0 0;
     mask-image: radial-gradient(circle at 50% 100%, transparent 52%, black 53%);
+  }
+
+  /* ScoreDial's place: the ring alone, with its middle cut out. */
+  .skeleton-dial {
+    mask-image: radial-gradient(circle closest-side, transparent 78%, black 79%);
   }
 }
 

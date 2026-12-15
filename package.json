@@ -6,6 +6,8 @@
     "dev": "next dev",
     "dev:mock": "node scripts/with-mode.mjs mock next dev --webpack",
     "dev:live-debug": "node scripts/with-mode.mjs live-debug next dev --webpack",
+    "dev:demo": "node scripts/with-mode.mjs demo next dev --webpack",
+    "demo:record": "node scripts/demo-record.mjs",
     "build": "next build && node scripts/check-no-debug.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
@@ -18,7 +20,7 @@
     "test:browser:roles": "node scripts/role-views-smoke.mjs"
   },
   "dependencies": {
-    "@arca/contracts": "https://github.com/ArcaCover/Arca-back/releases/download/contracts-v0.7.0/arca-contracts-0.7.0.tgz",
+    "@arca/contracts": "https://github.com/ArcaCover/Arca-back/releases/download/contracts-v0.7.1/arca-contracts-0.7.1.tgz",
     "@react-pdf/renderer": "^4.9.0",
     "@stripe/react-stripe-js": "7.0.1",
     "@stripe/stripe-js": "10.2.1",

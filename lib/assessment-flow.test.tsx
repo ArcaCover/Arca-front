@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { AnchorHTMLAttributes } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AnswerValue, AssessmentView, PollResponse, StartedAssessmentResponse } from "@arca/contracts";
 import AssessmentPage from "@/app/assessment/page";
@@ -745,6 +745,10 @@ describe("bank 4.0's three outcomes on the results", () => {
 });
 
 describe("score-to-assessment navigation", () => {
+  // /score with a score has a second CTA after the evidence; this is the one in the main result card.
+  const heroRefine = async () =>
+    within(await screen.findByRole("region", { name: "Your result" })).getByRole("button", { name: "Refine your score" });
+
   it("isolates pending assessment creation when the scan query changes on the same route", async () => {
     const startA = deferred<StartedAssessmentResponse>();
     const startB = deferred<StartedAssessmentResponse>();
@@ -754,7 +758,7 @@ describe("score-to-assessment navigation", () => {
     vi.mocked(pollScan).mockResolvedValueOnce({ scanId: "sc_demo", status: "COMPLETED", cached: false, result: fixtureResult({ scanId: "sc_demo" }) }).mockReturnValueOnce(pollB.promise);
     vi.mocked(startAssessment).mockReturnValueOnce(startA.promise).mockReturnValueOnce(startB.promise);
     const mounted = render(<ScorePage />);
-    await screen.findByRole("button", { name: "Refine your score" });
+    await heroRefine();
     // RefineCta starts the preload from an effect, which can run after the button is found.
     await waitFor(() => expect(startAssessment).toHaveBeenCalledWith("sc_demo", "synthetic-test-capability"));
     navigation.query = "scan=sc_other";
@@ -762,9 +766,9 @@ describe("score-to-assessment navigation", () => {
     expect(screen.queryByRole("button", { name: "Refine your score" })).toBeNull();
     expect(screen.getByLabelText("Loading your results")).toBeTruthy();
     await act(async () => pollB.resolve({ scanId: "sc_other", status: "COMPLETED", cached: false, result: fixtureResult({ scanId: "sc_other" }) }));
-    await screen.findByRole("button", { name: "Refine your score" });
+    await heroRefine();
     await waitFor(() => expect(startAssessment).toHaveBeenCalledWith("sc_other", "synthetic-other-capability"));
-    await userEvent.click(button("Refine your score"));
+    await userEvent.click(await heroRefine());
     await act(async () => startA.resolve({ assessmentId: "as_first", status: "READY" }));
     expect(navigation.router.push).not.toHaveBeenCalled();
     expect(recallSession("sc_other")).toBe("synthetic-other-capability");

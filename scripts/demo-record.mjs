@@ -1,6 +1,7 @@
 // Records what the mock back answers along the whole product, for the front-only demo mode (lib/demo/).
 // Usage, with `npm run stack -- mock` running in Arca-back:  npm run demo:record
-// It walks the funnel as a visitor (quote → scan → score → assessment → results → sign-up → payment → every /app page),
+// It walks the funnel as a visitor (quote → scan → score → assessment → results → checkout → sign-up → the policy's payment →
+// its confirmation → every /app page),
 // then signs in as each role of the seeded organization and opens every page again. Every request to the API and its
 // answer land in lib/demo/recording.json, which the demo replays in the browser. Run it again whenever the back changes.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -228,13 +229,17 @@ let scanning;
   await page.waitForURL(onPath('/assessment/results'));
   step('results');
   await settle(page);
-  await page.getByRole('button', { name: 'Activate your account' }).click();
-  await page.waitForURL(onPath('/app/signup')).catch(async error => {
+  // The quote is bought: /checkout asks for an account first, so the pre-checkout's three steps (You, Your firm, Verify email) come
+  // before the payment, all simulated as in mock.
+  const failShot = async error => {
     if (process.env.DEMO_FAIL_SHOT) await page.screenshot({ path: process.env.DEMO_FAIL_SHOT, fullPage: true });
     throw error;
-  });
+  };
+  await page.getByRole('link', { name: 'Get coverage' }).click();
+  await page.waitForURL(onPath('/checkout'));
+  await page.getByRole('button', { name: 'Continue to secure payment' }).click();
+  await page.waitForURL(onPath('/app/signup')).catch(failShot);
   step('sign-up');
-  // The pre-checkout's five steps (You, Your firm, Plan, Verify email, Payment), simulated as in mock.
   const next = () => page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByLabel('Full name').fill('Jordan Smith');
   await page.locator('input[name=contactRole]').first().check({ force: true });
@@ -244,20 +249,28 @@ let scanning;
   await page.getByLabel('City').fill('Miami');
   await page.locator('select[autocomplete="address-level1"]').selectOption('FL');
   await page.getByLabel('ZIP code').fill('33101');
-  // The exact count (contracts 0.6.2): filled in from the quote when the results priced one, typed otherwise.
+  // The exact count (contracts 0.6.2): filled in, and locked, with the count the quote was priced on.
   const attorneys = page.getByLabel('Licensed attorneys at the firm');
   if (!(await attorneys.inputValue())) await attorneys.fill('5');
   await page.getByPlaceholder('Find a state').fill('Florida');
   await page.locator('label:has-text("Florida") input[type=checkbox]').first().check({ force: true });
   await next();
-  await page.locator('input[name=plan]').first().check({ force: true });
-  await next();
   await page.getByRole('button', { name: 'Create my account' }).click();
-  await page.getByRole('button', { name: 'Continue to payment' }).click();
-  await page.waitForURL(onPath('/app/billing/mock-checkout'));
+  // The account made, the page goes back to /checkout by itself: the same button now opens the payment.
+  await page.waitForURL(onPath('/checkout')).catch(failShot);
+  await page.getByRole('button', { name: 'Continue to secure payment' }).click();
+  // The mock back sends a policy's payment to /checkout/mock-payment, a page the front does not have: the simulated payment of
+  // /app/billing pays the same session.
+  await page.waitForURL(url => url.searchParams.has('session')).catch(failShot);
+  const session = new URL(page.url()).searchParams.get('session');
+  await page.goto(`${frontendUrl}/app/billing/mock-checkout?session=${encodeURIComponent(session)}`);
   step('checkout');
   await page.getByRole('button', { name: 'Simulated payment' }).click();
-  await page.waitForURL(url => url.pathname === '/app' && url.searchParams.get('paid') === '1');
+  await page.waitForURL(url => url.pathname === '/app' && url.searchParams.get('paid') === '1').catch(failShot);
+  // Stripe would send the firm here; the simulated payment does not, so the confirmation is opened by hand, in the same tab.
+  await page.goto(`${frontendUrl}/checkout/confirmation`);
+  await page.getByRole('heading', { name: 'Your policy is issued.' }).waitFor().catch(failShot);
+  step('policy issued');
   await visitApp(page, 'visitor after paying');
   await page.context().close();
 }

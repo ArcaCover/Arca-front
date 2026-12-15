@@ -116,7 +116,12 @@ describe("the demo's replay", () => {
       new Set(["owner", "admin", "member", "viewer", "platform_admin"]),
     );
     // Every recorded answer is a success: a failure in the recording would show up as a broken page in the demo.
-    expect(data.entries.filter(entry => entry.status >= 400 && entry.status !== 402)).toEqual([]);
+    // Two refusals belong to the story: the plan not paid yet, and the policy asked for before the firm has an account.
+    const expected = (entry: RecordedExchange) => entry.status === 402 ||
+      (entry.status === 409 && (entry.body as { error?: string }).error === "pre_checkout_required");
+    expect(data.entries.filter(entry => entry.status >= 400 && !expected(entry))).toEqual([]);
+    expect(paths.has("POST /assessment/:id/policy")).toBe(true);
+    expect(data.entries.some(entry => /^\/assessment\/[^/]+\/policy$/.test(entry.path) && (entry.body as { status?: string }).status === "issued")).toBe(true);
   });
 });
 
