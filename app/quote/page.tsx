@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, CircleAlert, Loader2 } from "lucide-react";
 
@@ -10,6 +10,7 @@ import { rememberSession } from "@/lib/api/session";
 import { publishDebugState, sentDebugScenario } from "@/lib/debug/bridge";
 import { isEmailProviderAddress, isEmailProviderDomain } from "@/lib/email-providers";
 import { lockedMessage } from "@/lib/reassessment-locked";
+import { shake } from "@/lib/shake";
 
 // Enough to catch a typo, not enough to argue with RFC 5322.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -70,6 +71,8 @@ export default function QuotePage() {
   // Errors the API returned, kept apart from the local validation above.
   const [domainRejected, setDomainRejected] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
+  const domainInput = useRef<HTMLInputElement>(null);
 
   const emailError = !emailTouched
     ? null
@@ -97,7 +100,11 @@ export default function QuotePage() {
     setDomainRejected(null);
     setFormError(null);
 
-    if (!EMAIL_PATTERN.test(email.trim()) || !domain.trim() || isEmailProviderDomain(domain)) return;
+    const emailRefused = !EMAIL_PATTERN.test(email.trim());
+    const domainRefused = !domain.trim() || isEmailProviderDomain(domain);
+    if (emailRefused) shake(emailInput.current);
+    if (domainRefused) shake(domainInput.current);
+    if (emailRefused || domainRefused) return;
 
     setSubmitting(true);
     try {
@@ -136,10 +143,12 @@ export default function QuotePage() {
       }
       if (error.code === "personal_email_domain") {
         setDomainRejected(PROVIDER_AS_WEBSITE);
+        shake(domainInput.current);
         return;
       }
       if (error.code === "invalid_domain" || error.code === "invalid_request") {
         setDomainRejected("We could not reach that website. Check the address and try again.");
+        shake(domainInput.current);
         return;
       }
       if (error.code === "reassessment_locked") {
@@ -170,6 +179,7 @@ export default function QuotePage() {
             </label>
             {/* aria-label repeats the label on purpose: the debug "Fill mock firm" finds the field by it. */}
             <input
+              ref={emailInput}
               id="quote-email"
               type="email"
               autoComplete="email"
@@ -203,6 +213,7 @@ export default function QuotePage() {
               Firm website
             </label>
             <input
+              ref={domainInput}
               id="quote-website"
               type="text"
               value={domain}
@@ -241,7 +252,7 @@ export default function QuotePage() {
             className="cta-glow group mt-7 flex w-full cursor-pointer items-center justify-center gap-3.5 rounded-full bg-oro py-2.5 pl-6 pr-2.5 font-heading text-[17px] font-medium tracking-tight text-marino transition-transform duration-200 hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
           >
             {submitting ? (
-              <Loader2 aria-label="Scanning" className="my-[7px] h-6 w-6 animate-spin" />
+              <Loader2 aria-label="Scanning" className="my-[7px] h-6 w-6 animate-spin motion-reduce:animate-none" />
             ) : (
               <>
                 Scan my firm

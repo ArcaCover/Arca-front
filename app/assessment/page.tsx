@@ -24,6 +24,7 @@ import {
   saveAnswer,
   startAssessment,
 } from "@/lib/api/client";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { forgetSession, recallSession } from "@/lib/api/session";
 import {
   forgetAssessment,
@@ -506,12 +507,11 @@ function AssessmentScreen({
                   ))}
                 </ol>
                 <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-2xl border border-marino/15 bg-bruma/30 p-4 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-marino">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={attested}
                     disabled={busy}
                     onChange={(event) => setAttested(event.target.checked)}
-                    className="mt-1 h-4 w-4 shrink-0 accent-marino"
+                    className="mt-1"
                   />
                   <span className="text-xs leading-6 text-marino">
                     I confirm these answers are accurate to the best of my

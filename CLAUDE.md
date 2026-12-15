@@ -1381,6 +1381,16 @@ compositor — pero son cuatro bucles más que hay que contar al medir.
 pantalla** (IntersectionObserver), y todo efecto debe respetar
 `prefers-reduced-motion`. Al añadir animaciones nuevas, evaluar el impacto y avisarlo.
 
+**Microinteracciones (diciembre 2026).** Las piezas viven en `components/ui` y su CSS en el bloque "Micro-interactions" de
+`globals.css`; reutilizarlas en vez de escribir otras:
+
+- `Checkbox` y `CheckTick` (el tick se dibuja), `SuccessCheck` (algo terminó: escaneo, código, póliza), `PopNumber` (cifras: solo
+  se mueven los dígitos que cambian y el lector de pantalla oye una vez la cifra final), `Skeleton` y la clase `reveal` (carga y
+  aparición), y `shake()` de `lib/shake.ts` (campo rechazado; se llama desde el handler que lo rechaza).
+- Se reproducen una vez, sin librerías. El estado final se escribe fuera de la media query y el movimiento dentro de
+  `prefers-reduced-motion: no-preference`.
+- Un elemento que sale se quita con un temporizador, nunca con `animationend`: con movimiento reducido ese evento no llega.
+
 ---
 
 ## 12. Timeline y hitos (target: Lloyd's Lab Cohort 18, diciembre 2026)
