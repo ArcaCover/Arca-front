@@ -25,7 +25,7 @@ export default function DomainBar({
         </span>
       </div>
       <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-bruma">
-        <div className="h-full rounded-full bg-cielo" style={{ width: `${fill}%` }} />
+        <div className="bar-grow h-full rounded-full bg-cielo" style={{ width: `${fill}%` }} />
       </div>
     </div>
   );

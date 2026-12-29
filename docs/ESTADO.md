@@ -3,6 +3,14 @@
 Última actualización: 2026-12-04, Prompt 24 (la póliza vive en la plataforma). Protocolo en `CLAUDE.md` ("Protocolo entre
 sesiones"). Lo permanente va en `CLAUDE.md`.
 
+## Microinteracciones — 2026-12-15
+
+- Rama `feat/micro-interactions`, sale de `main`; primero PR a `dev` para evaluarla y después PR de la misma rama a `main`
+  (no lleva nada del modo demo).
+- Trae los skeletons que solo estaban en `dev` y seis efectos: tick de casillas, dígitos, check de éxito, skeleton con aparición,
+  avisos que entran y salen, y sacudida de los campos rechazados.
+- Falta: `/checkout/mock-payment`, adonde el back en mock manda el pago de una póliza, no existe en el front (404).
+
 ## Ramas y PRs
 
 - Rama `claude/gracious-lovelace-99shor`, PR a `main` (abierto, lo fusiona el fundador). Gemela a `dev`: ver abajo.

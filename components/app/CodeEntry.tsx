@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { CircleCheck, MailCheck } from "lucide-react";
+import { MailCheck } from "lucide-react";
 
 import { buttonClass } from "@/components/app/ui";
+import { SuccessCheck } from "@/components/ui/SuccessCheck";
 import { requestCode, verifyCode } from "@/lib/app/auth";
+import { shake } from "@/lib/shake";
 
 const LENGTH = 6;
 /** Seconds before another code can be asked for: Supabase sends one per address every 60 s, and the page asks the person to wait. */
@@ -74,6 +76,7 @@ export default function CodeEntry({
     // The digits stay: the last box is selected, so the most common fix is one key.
     focus(LENGTH - 1);
     boxes.current[LENGTH - 1]?.select();
+    shake(boxes.current[0]?.parentElement);
   }
 
   /**
@@ -203,7 +206,7 @@ export default function CodeEntry({
         )}
         {verified ? (
           <p role="status" className="mt-5 flex items-center gap-2 text-sm font-semibold">
-            <CircleCheck aria-hidden className="h-5 w-5" />
+            <SuccessCheck className="h-5 w-5 text-verde" />
             Verified. One moment…
           </p>
         ) : (

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { AdminAuditEventView, AdminOrgView } from "@arca/contracts";
 
-import { Badge, buttonClass, formatDate, inputClass } from "@/components/app/ui";
+import { Badge, Skeleton, SkeletonRegion, buttonClass, formatDate, inputClass } from "@/components/app/ui";
 import { adminListAudit } from "@/lib/app/client";
 import { ACTOR_KIND_LABEL } from "@/lib/app/labels";
 
@@ -104,9 +104,14 @@ export function AuditTab({
         (failure ? (
           <ReadFailed failure={failure} onRetry={retry} className="mt-6" />
         ) : (
-          <p role="status" className="mt-6 text-sm text-marino/70">
-            Loading the audit…
-          </p>
+          <SkeletonRegion label="Loading the audit…" className="mt-6 space-y-3">
+            {[0, 1, 2].map(index => (
+              <span key={index} aria-hidden className="block rounded-3xl border border-marino/10 bg-white p-4">
+                <Skeleton className={`h-3.5 ${index % 2 ? "w-1/2" : "w-2/3"}`} />
+                <Skeleton className="mt-2 h-3 w-1/3" />
+              </span>
+            ))}
+          </SkeletonRegion>
         ))}
       {log && log.events.length === 0 && <p className="mt-6 text-sm text-marino/70">No events.</p>}
       {log && log.events.length > 0 && (

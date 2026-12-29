@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { PopNumber } from "@/components/ui/PopNumber";
 import { tierStyle, type TierName } from "@/lib/score-tiers";
 
 // Half circle, centred at (120, 120) with a radius of 100. Drawn with
@@ -59,7 +60,7 @@ export default function ScoreGauge({ score, tier }: { score: number | null; tier
             value === null ? "text-3xl text-marino/40" : "text-4xl"
           }`}
         >
-          {value ?? "—"}
+          {value === null ? "—" : <PopNumber>{value}</PopNumber>}
         </span>
         <span className="mt-1.5 text-xs text-marino/70">AI Governance Score</span>
       </div>

@@ -14,6 +14,7 @@ import { OrgNotices, RoleGate } from "@/components/app/shell/OrgNotices";
 import Sidebar from "@/components/app/shell/Sidebar";
 import TopBar from "@/components/app/shell/TopBar";
 import { ToastProvider } from "@/components/app/ui";
+import { AppShellSkeleton } from "@/components/app/ui/Skeletons";
 import { ApiError } from "@/lib/api/client";
 import { canOpen, useForbiddenShown } from "@/lib/app/access";
 import { forgetSession, signOut } from "@/lib/app/auth";
@@ -155,6 +156,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  // The account is still loading: the shell's skeleton, in the shell's own places, so the swap only fills it in.
+  if (state.kind === "loading") return <AppShellSkeleton top={debugStrip() ? "1.5rem" : "0px"} />;
+
   return (
     <Frame
       header={
@@ -173,11 +177,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         )
       }
     >
-      {state.kind === "loading" ? (
-        <p role="status" className="text-sm text-marino/70">
-          Loading your account…
-        </p>
-      ) : state.kind === "failed" ? (
+      {state.kind === "failed" ? (
         <div>
           <p role="alert" className="text-sm text-rojo">
             {state.message}
@@ -210,7 +210,7 @@ const debugStrip = () =>
   process.env.NEXT_PUBLIC_ARCA_MODE === "mock" || process.env.NEXT_PUBLIC_ARCA_MODE === "live-debug";
 
 /**
- * The plain frame of the loading and failed states and the staff page. `wide` is the public pages' (sign-in, sign-up, invitation):
+ * The plain frame of the failed state and the staff page. `wide` is the public pages' (sign-in, sign-up, invitation):
  * the funnel's lit canvas and room for its two columns (FunnelFrame).
  */
 function Frame({ header, wide = false, children }: { header?: ReactNode; wide?: boolean; children: ReactNode }) {
