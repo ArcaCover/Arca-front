@@ -59,7 +59,7 @@ export function Exposure() {
   }
   return (
     <Card>
-      <div role="region" aria-label="Exposure table" tabIndex={0} className="overflow-x-auto">
+      <div role="region" aria-label="Exposure table" tabIndex={0} className="relative overflow-x-auto">
         <table aria-label="Exposure" className="w-full min-w-[44rem] text-left text-sm">
           <thead>
             <tr className="border-b border-marino/10 text-xs uppercase tracking-wide text-marino/65">

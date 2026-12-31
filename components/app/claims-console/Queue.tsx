@@ -151,7 +151,7 @@ function QueueList({ queue }: { queue: OpsClaimQueue }) {
         <EmptyState icon={Inbox} {...EMPTY[queue]} />
       ) : (
         <Card>
-          <div role="region" aria-label="Claims table" tabIndex={0} className="overflow-x-auto">
+          <div role="region" aria-label="Claims table" tabIndex={0} className="relative overflow-x-auto">
             <table aria-label={`${QUEUE_LABEL[queue]} claims`} className="w-full min-w-[60rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-marino/10 text-xs uppercase tracking-wide text-marino/65">

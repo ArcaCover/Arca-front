@@ -15,7 +15,8 @@
     "test:browser:assessment": "node scripts/assessment-browser-smoke.mjs",
     "test:browser:modes": "node scripts/debug-modes-smoke.mjs",
     "test:browser:webapp": "node scripts/webapp-demo-smoke.mjs",
-    "test:browser:roles": "node scripts/role-views-smoke.mjs"
+    "test:browser:roles": "node scripts/role-views-smoke.mjs",
+    "test:browser:claims": "node scripts/claims-smoke.mjs"
   },
   "dependencies": {
     "@arca/contracts": "https://github.com/ArcaCover/Arca-back/releases/download/contracts-v0.8.0-dev.1/arca-contracts-0.8.0-dev.1.tgz",

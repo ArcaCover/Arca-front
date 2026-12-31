@@ -142,7 +142,7 @@ export default function SettingsPage() {
 
       <div className="grid gap-6 lg:grid-cols-[11rem_1fr]">
         {/* One element for every width: a scrolling row on small screens, a sticky column on large ones. */}
-        <nav aria-label="Settings sections" className="lg:sticky lg:top-24 lg:self-start">
+        <nav aria-label="Settings sections" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <ul className="flex gap-2 overflow-x-auto lg:flex-col lg:gap-1">
             {SECTIONS.map(section => (
               <li key={section.id}>
