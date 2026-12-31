@@ -11,7 +11,8 @@ sesiones"). Lo permanente va en `CLAUDE.md`.
 - Quien entra sin sesión al enlace de un correo vuelve a ese caso después de identificarse (`next` en `/app/login`).
 - Pregunta antes de perder un texto sin guardar, salvo con el botón Atrás del navegador, que Next no permite detener.
 - Recorrido en Chromium de dos casos completos: `npm run test:browser:claims`, con el stack en mock.
-- Falta: publicar en producción (decisión de Jesús) con el tag final `contracts-v0.8.0`. Un member sí aporta documentos a un
+- En pilot desde el 2026-12-31 (PR #75). Producción espera a que Jesús lo diga: PR #76, abierta.
+- Falta: publicar en producción con el tag final `contracts-v0.8.0`. Un member sí aporta documentos a un
   siniestro: al publicar, corregir la regla de `CLAUDE.md` §6.5.
 
 ## Microinteracciones — 2026-12-15
