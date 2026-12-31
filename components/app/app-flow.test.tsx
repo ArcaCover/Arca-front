@@ -119,16 +119,16 @@ afterEach(() => {
 });
 
 describe("the /app session guard", () => {
-  it.each<[string, () => ReactElement]>([
-    ["/app", () => <AppHome />],
-    ["/app/billing", () => <BillingPage />],
-    ["/app/billing/mock-checkout", () => <MockCheckoutPage />],
-    ["/app/members", () => <MembersPage />],
-    ["/app/settings", () => <SettingsPage />],
-    ["/app/admin", () => <AdminPage />],
-  ])("sends %s to the login when there is no session, and asks the API nothing", async (pathname, page) => {
+  it.each<[string, string, () => ReactElement]>([
+    ["/app", "/app/login", () => <AppHome />],
+    ["/app/billing", "/app/login?next=%2Fapp%2Fbilling", () => <BillingPage />],
+    ["/app/billing/mock-checkout", "/app/login?next=%2Fapp%2Fbilling%2Fmock-checkout", () => <MockCheckoutPage />],
+    ["/app/members", "/app/login?next=%2Fapp%2Fmembers", () => <MembersPage />],
+    ["/app/settings", "/app/login?next=%2Fapp%2Fsettings", () => <SettingsPage />],
+    ["/app/admin", "/app/login?next=%2Fapp%2Fadmin", () => <AdminPage />],
+  ])("sends %s to %s when there is no session, and asks the API nothing", async (pathname, login, page) => {
     inApp(pathname, page());
-    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/app/login"));
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith(login));
     expect(getMe).not.toHaveBeenCalled();
     expect(listAnalyses).not.toHaveBeenCalled();
     expect(listMembers).not.toHaveBeenCalled();
@@ -162,6 +162,13 @@ describe("the /app session guard", () => {
     await userEvent.click(button("Sign out"));
     expect(loadAppSession()).toBeNull();
     expect(navigation.router.replace).toHaveBeenCalledWith("/app/login");
+  });
+
+  it("signs out to the plain login from any page", async () => {
+    signedIn(org());
+    inApp("/app/settings", <SettingsPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    expect(navigation.router.replace.mock.calls).toEqual([["/app/login"]]);
   });
 });
 
@@ -560,8 +567,17 @@ describe("login in mock", () => {
     expect(signIn).toHaveBeenCalledExactlyOnceWith("me@smithlaw.com");
   });
 
-  it("signs in as an ARCA platform admin and opens the admin page", async () => {
+  it("signs in and opens the page the person was sent from", async () => {
+    navigation.query = "next=%2Fapp%2Fclaims%2Fc_1";
+    inApp("/app/login", <LoginPage />);
+    await userEvent.type(await screen.findByLabelText("Email"), "me@smithlaw.com");
+    await userEvent.click(button("Sign in"));
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/app/claims/c_1"));
+  });
+
+  it("signs in as an ARCA platform admin and opens the admin page, wherever the person was sent from", async () => {
     vi.stubEnv("NEXT_PUBLIC_ARCA_MODE", "mock");
+    navigation.query = "next=%2Fapp%2Fclaims%2Fc_1";
     inApp("/app/login", <LoginPage />);
     await userEvent.type(await screen.findByLabelText("Email"), "ops@arca.example");
     await userEvent.click(screen.getByLabelText(/platform admin/i));

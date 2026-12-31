@@ -4,8 +4,8 @@ import { Suspense, useLayoutEffect, useRef, useState, type ReactNode } from "rea
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  ArrowRight, BellRing, CalendarClock, ClipboardCheck, Download, FileText, Handshake, LifeBuoy, Plus, ShieldCheck, UserPlus,
-  Users,
+  ArrowRight, BellRing, CalendarClock, ClipboardCheck, Download, FileText, FileWarning, Handshake, LifeBuoy, Plus, ShieldCheck,
+  UserPlus, Users,
 } from "lucide-react";
 import type { ActionItemView } from "@arca/contracts";
 
@@ -51,6 +51,8 @@ function Overview() {
   // What this role's Overview shows, card by card (DN-11 §6.3). Every way to /quote follows analysis.create.
   const { stats, quickActions, nextActions: next } = useOverviewVariant();
   const canRun = useCan("analysis.create");
+  // Not one of the role's quick actions: it also takes claims to be on (`/me`) and an issued policy, an ended one included.
+  const canReport = useCan("claims.open") && me.claimsEnabled === true && policy !== null;
   const fail = useFailure();
   const notify = useToast();
   const [broker, setBroker] = useState(false);
@@ -301,6 +303,7 @@ function Overview() {
               <p className="text-sm text-marino/70">New analyses are run by an owner or admin of {org.name}.</p>
             )}
             <ul aria-label="Quick actions" className="mt-4 space-y-2 text-sm">
+              {canReport && <QuickLink href="/app/claims/new" icon={FileWarning} label="Report an incident" />}
               {quickActions.map(quickAction)}
             </ul>
           </Card>

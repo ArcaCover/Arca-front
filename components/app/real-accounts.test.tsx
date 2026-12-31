@@ -126,6 +126,37 @@ describe("/app/login with the real accounts", () => {
     expect(fake.auth.verifyOtp).toHaveBeenCalledExactlyOnceWith({ email: "ana@smithlaw.com", token: "123456", type: "email" });
   });
 
+  it("carries the page the person was sent from through the email and the code", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fake.acceptCode("ana@smithlaw.com", "123456");
+    navigation.query = "next=%2Fapp%2Fclaims%2Fc_1";
+    inApp("/app/login", <LoginPage />);
+    await userEvent.type(await screen.findByLabelText("Email"), "ana@smithlaw.com");
+    await userEvent.click(button("Send my code"));
+    await screen.findByLabelText("Digit 1 of 6");
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    await userEvent.click(button("Send a new code"));
+    await screen.findByText(/we sent it a new code/);
+    expect(fake.auth.signInWithOtp.mock.calls.map(([request]) => request.options?.emailRedirectTo)).toEqual(
+      Array(2).fill(`${window.location.origin}/app/auth/confirm?next=%2Fapp%2Fclaims%2Fc_1`));
+
+    await typeCode("123456");
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/app/claims/c_1"));
+  });
+
+  it.each([
+    "https://evil.example/app/", "//evil.example", "/score", "/app/../score", "/app/login", "/app/login?next=/app/claims", "/app/claims/../login",
+    "/app/auth", "/app/auth/confirm?token_hash=x",
+  ])("goes to /app instead of next=%s", async next => {
+    fake.acceptCode("ana@smithlaw.com", "123456");
+    navigation.query = `next=${encodeURIComponent(next)}`;
+    inApp("/app/login", <LoginPage />);
+    await userEvent.type(await screen.findByLabelText("Email"), "ana@smithlaw.com");
+    await userEvent.click(button("Send my code"));
+    await typeCode("123456");
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledExactlyOnceWith("/app"));
+  });
+
   // DN-13 §4.2: an email without an account gets the very same answer, so the login tells no one who is a customer.
   it("says the same when Supabase refuses the email, and still asks for the code", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -352,6 +383,13 @@ describe("/app/auth/confirm", () => {
     expect(navigation.router.replace).not.toHaveBeenCalled();
   });
 
+  it.each(["token_hash=hash_used&type=email", "type=email"])("keeps the page of a link that is no good for the new sign-in (%s)", async query => {
+    navigation.query = `next=%2Fapp%2Fclaims%2Fc_1&${query}`;
+    inApp("/app/auth/confirm", <ConfirmPage />);
+    if (query.startsWith("token_hash")) await userEvent.click(await findButton("Continue signing in"));
+    expect((await screen.findByRole("link", { name: "Sign in" })).getAttribute("href")).toBe("/app/login?next=%2Fapp%2Fclaims%2Fc_1");
+  });
+
   it.each(["next=%2Fapp&type=email", "next=%2Fapp&token_hash=hash_ok&type=signup"])("offers no button for an incomplete link (%s)", async query => {
     navigation.query = query;
     inApp("/app/auth/confirm", <ConfirmPage />);
@@ -467,14 +505,23 @@ describe("the /app layout with the real accounts", () => {
     expect(recallOrg()).toBeNull();
   });
 
+  it("comes back to the page where the session ended by itself", async () => {
+    fake.signedInAs("ana@smithlaw.com");
+    vi.mocked(getMe).mockResolvedValue(me("ana@smithlaw.com", [org()]));
+    inApp("/app/settings", <SettingsPage />);
+    await findButton("Delete my account");
+    fake.endSession();
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledExactlyOnceWith("/app/login?next=%2Fapp%2Fsettings"));
+  });
+
   it("signs out of Supabase on this browser only", async () => {
     fake.signedInAs("ana@smithlaw.com");
     vi.mocked(getMe).mockResolvedValue(me("ana@smithlaw.com", [org()]));
-    inApp("/app", <AppHome />);
-    await screen.findByText("Smith Law");
+    inApp("/app/settings", <SettingsPage />);
+    await findButton("Delete my account");
     await userEvent.click(screen.getAllByRole("button", { name: "Sign out" })[0]!);
     await waitFor(() => expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: "local" }));
-    expect(navigation.router.replace).toHaveBeenCalledWith("/app/login");
+    expect(navigation.router.replace).toHaveBeenCalledExactlyOnceWith("/app/login");
     expect(fake.session()).toBeNull();
   });
 

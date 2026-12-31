@@ -31,6 +31,9 @@ const SEEDED: DebugSeedResponse = {
     { email: "member@demo.arca.example", role: "member" },
     { email: "viewer@demo.arca.example", role: "viewer" },
     { email: "ops@demo.arca.example", role: "platform_admin" },
+    { email: "handler@demo.arca.example", role: "claims_handler" },
+    { email: "lead@demo.arca.example", role: "claims_lead" },
+    { email: "underwriter@demo.arca.example", role: "underwriter" },
   ],
 };
 
@@ -134,11 +137,16 @@ describe("RoleControls", () => {
       "Sign in as member",
       "Sign in as viewer",
       "Sign in as ARCA admin",
+      "Sign in as claims handler",
+      "Sign in as claims lead",
+      "Sign in as underwriter",
     ]);
 
     await userEvent.click(button("Seed demo organization"));
 
-    expect(await screen.findByText("Robust Law (demo) is ready, with: owner, admin, member, viewer, ARCA admin")).toBeTruthy();
+    expect(await screen.findByText(
+      "Robust Law (demo) is ready, with: owner, admin, member, viewer, ARCA admin, claims handler, claims lead, underwriter",
+    )).toBeTruthy();
     expect(page()).not.toContain("@");
   });
 
@@ -170,6 +178,9 @@ describe("RoleControls", () => {
     ["viewer", "viewer@demo.arca.example", "/app", { email: "viewer@demo.arca.example" }],
     // The ARCA admin also asks the mock login for the platform grant, so the button does not rest on the seed's alone.
     ["ARCA admin", "ops@demo.arca.example", "/app/admin", { email: "ops@demo.arca.example", platformAdmin: true }],
+    ["claims handler", "handler@demo.arca.example", "/app/admin/claims", { email: "handler@demo.arca.example" }],
+    ["claims lead", "lead@demo.arca.example", "/app/admin/claims", { email: "lead@demo.arca.example" }],
+    ["underwriter", "underwriter@demo.arca.example", "/app/admin/claims", { email: "underwriter@demo.arca.example" }],
   ])("Sign in as %s signs the previous user out, signs in as the seeded user and loads %s", async (who, email, home, login) => {
     previousUser();
     render(<RoleControls />);
@@ -184,8 +195,8 @@ describe("RoleControls", () => {
     expect(loadAppSession()).toEqual({ token: `token-${email.split("@")[0]}`, email, expiresAt: expect.any(String) });
     // Nothing of the previous user stays: their organization and their claim went with signOut().
     expect(loadPendingClaim()).toBeNull();
-    // The seeded organization opens first for its members; the ARCA admin belongs to none.
-    expect(recallOrg()).toBe(who === "ARCA admin" ? null : "org_demo");
+    // The seeded organization opens first for its members; ARCA's people belong to none.
+    expect(recallOrg()).toBe(home === "/app" ? "org_demo" : null);
     expect(page()).not.toContain("@");
   });
 
@@ -214,6 +225,19 @@ describe("RoleControls", () => {
     expect(await screen.findByText("A valid email is required")).toBeTruthy();
     expect(loadAppSession()?.token).toBe("old-token");
     expect(loadPendingClaim()?.claimId).toBe("cl_old");
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  // A back from before insurance claims seeds nobody of the claims team.
+  it("says so when the back's seed has no claims team", async () => {
+    previousUser();
+    seeded = { ...SEEDED, users: SEEDED.users.slice(0, 5) };
+    render(<RoleControls />);
+
+    await userEvent.click(button("Sign in as claims lead"));
+
+    expect(await screen.findByText("The demo organization has no claims lead now")).toBeTruthy();
+    expect(loadAppSession()?.token).toBe("old-token");
     expect(assign).not.toHaveBeenCalled();
   });
 

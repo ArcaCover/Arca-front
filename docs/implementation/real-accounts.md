@@ -41,19 +41,33 @@ navegador. El chequeo imprime el archivo, nunca la clave (`scripts/debug-leaks.m
 |---|---|
 | `lib/supabase.ts` | `createBrowserClient` de `@supabase/ssr` 0.12.7 (con supabase-js 2.118.0, su rango de pares). Solo Auth: el navegador nunca lee tablas |
 | `lib/app/session.ts` | `currentAppSession()` lee el token antes de cada llamada (Supabase lo refresca solo); `watchSessionEnd()` avisa de un `SIGNED_OUT` que no provocó la pestaña (refresh caducado, otra pestaña); `endRealSession()` cierra con `scope: 'local'` sin despertar a esos avisos. El reclamo y la última organización, como antes |
-| `lib/app/auth.ts` | `requestCode` (`signInWithOtp` con `shouldCreateUser: false` y `emailRedirectTo` a `/app/auth/confirm?next=…`), `verifyCode`, `confirmLink` (`verifyOtp` con `token_hash`), `safeNext` (solo rutas `/app/…`), `signOut` y `forgetSession`. `signIn` sigue siendo el simulado |
+| `lib/app/auth.ts` | `requestCode` (`signInWithOtp` con `shouldCreateUser: false` y `emailRedirectTo` a `/app/auth/confirm?next=…`), `verifyCode`, `confirmLink` (`verifyOtp` con `token_hash`), `safeNext` y `loginPath` (abajo), `signOut` y `forgetSession`. `signIn` sigue siendo el simulado |
 | `lib/app/client.ts` | Bearer de `currentAppSession()`; `enroll()` (pública) y `deleteAccount()` |
 | `lib/app/enroll-contract.ts` | Reexporta `EnrollRequest`/`EnrollResponse` de los contratos 0.5.0 (abajo) |
 | `components/app/CodeEntry.tsx` | El paso del código: 6 dígitos, "Send a new code", modo neutro para el login |
-| `/app/login` | Email → código. Con o sin cuenta, el mismo mensaje: "If an account exists for …, we sent it a 6-digit code" |
+| `/app/login` | Email → código. Con o sin cuenta, el mismo mensaje: "If an account exists for …, we sent it a 6-digit code". Al entrar va a `next` (abajo) |
 | `/app/signup` | Email bloqueado del reclamo → `enroll` una vez → código → nombre → `POST /orgs`. Con el `claim` en la URL (enlace de respaldo, otra pestaña u otro dispositivo) usa ese reclamo y la sesión, y lo quita de la barra |
 | `/app/auth/confirm` | **Nueva.** No hace nada al abrirse; "Continue signing in" llama a `verifyOtp({ token_hash })` y va a `next` |
 | `/app/invite/[token]` | "Email me a sign-in code" → `enroll` → código → `POST /invitations/:token/accept`. Con la sesión del email invitado, acepta sin código |
 | `/app/settings` | Tarjeta "Your account" con "Delete my account" en **todos** los modos (el back también cierra cuentas simuladas, DN-13 §17.4) |
-| Shell de `/app` | Guarda asíncrona con `currentAppSession()`; un `SIGNED_OUT` de fuera lleva al login |
+| Shell de `/app` | Guarda asíncrona con `currentAppSession()`; un `SIGNED_OUT` de fuera lleva al login, que vuelve a la página donde estaba |
 
 Lo simulado no cambia: en `mock`, en `live-debug` por defecto y en `production` sin la variable, cada página pinta su
 versión de siempre (`SimulatedLogin`, `SimulatedSignup`, `SimulatedInvite`).
+
+### Volver a la página tras entrar (`next`)
+
+Quien llega al login sin sesión, o la pierde en una página, vuelve a ella al entrar: `/app/login?next=/app/claims/…`. `next` pasa
+también por el correo del código, así que el enlace de respaldo lleva al mismo sitio, y un enlace caducado lo conserva para el
+siguiente intento. Con el login simulado funciona igual, salvo para quien entra como admin de Arca, que va siempre a `/app/admin`.
+
+- **`loginPath(ruta)`** escribe esa dirección. La usan el shell, `/app/auth/confirm` y "Sign in again" del panel de Arca. Lleva solo la
+  ruta, sin su query. Da el login sin `next` para `/app`, que es el destino por defecto, y para `/app/billing/return`, que sin su
+  `session_id` no tiene pago que confirmar. "Sign out" también va al login sin `next`.
+- **`safeNext(next)`** decide adónde se va, porque el enlace lo escribe quien lo manda. Solo acepta rutas que empiezan por `/app/`, con
+  su query. Todo lo demás acaba en `/app`: una URL absoluta o `javascript:`, `//otro.sitio`, una barra invertida o un espacio, una
+  ruta que sale de `/app/` con `..` (también escrito `%2e%2e`), y las páginas del propio inicio de sesión (`/app/login`,
+  `/app/auth/…`), a las que no tiene sentido volver.
 
 ## Contratos: copia local hasta 0.5.0
 
@@ -71,7 +85,7 @@ esto en vez de un enlace local sin commitear porque así `typecheck`, `test` y `
 
 ## Pruebas
 
-- `lib/app/real-accounts.test.ts` (sesión, código, enlace, `safeNext`, Bearer, `enroll`, `deleteAccount`, la copia del
+- `lib/app/real-accounts.test.ts` (sesión, código, enlace, `safeNext`, `loginPath`, Bearer, `enroll`, `deleteAccount`, la copia del
   contrato), `components/app/real-accounts.test.tsx` (las cinco pantallas, la guarda del shell, "Delete my account" y el CTA),
   `lib/supabase.test.ts`, y casos nuevos en `lib/arca-mode.test.ts`, `lib/assessment-flow.test.tsx`,
   `lib/debug/bridge.test.ts`, `components/debug/ModeBanner.test.tsx` y `scripts/check-no-debug.test.mjs`. El cliente de

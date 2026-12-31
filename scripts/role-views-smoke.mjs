@@ -1,4 +1,4 @@
-// Browser smoke of the role views (DN-11 §7.3): real Chromium against the real front and back in mock. The debug panel
+// Browser smoke of the role views (DN-11 §7.3) and of who gets into insurance claims (DN-15 §5): real Chromium against the real front and back in mock. The debug panel
 // seeds the demo organization and signs each user in, as a person giving the demo would; a context per user keeps each
 // one's session and tab storage apart. The points run in order and each builds on the one before. Nothing is faked; any
 // request to a host off this machine is refused and fails the run.
@@ -24,9 +24,9 @@ const FORBIDDEN = 'Your role does not allow this';
 const ROLES = ['owner', 'admin', 'member', 'viewer'];
 const TEAM = new Set(['owner', 'admin']);
 const SIDEBAR = {
-  team: ['Overview', 'Analyses', 'Action plan', 'Monitoring', 'Coverage', 'Documents', 'Members', 'Billing', 'Settings', 'Activity', 'Help & support'],
+  team: ['Overview', 'Analyses', 'Action plan', 'Monitoring', 'Coverage', 'Claims', 'Documents', 'Members', 'Billing', 'Settings', 'Activity', 'Help & support'],
   // Billing still opens for them from the plan status (D10); the activity does not open at all.
-  rest: ['Overview', 'Analyses', 'Action plan', 'Monitoring', 'Coverage', 'Documents', 'Members', 'Settings', 'Help & support'],
+  rest: ['Overview', 'Analyses', 'Action plan', 'Monitoring', 'Coverage', 'Claims', 'Documents', 'Members', 'Settings', 'Help & support'],
 };
 
 mkdirSync(artifactDir, { recursive: true });
@@ -110,7 +110,8 @@ const statusOf = (page, title) => page.getByRole('combobox', { name: `Status for
 // What the points hand each other.
 const demo = { orgId: '', marked: '', refused: '' };
 
-// 1. The panel seeds the demo organization through the real flow: one paid organization with a user of each role.
+// 1. The panel seeds the demo organization through the real flow: one paid organization with a user of each role and a policy, and
+// ARCA's claims team.
 async function seed({ owner: { page } }) {
   await page.goto(`${frontendUrl}/quote`);
   await page.getByText(MOCK_LABEL, { exact: true }).waitFor();
@@ -127,15 +128,15 @@ async function seed({ owner: { page } }) {
   const body = await response.json();
   demo.orgId = body.organization.id;
   const roles = body.users.map(user => user.role).sort().join(',');
-  if (roles !== 'admin,member,owner,platform_admin,viewer') throw new Error(`The seed returned the roles ${roles}`);
+  if (roles !== 'admin,claims_handler,claims_lead,member,owner,platform_admin,underwriter,viewer') throw new Error(`The seed returned the roles ${roles}`);
   await panel(page)
-    .getByText(`${ORG_NAME} is ready, with: owner, admin, member, viewer, ARCA admin`)
+    .getByText(`${ORG_NAME} is ready, with: owner, admin, member, viewer, ARCA admin, claims handler, claims lead, underwriter`)
     .waitFor({ timeout: SEED_MS });
   // The buttons name the role; a seeded user's email is never on screen.
   if ((await page.locator('body').innerText()).includes('demo.arca.example')) throw new Error('The panel shows a seeded email');
   await shot(page, '1-seeded');
   await setPanel(page, false);
-  console.log(`  "${ORG_NAME}" seeded with an owner, an admin, a member, a viewer and an ARCA admin`);
+  console.log(`  "${ORG_NAME}" seeded with an owner, an admin, a member, a viewer, an ARCA admin and the claims team`);
 }
 
 async function signInAs(page, who, home) {
@@ -173,6 +174,14 @@ async function rolesSeeTheirOwn(actors) {
     }
     if (role === 'viewer') await page.getByText('Your role can read the plan. Ask an owner, admin or member to update an action.').waitFor();
     await shot(page, `2-${role}-action-plan`);
+
+    // The seeded firm has a policy, so its owner and admin can report an incident; everyone sees the claims.
+    await page.goto(`${frontendUrl}/app/coverage`);
+    await page.getByRole('main').getByText('Policy number').waitFor();
+    await page.getByRole('main').getByRole('link', { name: 'View claims' }).waitFor();
+    if ((await present(page.getByRole('main').getByRole('link', { name: 'Report an incident' }))) !== team) {
+      throw new Error(`${role} ${team ? 'cannot' : 'can'} report an incident`);
+    }
 
     await page.goto(`${frontendUrl}/app/members`);
     // The sidebar's foot names the signed-in user too, so the page's own list is read inside main.
@@ -279,11 +288,36 @@ async function arcaSeesIt({ arca: { page } }) {
   console.log(`  ARCA opened the organization (4 members), its audit (the member's change) and the metrics (${counts.actions.done} done)`);
 }
 
+// 7. ARCA's claims team signs in from the panel, each to what its role sees of the console, and the panel moves the claims clock.
+async function claimsTeamWorks({ claims: { page } }) {
+  const seen = {};
+  for (const [who, route] of [['claims handler', '/admin/claims'], ['claims lead', '/admin/claims'], ['underwriter', '/admin/claims/exposure']]) {
+    // Off the console of the person before, so the read waited for is this one's.
+    await page.goto(`${frontendUrl}/app/login`);
+    const read = page.waitForResponse(response => apiPath(response, /^\/admin\/claims(\/exposure)?$/, 'GET'));
+    await signInAs(page, who, '/app/admin/claims');
+    await page.getByRole('heading', { name: 'Claims console', level: 1 }).waitFor();
+    await expectStatus(read, 200, `${who}'s read of the console`);
+    seen[who] = new URL((await read).url()).pathname;
+    if (seen[who] !== route) throw new Error(`${who} asked for ${seen[who]}, not ${route}`);
+    await shot(page, `7-${who.replace(' ', '-')}`);
+  }
+  await setPanel(page, true);
+  const moved = page.waitForResponse(response => apiPath(response, /^\/__debug\/claims\/advance$/, 'POST'));
+  await panel(page).getByRole('button', { name: 'Advance claims clock' }).click();
+  await expectStatus(moved, 200, 'POST /__debug/claims/advance');
+  await panel(page).getByText(/^The claims clock reads /).waitFor();
+  await setPanel(page, false);
+  console.log('  handler and lead read the queue, the underwriter only the exposure; the claims clock moved a day');
+}
+
 // next dev compiles a route on its first visit and then has Fast Refresh reload the pages already open, which once emptied
 // the platform admin's sign-in form half filled (point 4 of the DN-10 smoke). So each /app route the points use is visited
 // once first, in a context of its own that is closed before they start. Best effort: a route that fails to load here fails
 // again in its point, which says more. Requests off this machine are refused here too.
-const WARM_ROUTES = ['/app/login', '/app', '/app/admin', '/app/billing', '/app/members', '/app/action-plan', '/app/activity'];
+const WARM_ROUTES = [
+  '/app/login', '/app', '/app/admin', '/app/admin/claims', '/app/billing', '/app/coverage', '/app/members', '/app/action-plan', '/app/activity',
+];
 
 async function warmUp(browser) {
   const context = await browser.newContext();
@@ -306,6 +340,7 @@ const POINTS = [
   ['4 the viewer cannot; with the switch on, the back answers 403', viewerIsRefused],
   ['5 the admin sees the activity', adminReadsActivity],
   ['6 ARCA sees the organization, its audit and its metrics', arcaSeesIt],
+  ["7 ARCA's claims team opens its console, and the claims clock moves", claimsTeamWorks],
 ];
 
 const back = await backMode();
@@ -321,7 +356,7 @@ let passed = 0;
 try {
   await warmUp(browser);
   const actors = {};
-  for (const name of [...ROLES, 'arca']) actors[name] = await actor(browser, name);
+  for (const name of [...ROLES, 'arca', 'claims']) actors[name] = await actor(browser, name);
   for (const [name, point] of POINTS) {
     const before = { offHost: offHost.length, pageErrors: pageErrors.length };
     const problems = [];

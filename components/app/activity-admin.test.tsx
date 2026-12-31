@@ -497,7 +497,7 @@ describe("the platform admin page", () => {
     inApp("/app/admin", <AdminPage />);
     expect((await screen.findByRole("alert")).textContent).toBe("Your session has expired");
     expect(screen.getByText(REFUSED_WHY.unauthorized)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Sign in again" }).getAttribute("href")).toBe("/app/login");
+    expect(screen.getByRole("link", { name: "Sign in again" }).getAttribute("href")).toBe("/app/login?next=%2Fapp%2Fadmin");
   });
 
   it("offers to try again when an organization's detail cannot load", async () => {

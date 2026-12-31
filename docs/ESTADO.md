@@ -1,7 +1,19 @@
 # Estado — Arca-front
 
-Última actualización: 2026-12-04, Prompt 24 (la póliza vive en la plataforma). Protocolo en `CLAUDE.md` ("Protocolo entre
+Última actualización: 2026-12-31, siniestros (DN-15 en Arca-back). Protocolo en `CLAUDE.md` ("Protocolo entre
 sesiones"). Lo permanente va en `CLAUDE.md`.
+
+## Siniestros — 2026-12-31
+
+- Rama `feat/claims` en los dos repos. Diseño y orden de publicación: DN-15 en Arca-back. Contratos `0.8.0`.
+- Páginas de la firma en `/app/claims`, consola de Arca en `/app/admin/claims`, avisos en la campana. Todo oculto y sin peticiones hasta
+  que `/me` diga `claimsEnabled`: el front se publica antes que el back.
+- Quien entra sin sesión al enlace de un correo vuelve a ese caso después de identificarse (`next` en `/app/login`).
+- Pregunta antes de perder un texto sin guardar, salvo con el botón Atrás del navegador, que Next no permite detener.
+- Recorrido en Chromium de dos casos completos: `npm run test:browser:claims`, con el stack en mock.
+- En pilot desde el 2026-12-31 (PR #75). Producción espera a que Jesús lo diga: PR #76, abierta.
+- Falta: publicar en producción con el tag final `contracts-v0.8.0`. Un member sí aporta documentos a un
+  siniestro: al publicar, corregir la regla de `CLAUDE.md` §6.5.
 
 ## Microinteracciones — 2026-12-15
 

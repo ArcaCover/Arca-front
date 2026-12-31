@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { CalendarDays, FolderOpen, Laptop, Scale, Smartphone } from "lucide-react";
 
 import { useApp, useFailure } from "@/components/app/AppContext";
+import ClaimNoticeSettings from "@/components/app/claims/ClaimNoticeSettings";
 import DeleteAccount from "@/components/app/DeleteAccount";
 import {
   Badge, Card, PageHeader, ReadOnlyNotice, SampleBadge, buttonClass, formatDate, inputClass, usePreview,
@@ -42,7 +43,7 @@ const INTEGRATIONS = [
 ];
 
 export default function SettingsPage() {
-  const { org, reload } = useApp();
+  const { me, org, reload } = useApp();
   const fail = useFailure();
   const preview = usePreview();
   const [reason, setReason] = useState("");
@@ -141,7 +142,7 @@ export default function SettingsPage() {
 
       <div className="grid gap-6 lg:grid-cols-[11rem_1fr]">
         {/* One element for every width: a scrolling row on small screens, a sticky column on large ones. */}
-        <nav aria-label="Settings sections" className="lg:sticky lg:top-24 lg:self-start">
+        <nav aria-label="Settings sections" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <ul className="flex gap-2 overflow-x-auto lg:flex-col lg:gap-1">
             {SECTIONS.map(section => (
               <li key={section.id}>
@@ -262,7 +263,8 @@ export default function SettingsPage() {
             </Card>
           </div>
 
-          <div id="notifications" className="scroll-mt-24">
+          <div id="notifications" className="scroll-mt-24 space-y-6">
+            {me.claimsEnabled && canEdit && <ClaimNoticeSettings />}
             <Card title="Notifications" description="Which alerts reach you by email, and how often the summary arrives." sample>
               <ul className="divide-y divide-marino/10">
                 {NOTIFICATIONS.map(item => (

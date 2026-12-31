@@ -553,8 +553,9 @@ Ejemplo: "Miami Legal Services" (organización)
 - **owner:** Control total (billing, cancelar póliza, invitar/remover miembros)
 - **admin:** Ver todo, invitar miembros, re-hacer assessments (no billing)
 - **member:** Solo ve y marca acciones: ve el score, las alertas y el action plan, y cambia el
-  estado de las acciones. No guarda análisis nuevos, no asigna acciones, no reporta incidentes ni
-  sube evidencia (DN-11 D2, noviembre 2026)
+  estado de las acciones. No guarda análisis nuevos, no asigna acciones ni reporta siniestros (DN-11 D2,
+  noviembre 2026). En un siniestro sí aporta: ve lo que Arca pidió con su fecha límite, y responde con
+  texto o documentos, sin leer el resto del caso (`claims.contribute`, DN-15 §5, diciembre 2026)
 - **viewer:** Solo lectura
 
 La tabla de permisos que aplican el back y el front vive en `@arca/contracts`

@@ -141,25 +141,6 @@ describe("/app/coverage", () => {
     expect(await screen.findByText(PREVIEW_ONLY)).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
-
-  it("submits an incident report as a preview and keeps what was typed", async () => {
-    signedIn(org());
-    inApp("/app/coverage", <CoveragePage />);
-    await userEvent.click(await screen.findByRole("button", { name: "Report an incident" }));
-    const dialog = screen.getByRole("dialog", { name: "Report an incident" });
-    const date = within(dialog).getByLabelText<HTMLInputElement>("When it happened");
-    const what = within(dialog).getByLabelText<HTMLTextAreaElement>("What happened");
-    const who = within(dialog).getByLabelText<HTMLInputElement>("Who noticed it");
-    await userEvent.type(date, "2026-10-20");
-    await userEvent.type(what, "A filed brief cited a case that does not exist.");
-    await userEvent.type(who, "Opposing counsel");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Submit report" }));
-
-    expect(within(dialog).getByText("Preview only. Nothing was sent.")).toBeTruthy();
-    expect(date.value).toBe("2026-10-20");
-    expect(what.value).toBe("A filed brief cited a case that does not exist.");
-    expect(who.value).toBe("Opposing counsel");
-  });
 });
 
 describe("the paywall on the information pages", () => {

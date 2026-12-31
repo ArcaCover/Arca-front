@@ -1,5 +1,6 @@
 "use client";
 
+import { OPS_ROLES } from "@arca/contracts";
 import type { DebugSeedResponse } from "@arca/contracts/debug";
 import { useState } from "react";
 
@@ -23,7 +24,13 @@ const SIGN_INS: SignIn[] = [
   { role: "member", who: "member", home: "/app" },
   { role: "viewer", who: "viewer", home: "/app" },
   { role: "platform_admin", who: "ARCA admin", home: "/app/admin" },
+  // ARCA's claims team (DN-15 §5).
+  { role: "claims_handler", who: "claims handler", home: "/app/admin/claims" },
+  { role: "claims_lead", who: "claims lead", home: "/app/admin/claims" },
+  { role: "underwriter", who: "underwriter", home: "/app/admin/claims" },
 ];
+// ARCA's people belong to no organization of the demo.
+const STAFF: readonly SeededRole[] = ["platform_admin", ...OPS_ROLES];
 
 const PRIMARY = "rounded-full bg-marino px-3 py-1 font-semibold text-white disabled:opacity-50";
 const SECONDARY = "rounded-full border border-marino px-3 py-1 font-semibold disabled:opacity-50";
@@ -69,7 +76,7 @@ export default function RoleControls() {
       signOut();
       saveAppSession(session);
       // The seeded owner may have made other organizations during the demo; this one opens first.
-      if (role !== "platform_admin") rememberOrg(organization.id);
+      if (!STAFF.includes(role)) rememberOrg(organization.id);
       // A full load rather than a client navigation, so nothing of the previous user's /me or state carries over.
       window.location.assign(home);
     } catch (cause) {

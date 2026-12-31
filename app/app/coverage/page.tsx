@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { FileWarning, Handshake, MessageSquareQuote, ShieldCheck, ShieldOff } from "lucide-react";
 import type { PolicyView } from "@arca/contracts";
@@ -9,13 +9,14 @@ import PolicySummary from "@/components/checkout/PolicySummary";
 import { currentPolicy, policyState, type PolicyState } from "@/lib/app/policies";
 import { useOrgPolicies } from "@/lib/app/use-org-policies";
 
+import { useApp } from "@/components/app/AppContext";
 import { SampleGate } from "@/components/app/shell/OrgNotices";
-import { Badge, Card, Dialog, PageHeader, ReadOnlyNotice, buttonClass, inputClass, usePreview } from "@/components/app/ui";
+import { Badge, Card, Dialog, PageHeader, ReadOnlyNotice, buttonClass, usePreview } from "@/components/app/ui";
 import { FIRST_PARTY_GROUP, THIRD_PARTY_GROUP } from "@/components/coverage/coverage-details";
 import { useCan } from "@/lib/app/access";
 import { ILLUSTRATIVE_LIMITS } from "@/lib/app/mock/records";
 
-type Open = "quote" | "broker" | "incident" | null;
+type Open = "quote" | "broker" | null;
 
 const POLICY_TITLE: Record<PolicyState, string> = {
   active: "Your policy is active",
@@ -44,15 +45,13 @@ function Coverage({ insured }: { insured: boolean }) {
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   const preview = usePreview();
-  // Quotes, broker introductions and incident reports speak for the organization, so they follow org.update (DN-11 §6.2).
+  // Quotes and broker introductions speak for the organization, so they follow org.update (DN-11 §6.2).
   // The rest read the page; only the debug switch brings the buttons back.
   const canAct = useCan("org.update");
 
   return (
     <>
-      {!canAct && (
-        <ReadOnlyNotice>Ask an owner or admin to request a quote, connect with a broker or report an incident.</ReadOnlyNotice>
-      )}
+      {!canAct && <ReadOnlyNotice>Ask an owner or admin to request a quote or connect with a broker.</ReadOnlyNotice>}
       <Card>
         {insured ? (
           <h2 className="font-heading text-lg font-semibold">About your policy</h2>
@@ -79,10 +78,6 @@ function Coverage({ insured }: { insured: boolean }) {
             <button type="button" onClick={() => setOpen("broker")} className={buttonClass.secondary}>
               <Handshake aria-hidden className="h-4 w-4" />
               Connect with a broker
-            </button>
-            <button type="button" onClick={() => setOpen("incident")} className={buttonClass.secondary}>
-              <FileWarning aria-hidden className="h-4 w-4" />
-              Report an incident
             </button>
           </div>
         )}
@@ -187,68 +182,33 @@ function Coverage({ insured }: { insured: boolean }) {
           the conversation starts from your actual practices.
         </p>
       </Dialog>
-
-      <Dialog
-        open={open === "incident"}
-        onClose={close}
-        variant="drawer"
-        title="Report an incident"
-        description="An AI error in your firm's work, or one you suspect."
-      >
-        <IncidentForm onCancel={close} />
-      </Dialog>
     </>
   );
 }
 
-// Uncontrolled on purpose: a preview submit must leave what the user typed exactly where it was.
-function IncidentForm({ onCancel }: { onCancel: () => void }) {
-  const id = useId();
-  const [submitted, setSubmitted] = useState(false);
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    setSubmitted(true);
-  }
-
+/**
+ * The ways into insurance claims, outside the sample gate since claims never need a paid plan. A policy that ended still lets the firm
+ * report, for the days its reporting period runs on: whether a report is late is the API's to say.
+ */
+function ClaimLinks({ hasPolicy }: { hasPolicy: boolean }) {
+  const canReport = useCan("claims.open");
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      <div>
-        <label htmlFor={`${id}-date`} className="text-sm font-semibold">
-          When it happened
-        </label>
-        <input id={`${id}-date`} name="date" type="date" required className={inputClass} />
-      </div>
-      <div>
-        <label htmlFor={`${id}-what`} className="text-sm font-semibold">
-          What happened
-        </label>
-        <textarea id={`${id}-what`} name="what" rows={5} required className={inputClass} />
-      </div>
-      <div>
-        <label htmlFor={`${id}-who`} className="text-sm font-semibold">
-          Who noticed it
-        </label>
-        <input id={`${id}-who`} name="who" type="text" className={inputClass} placeholder="A partner, a client, the court…" />
-      </div>
-      {submitted && (
-        <p role="status" className="rounded-2xl bg-bruma p-3 text-sm">
-          Preview only. Nothing was sent.
-        </p>
+    <>
+      <Link href="/app/claims" className={buttonClass.ghost}>
+        View claims
+      </Link>
+      {canReport && hasPolicy && (
+        <Link href="/app/claims/new" className={buttonClass.secondary}>
+          <FileWarning aria-hidden className="h-4 w-4" />
+          Report an incident
+        </Link>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={onCancel} className={buttonClass.secondary}>
-          Cancel
-        </button>
-        <button type="submit" className={buttonClass.primary}>
-          Submit report
-        </button>
-      </div>
-    </form>
+    </>
   );
 }
 
 export default function CoveragePage() {
+  const { me } = useApp();
   // Outside the sample gate: the policies need no paid access, so an expired one still shows here.
   const { policies, error } = useOrgPolicies();
   const policy = policies ? currentPolicy(policies) : null;
@@ -258,6 +218,7 @@ export default function CoveragePage() {
         eyebrow="Coverage"
         title="Your coverage"
         description="Your policy, what it covers and how to reach us about it."
+        actions={me.claimsEnabled && <ClaimLinks hasPolicy={policy !== null} />}
       />
       {error && (
         <p role="alert" className="mb-6 text-sm text-rojo">
