@@ -94,6 +94,7 @@ describe('findDebugLeaks', () => {
     ['the switch label', '<label>Show forbidden actions</label>'],
     ['the seed button', '<button>Seed demo organization</button>'],
     ['a seeded user', 'signIn("owner@demo.arca.example")'],
+    ['the claims clock', '<button>Advance claims clock</button>'],
   ])('reports %s in a shipped chunk and in a source map', (_name, source) => {
     const chunk = join(dir, 'static', 'chunks', 'panel.js');
     const map = join(dir, 'server', 'chunks', 'ssr', 'panel.js.map');

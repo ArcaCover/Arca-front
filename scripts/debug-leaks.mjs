@@ -7,12 +7,14 @@ import { join } from 'node:path';
 // These live only in debug-only modules (components/debug and what only it imports), so no production module's
 // source holds them: they are searched everywhere, source maps included. After the strip's labels come the debug
 // panel's role tools and the seeded demo users' domain (DN-11 §6.4), then what the live-debug strip says of the
-// webapp it simulates (DN-10 §10), and last what the strip and the panel say of the webapp the back reports (DN-13 T19).
+// webapp it simulates (DN-10 §10), what the strip and the panel say of the webapp the back reports (DN-13 T19), and last the
+// panel's clock of insurance claims (DN-15 §10).
 const DEBUG_ONLY_MARKERS = [
   /arca-debug-sentinel-7f3c/, /\/__debug\//, /LIVE DEBUG/, /MODE MISMATCH/,
   /Show forbidden actions/, /Seed demo organization/, /demo\.arca\.example/,
   /simulated accounts & billing/,
   /ACCOUNTS MISMATCH/, /real accounts .{1,6} Stripe test/, /stripe listen --forward-to/,
+  /Advance claims clock/,
 ];
 // These are also in lib/debug/bridge.ts, which production pages import. Its body folds to `return` in a production
 // build, but server source maps keep the module's original source, so in maps they would flag the bridge itself.

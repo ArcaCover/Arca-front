@@ -12,6 +12,7 @@ import type { DebugModeResponse } from "@/lib/debug/mode-contract";
 import type { DebugStore } from "@/lib/debug/store";
 import { tokenTimes, type TokenTimes } from "@/lib/debug/token";
 import AssessmentControls from "./AssessmentControls";
+import ClaimsControls from "./ClaimsControls";
 import RoleControls from "./RoleControls";
 import ScenarioControls from "./ScenarioControls";
 
@@ -101,6 +102,9 @@ export default function StatePanel({ store, probe, apiUrl, onScenarioChange }: P
       {/* DN-11 §6.4: on every private page, apart from SECTIONS, and in mock only. The live-debug back simulates the webapp
           but has no demo seed (it answers 404), so there are no seeded roles to sign in as. */}
       {process.env.NEXT_PUBLIC_ARCA_MODE === "mock" && pathname.startsWith("/app") && <RoleControls />}
+      {/* The back moves the clock of the claims it holds in memory, in both debug modes; with real accounts there is none. */}
+      {(process.env.NEXT_PUBLIC_ARCA_MODE === "mock" || process.env.NEXT_PUBLIC_ARCA_MODE === "live-debug") && !realAccounts()
+        && pathname.startsWith("/app") && <ClaimsControls />}
       {/* Keyed by scan, so a new scan starts from a fresh token reading and no internal state from the last one. */}
       {scanId && <ScanDetails key={scanId} scanId={scanId} apiUrl={apiUrl} />}
     </section>

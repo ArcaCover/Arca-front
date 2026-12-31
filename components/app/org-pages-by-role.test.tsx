@@ -402,8 +402,8 @@ describe("settings", () => {
 });
 
 describe("coverage", () => {
-  const NOTE = "Ask an owner or admin to request a quote, connect with a broker or report an incident.";
-  const BUTTONS = ["Request a quote", "Connect with a broker", "Report an incident"];
+  const NOTE = "Ask an owner or admin to request a quote or connect with a broker.";
+  const BUTTONS = ["Request a quote", "Connect with a broker"];
 
   it.each<[Role, boolean]>([["owner", true], ["admin", true], ["member", false], ["viewer", false]])(
     "%s: every button follows org.update",

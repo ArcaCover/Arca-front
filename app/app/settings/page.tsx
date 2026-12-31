@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { CalendarDays, FolderOpen, Laptop, Scale, Smartphone } from "lucide-react";
 
 import { useApp, useFailure } from "@/components/app/AppContext";
+import ClaimNoticeSettings from "@/components/app/claims/ClaimNoticeSettings";
 import DeleteAccount from "@/components/app/DeleteAccount";
 import {
   Badge, Card, PageHeader, ReadOnlyNotice, SampleBadge, buttonClass, formatDate, inputClass, usePreview,
@@ -42,7 +43,7 @@ const INTEGRATIONS = [
 ];
 
 export default function SettingsPage() {
-  const { org, reload } = useApp();
+  const { me, org, reload } = useApp();
   const fail = useFailure();
   const preview = usePreview();
   const [reason, setReason] = useState("");
@@ -262,7 +263,8 @@ export default function SettingsPage() {
             </Card>
           </div>
 
-          <div id="notifications" className="scroll-mt-24">
+          <div id="notifications" className="scroll-mt-24 space-y-6">
+            {me.claimsEnabled && canEdit && <ClaimNoticeSettings />}
             <Card title="Notifications" description="Which alerts reach you by email, and how often the summary arrives." sample>
               <ul className="divide-y divide-marino/10">
                 {NOTIFICATIONS.map(item => (
