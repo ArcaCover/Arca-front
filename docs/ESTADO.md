@@ -5,7 +5,7 @@ sesiones"). Lo permanente va en `CLAUDE.md`.
 
 ## Siniestros — 2026-12-31
 
-- Rama `feat/claims` en los dos repos. Diseño y orden de publicación: DN-15 en Arca-back. Contratos `0.8.0-dev.1`.
+- Rama `feat/claims` en los dos repos. Diseño y orden de publicación: DN-15 en Arca-back. Contratos `0.8.0`.
 - Páginas de la firma en `/app/claims`, consola de Arca en `/app/admin/claims`, avisos en la campana. Todo oculto y sin peticiones hasta
   que `/me` diga `claimsEnabled`: el front se publica antes que el back.
 - Quien entra sin sesión al enlace de un correo vuelve a ese caso después de identificarse (`next` en `/app/login`).
