@@ -12,7 +12,7 @@ import {
 } from "@/components/app/ui";
 import { useAccess } from "@/lib/app/access";
 import { invite, listMembers, removeMember, revokeInvitation, setMemberRole } from "@/lib/app/client";
-import { PERMISSION_LABEL, ROLE_LABEL } from "@/lib/app/labels";
+import { PERMISSION_LABEL, ROLE_LABEL, listedPermissions } from "@/lib/app/labels";
 
 type People = { members: MemberView[]; invitations: InvitationView[] };
 type InvitableRole = InviteRequest["role"];
@@ -290,7 +290,7 @@ export default function MembersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-marino/10">
-              {PERMISSIONS.map(permission => (
+              {listedPermissions(PERMISSIONS, me.claimsEnabled).map(permission => (
                 <tr key={permission}>
                   <th scope="row" className="py-2.5 pr-4 font-normal">
                     {permissionRow(permission)}

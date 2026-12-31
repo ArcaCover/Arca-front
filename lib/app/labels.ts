@@ -1,4 +1,6 @@
-import type { ActionStatus, AuditActorKind, BillingStatus, Permission, Role } from "@arca/contracts";
+import {
+  CLAIM_PERMISSIONS, type ActionStatus, type AuditActorKind, type BillingStatus, type Permission, type Role,
+} from "@arca/contracts";
 
 // The webapp's words for the contract's roles, billing statuses, permissions, action statuses and kinds of actor, kept in
 // one place so Members, Help, Billing, the Action plan, the activity, ARCA's panel and the sidebar cannot word them
@@ -37,4 +39,13 @@ export const PERMISSION_LABEL: Record<Permission, string> = {
   "billing.manage": "manage billing",
   "org.transfer_ownership": "transfer ownership",
   "org.request_deletion": "request the organization's deletion",
+  "claims.open": "report incidents, convert them into claims and ask for a review",
+  "claims.withdraw": "withdraw a claim",
+  "claims.contribute": "answer what ARCA asks about a claim",
+  "claims.read_detail": "read a claim's report, documents and decision",
 };
+
+/** The permissions a page may list: those of claims only while the API says they are on (DN-15 §11). */
+export function listedPermissions<P extends Permission>(permissions: readonly P[], claimsEnabled = false): P[] {
+  return permissions.filter(permission => claimsEnabled || !(CLAIM_PERMISSIONS as readonly Permission[]).includes(permission));
+}

@@ -4,21 +4,23 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { CalendarClock, ChevronDown, Mail } from "lucide-react";
 import { ROLE_PERMISSIONS, ROLES } from "@arca/contracts";
 
+import { useApp } from "@/components/app/AppContext";
 import { Card, PageHeader, buttonClass, inputClass, usePreview } from "@/components/app/ui";
-import { PERMISSION_LABEL, ROLE_LABEL } from "@/lib/app/labels";
+import { PERMISSION_LABEL, ROLE_LABEL, listedPermissions } from "@/lib/app/labels";
 
 const EMAIL = "hello@arcacover.com";
 const CALENDLY = "https://calendly.com/arcacover/discovery";
 
 // Read from the API's own permission table, so this answer cannot drift from what the back allows.
 function RolesAnswer() {
+  const { me } = useApp();
   return (
     <>
       <ul className="space-y-2">
         {ROLES.map(role => (
           <li key={role}>
             <span className="font-semibold">{ROLE_LABEL[role]}</span> can{" "}
-            {ROLE_PERMISSIONS[role].map(permission => PERMISSION_LABEL[permission]).join(", ")}.
+            {listedPermissions(ROLE_PERMISSIONS[role], me.claimsEnabled).map(permission => PERMISSION_LABEL[permission]).join(", ")}.
           </li>
         ))}
       </ul>

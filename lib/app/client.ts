@@ -34,12 +34,13 @@ import { currentAppSession } from "./session";
 // denies: a 402, 403, 410 or 429 reaches the page as an ApiError to react to, never something this client decides on its
 // own. The mock-only seed of DN-11 is not here: its route is debug code, in lib/debug/mock-seed.ts.
 
-type Init = { method?: string; body?: unknown };
+/** `form` is a file upload: the browser writes its Content-Type, with the boundary. `timeoutMs` is for those, which can be slow. */
+export type Init = { method?: string; body?: unknown; form?: FormData; timeoutMs?: number };
 
 // `authenticated: false` is for the public routes only. Every other route needs the signed-in user, and without a session
 // there is no point in asking. The session is read again before each call: with the real accounts the Supabase client may
 // have refreshed the access token since the last one (DN-13 §4.3).
-async function request(path: string, { method, body }: Init = {}, authenticated = true): Promise<Response> {
+export async function request(path: string, { method, body, form, timeoutMs }: Init = {}, authenticated = true): Promise<Response> {
   const headers: Record<string, string> = {};
   if (authenticated) {
     const session = await currentAppSession();
@@ -50,14 +51,14 @@ async function request(path: string, { method, body }: Init = {}, authenticated 
   const response = await apiSend(path, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+    body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
+  }, timeoutMs);
   if (!response.ok) throw await apiFailure(response);
   return response;
 }
 
 // Every answer is parsed against the contract before a page sees it, as in lib/api/client.ts.
-async function json<T>(schema: { parse: (value: unknown) => T }, path: string, init?: Init, authenticated?: boolean): Promise<T> {
+export async function json<T>(schema: { parse: (value: unknown) => T }, path: string, init?: Init, authenticated?: boolean): Promise<T> {
   const response = await request(path, init, authenticated);
   return apiParse(schema, await response.json().catch(() => null));
 }
@@ -70,10 +71,10 @@ const MembersResponse = {
   },
 };
 
-const org = (id: string) => `/orgs/${encodeURIComponent(id)}`;
+export const org = (id: string) => `/orgs/${encodeURIComponent(id)}`;
 
 // The query of a paged list, with only the values given.
-function query(values: Record<string, string | number | undefined>): string {
+export function query(values: Record<string, string | number | undefined>): string {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(values)) if (value !== undefined) params.set(name, String(value));
   const text = params.toString();

@@ -1,4 +1,5 @@
 import {
+  CLAIM_ERROR_CODES,
   PollResponse,
   ScanResponse,
   AssessmentView,
@@ -62,6 +63,13 @@ export type ApiErrorCode =
   | "not_configured"
   | "auth_unavailable"
   | "billing_unavailable"
+  | "claim_no_policy"
+  | "claim_changed"
+  | "claim_move_refused"
+  | "claim_incomplete"
+  | "claim_file_too_large"
+  | "claim_file_type"
+  | "claim_file_limit"
   | "internal_error"
   | "network"
   | "contract"
@@ -113,6 +121,8 @@ const ERROR_CODES = new Set<string>([
   // DN-13 §7.3: the back could not reach Supabase Auth; the same request can be repeated.
   "auth_unavailable",
   "billing_unavailable",
+  // The refusals of insurance claims (DN-15, contracts 0.8.0).
+  ...CLAIM_ERROR_CODES,
   "internal_error",
 ]);
 
