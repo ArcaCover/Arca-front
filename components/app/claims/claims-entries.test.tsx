@@ -201,7 +201,7 @@ describe("Settings, the claim notices", () => {
     vi.mocked(saveClaimSettings).mockRejectedValue(new ApiError("unauthorized", "Invalid or missing session token"));
     open("/app/settings");
     await userEvent.click(await box());
-    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/app/login"));
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/app/login?next=%2Fapp%2Fsettings"));
     expect(screen.queryByText("Saved.")).toBeNull();
   });
 

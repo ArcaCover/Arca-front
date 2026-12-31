@@ -8,6 +8,7 @@ import { AppContext } from "@/components/app/AppContext";
 import ReportForm, { type FullClaim } from "@/components/app/claims/ReportForm";
 import { CLAIM_ID, ORG_ID, REPORT, appState, firmClaim, uuid } from "@/components/app/claims/fixtures";
 import { CLAIM_CHANGED } from "@/components/app/claims/useClaim";
+import { mayLeave } from "@/components/app/claims/useUnsaved";
 import { ApiError } from "@/lib/api/client";
 import {
   getClaim, removeClaimDocument, saveReport, startClaim, submitClaim, uploadClaimDocument, withdrawClaim,
@@ -210,6 +211,18 @@ describe("what is missing", () => {
   });
 });
 
+it("keeps a pasted phone whole and says it is too long, instead of sending another number", async () => {
+  render(form(readyDraft()));
+  const phone = screen.getByLabelText<HTMLInputElement>(/phone/i);
+  await userEvent.clear(phone);
+  await userEvent.click(phone);
+  await userEvent.paste("+1 (212) 555-0100 4321");
+  expect(phone.value).toBe("+1 (212) 555-0100 4321");
+  await userEvent.click(button("Save draft"));
+  expect(screen.getByText("Shorten it to 20 characters.")).toBeTruthy();
+  expect(saveReport).not.toHaveBeenCalled();
+});
+
 describe("the draft", () => {
   it("is started once when a save and an upload need it at the same time, and its address goes in the bar", async () => {
     const started = pending<InsuredClaimView>();
@@ -282,6 +295,61 @@ describe("the draft", () => {
     await userEvent.click(button("Save draft"));
     await screen.findByText(/Your draft is saved/);
     expect(leave()).toBe(false);
+  });
+
+  // Every link of the app is a plain one here: what Next's own does with the click is not the form's.
+  it("asks before a link leaves while something is not saved", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const followed = vi.fn((event: MouseEvent) => event.preventDefault());
+    const link = (href: string, change: Partial<HTMLAnchorElement> = {}) => {
+      const anchor = Object.assign(document.createElement("a"), { href, ...change });
+      anchor.addEventListener("click", followed);
+      document.body.append(anchor);
+      return anchor;
+    };
+    const links = {
+      list: link("/app/claims"), here: link("/app/claims/new"), tab: link("/app/claims", { target: "_blank" }), mail: link("mailto:a@b.example"),
+    };
+    vi.mocked(startClaim).mockResolvedValue(draftClaim());
+    render(form(null));
+    fireEvent.click(links.list);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(followed).toHaveBeenCalledTimes(1);
+
+    await userEvent.type(description(), "Two cases");
+    fireEvent.click(links.list);
+    expect(confirm).toHaveBeenCalledExactlyOnceWith("Leave this page? What you wrote here has not been saved or sent, and it will be lost.");
+    expect(followed).toHaveBeenCalledTimes(1);
+    // The address of the form is a draft's once there is one, and a link to it draws the claim's own page.
+    fireEvent.click(links.here);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    fireEvent.click(links.tab);
+    fireEvent.click(links.mail);
+    fireEvent.click(links.list, { ctrlKey: true });
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(followed).toHaveBeenCalledTimes(4);
+    confirm.mockReturnValue(true);
+    fireEvent.click(links.list);
+    expect(followed).toHaveBeenCalledTimes(5);
+
+    confirm.mockClear();
+    await userEvent.click(button("Save draft"));
+    await screen.findByText(/Your draft is saved/);
+    fireEvent.click(links.list);
+    expect(confirm).not.toHaveBeenCalled();
+    for (const anchor of Object.values(links)) anchor.remove();
+  });
+
+  it("asks nothing more once the person chose to discard it", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    vi.mocked(withdrawClaim).mockResolvedValue(firmClaim({ caseNumber: null, reportedAt: null, label: "Withdrawn", actions: [] }));
+    render(form(readyDraft()));
+    await userEvent.type(description(), " More.");
+    await userEvent.click(button("Discard draft"));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Discard draft" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    expect(mayLeave()).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
   });
 
   it("is discarded only after asking, and goes back to the list", async () => {

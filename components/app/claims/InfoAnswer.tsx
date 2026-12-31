@@ -5,6 +5,7 @@ import { CLAIM_FILES_MAX, type AnswerInfoRequest, type ClaimDocumentLink, type C
 
 import { ClaimFileButton, ClaimFileList, type FileRow } from "@/components/app/claims/ClaimFiles";
 import { LongText, fits } from "@/components/app/claims/LongText";
+import { useUnsaved } from "@/components/app/claims/useUnsaved";
 import { Badge, Card, buttonClass } from "@/components/app/ui";
 import { formatDay } from "@/lib/app/claims";
 
@@ -39,6 +40,7 @@ export default function InfoAnswer({
   // By item, whose ids are never used again, so the text outlives any new read of the claim.
   const [written, setWritten] = useState<Record<string, { prompt: string; text: string }>>({});
   const textOf = (itemId: string) => written[itemId]?.text ?? "";
+  useUnsaved(Object.values(written).some(({ text }) => text.trim()), true);
 
   const items = request?.items ?? [];
   const unsent = Object.entries(written)
@@ -48,7 +50,15 @@ export default function InfoAnswer({
     if (fits(textOf(item.id), ANSWER_MAX)) return [];
     return [textOf(item.id).trim() ? `a shorter answer to item ${index + 1}` : `an answer to item ${index + 1}`];
   });
-  const full = items.reduce((count, item) => count + item.files.length, 0) >= CLAIM_FILES_MAX;
+  // A place is kept for each document still missing, or the files of one item could leave no room for another's. A member sees only
+  // their own files, so a colleague's counts as one here; the API counts them all.
+  const used = items.reduce((count, item) => count + Math.max(item.files.length, item.hasDocument ? 1 : 0), 0);
+  const kept = items.filter(item => item.kind === "document" && !item.hasDocument).length;
+  const noRoom = (item: OpenRequest["items"][number]) => {
+    if (used >= CLAIM_FILES_MAX) return `This request already has ${CLAIM_FILES_MAX} files, the most it can have.`;
+    if (!item.hasDocument || used + kept < CLAIM_FILES_MAX) return undefined;
+    return `This request can have up to ${CLAIM_FILES_MAX} files, and the places left are for the items that have no document yet.`;
+  };
 
   async function send(event: FormEvent) {
     event.preventDefault();
@@ -102,8 +112,8 @@ export default function InfoAnswer({
                         )}
                         {canAnswer && (
                           <ClaimFileButton
-                            disabled={locked || full}
-                            hint={full ? `This request already has ${CLAIM_FILES_MAX} files, the most it can have.` : undefined}
+                            disabled={locked || noRoom(item) !== undefined}
+                            hint={noRoom(item)}
                             send={file => onUpload(file, item.id)}
                           >
                             {item.hasDocument ? "Add another document" : "Upload a document"}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { OpsClaimDetail, OpsHandlerList } from "@arca/contracts";
 
 import { useAccount, useFailure } from "@/components/app/AppContext";
+import { fits } from "@/components/app/claims/LongText";
 import { Badge, Card, LoadFailed, PageHeader, buttonClass, inputClass, useToast } from "@/components/app/ui";
 import { CLAIM_LABEL_TONE, CLAIM_STATE_LABEL, CLOCK_LABEL, formatCents, formatDay, formatMoment } from "@/lib/app/claims";
 import { listClaimHandlers } from "@/lib/app/claims-client";
@@ -154,7 +155,7 @@ function PolicyForm(work: CaseWork) {
       intro="For a claim attached to the wrong one of the firm's policies."
       submit="Change policy"
       saved="The claim is under the other policy."
-      ready={otherPolicies.some(policy => policy.id === chosen) && note.trim() !== ""}
+      ready={otherPolicies.some(policy => policy.id === chosen) && fits(note, NOTE_MAX)}
       dirty={note.trim() !== ""}
       build={() => ({ type: "change_policy", policyId: chosen, note: note.trim() })}
       clear={() => {

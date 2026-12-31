@@ -12,6 +12,7 @@ import { opsDocumentLink } from "@/lib/app/claims-client";
 import { fileRow, type SendFile } from "./CaseInformation";
 import { CommandForm, Fact, Facts, Label, NoteForm, TextBox, type CaseWork } from "./CommandForm";
 import DemandForm from "./DemandForm";
+import { textProblem } from "./stage-parts";
 
 /** What the firm reported, and what ARCA added to it: the category, the demand and the account in detail. */
 export default function CaseReport({ send, ...work }: CaseWork & { send: SendFile }) {
@@ -179,7 +180,7 @@ function Narrative(work: CaseWork) {
       title="Edit the account"
       submit="Save"
       saved="The account was saved."
-      ready={dirty}
+      ready={dirty && NARRATIVE.every(({ key, max }) => !textProblem(valueOf(key), max))}
       dirty={dirty}
       build={() => ({
         type: "save_narrative",

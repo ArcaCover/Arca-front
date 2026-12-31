@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { AnchorHTMLAttributes } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EMPTY_FNOL, InsuredClaimView, type Role } from "@arca/contracts";
 
@@ -10,6 +10,7 @@ import ClaimPage from "@/components/app/claims/ClaimPage";
 import { CLAIM_ID, ORG_ID, REPORT, appState, firmClaim, testMe, testOrg, uuid } from "@/components/app/claims/fixtures";
 import { CLAIM_CHANGED } from "@/components/app/claims/useClaim";
 import { ApiError } from "@/lib/api/client";
+import { CLAIM_NOTICE_FOLLOWED } from "@/lib/app/claims";
 import {
   answerInfo, claimDocumentLink, convertClaim, getClaim, requestReview, uploadClaimDocument, withdrawClaim,
 } from "@/lib/app/claims-client";
@@ -53,6 +54,13 @@ function open(claim: InsuredClaimView, role: Role = "owner") {
   vi.mocked(getClaim).mockResolvedValue(claim);
   render(<AppContext.Provider value={appState(role)}><ClaimPage claimId={CLAIM_ID} /></AppContext.Provider>);
 }
+/** What an upload answers for one of these files. */
+const receipt = (n: number) => {
+  const { purpose: _p, uploadedBy: _u, available: _a, ...answer } = file(n);
+  return answer;
+};
+const followNotice = () => act(async () => { window.dispatchEvent(new Event(CLAIM_NOTICE_FOLLOWED)); });
+const NO_CONNECTION = new ApiError("network", "No connection.");
 const pdf = () => new File(["%PDF-"], "order.pdf", { type: "application/pdf" });
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
 
@@ -187,7 +195,7 @@ describe("answering a request", () => {
     expect(screen.getByText("Before you send: a document for item 2.")).toBeTruthy();
     expect(button("Send to ARCA").disabled).toBe(true);
 
-    vi.mocked(uploadClaimDocument).mockResolvedValue({ ...file(30) } as never);
+    vi.mocked(uploadClaimDocument).mockResolvedValue(receipt(30));
     vi.mocked(getClaim).mockResolvedValue(asked([file(30)]));
     await userEvent.upload(screen.getByLabelText(/Upload a document/), pdf());
     expect(await screen.findAllByRole("button", { name: "file-30.pdf" })).toHaveLength(2);
@@ -265,7 +273,7 @@ describe("answering a request", () => {
     await userEvent.upload(input, pdf());
     expect((await screen.findByRole("alert")).textContent).toBe("Send a PDF, a DOCX, a JPEG or a PNG");
     expect(input.disabled).toBe(false);
-    vi.mocked(uploadClaimDocument).mockResolvedValue({} as never);
+    vi.mocked(uploadClaimDocument).mockResolvedValue(receipt(30));
     vi.mocked(getClaim).mockResolvedValue(asked([file(30)]));
     await userEvent.upload(input, pdf());
     expect(await screen.findAllByText("file-30.pdf")).toHaveLength(2);
@@ -286,7 +294,7 @@ describe("answering a request", () => {
     open(asked([file(30)]));
     await userEvent.type(await screen.findByRole("textbox"), "Dana did.");
     let arrive = () => {};
-    vi.mocked(uploadClaimDocument).mockReturnValue(new Promise(resolve => { arrive = () => resolve({} as never); }));
+    vi.mocked(uploadClaimDocument).mockReturnValue(new Promise(resolve => { arrive = () => resolve(receipt(31)); }));
     await userEvent.upload(screen.getByLabelText(/Add another document/), pdf());
     expect(button("Send to ARCA").disabled).toBe(true);
     arrive();
@@ -297,6 +305,104 @@ describe("answering a request", () => {
     open(asked(Array.from({ length: 10 }, (_, index) => file(30 + index))));
     expect((await screen.findByLabelText<HTMLInputElement>(/Add another document/)).disabled).toBe(true);
     expect(screen.getByText(/already has 10 files/)).toBeTruthy();
+  });
+
+  it("keeps a place for each document that is still missing", async () => {
+    const other = { id: uuid(13), kind: "document" as const, prompt: "The invoice", answer: null, documents: [] as ReturnType<typeof file>[] };
+    const withFiles = (count: number, invoices: number) => {
+      const [orders, sent] = [count, invoices].map((many, at) => Array.from({ length: many }, (_, index) => file(30 + at * 20 + index)));
+      const asks = request(orders);
+      return firmClaim({ infoRequests: [{ ...asks, items: [...asks.items, { ...other, documents: sent }] }], actions: ["answer_info"] });
+    };
+    open(withFiles(9, 0));
+    expect((await screen.findByLabelText<HTMLInputElement>("Add another document for item 2")).disabled).toBe(true);
+    expect(screen.getByText(/the places left are for the items that have no document yet/)).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>("Upload a document for item 3").disabled).toBe(false);
+
+    cleanup();
+    open(withFiles(8, 0));
+    expect((await screen.findByLabelText<HTMLInputElement>("Add another document for item 2")).disabled).toBe(false);
+    cleanup();
+    open(withFiles(8, 1));
+    expect((await screen.findByLabelText<HTMLInputElement>("Add another document for item 2")).disabled).toBe(false);
+    expect(screen.queryByText(/the places left/)).toBeNull();
+  });
+
+  it("counts a colleague's document that a member cannot see", async () => {
+    const mine = Array.from({ length: 8 }, (_, index) => receipt(30 + index));
+    open(memberClaim({ id: REQUEST, requestedAt: AT, dueDate: "2027-01-26", items: [
+      { id: INVOICE, kind: "document", prompt: "The court's order", hasDocument: true, ownDocuments: mine },
+      { id: uuid(13), kind: "document", prompt: "The invoice", hasDocument: true, ownDocuments: [] },
+      { id: uuid(14), kind: "document", prompt: "The letter", hasDocument: false, ownDocuments: [] },
+    ] }), "member");
+    expect((await screen.findByLabelText<HTMLInputElement>("Add another document for item 1")).disabled).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>("Upload a document for item 3").disabled).toBe(false);
+  });
+
+  it("shows a file that went up even if the claim cannot be read after it", async () => {
+    open(asked());
+    const input = await screen.findByLabelText(/Upload a document/);
+    vi.mocked(uploadClaimDocument).mockResolvedValue(receipt(30));
+    vi.mocked(getClaim).mockRejectedValue(NO_CONNECTION);
+    await userEvent.upload(input, pdf());
+    // In its item and among the documents of the claim.
+    expect(await screen.findAllByRole("button", { name: "file-30.pdf" })).toHaveLength(2);
+    expect(screen.getByText("Before you send: an answer to item 1.")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toBe("The latest version of this claim could not be loaded. No connection.");
+  });
+
+  it("shows a member theirs too", async () => {
+    open(memberClaim({ id: REQUEST, requestedAt: AT, dueDate: "2027-01-26", items: [
+      { id: INVOICE, kind: "document", prompt: "The court's order", hasDocument: false, ownDocuments: [] },
+    ] }), "member");
+    const input = await screen.findByLabelText(/Upload a document/);
+    vi.mocked(uploadClaimDocument).mockResolvedValue(receipt(30));
+    vi.mocked(getClaim).mockRejectedValue(NO_CONNECTION);
+    await userEvent.upload(input, pdf());
+    expect(await screen.findByText("file-30.pdf")).toBeTruthy();
+    expect(button("Send to ARCA").disabled).toBe(false);
+  });
+
+  it("asks before leaving while an answer is not sent, and not once it is", async () => {
+    const leave = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    open(asked([file(30)]));
+    const box = await screen.findByRole("textbox");
+    expect(leave()).toBe(false);
+    await userEvent.type(box, "Dana did.");
+    expect(leave()).toBe(true);
+    vi.mocked(answerInfo).mockResolvedValue(firmClaim());
+    await userEvent.click(button("Send to ARCA"));
+    await screen.findByText("ARCA has the information you sent.");
+    expect(leave()).toBe(false);
+  });
+});
+
+describe("a notice about the claim on screen", () => {
+  it("reads it again, keeping what is being typed", async () => {
+    open(asked([file(30)]));
+    const box = await screen.findByRole<HTMLTextAreaElement>("textbox");
+    await userEvent.type(box, "Dana did.");
+    vi.mocked(getClaim).mockResolvedValue(asked([file(30), file(31)], 6));
+    await followNotice();
+    expect(await screen.findAllByRole("button", { name: "file-31.pdf" })).toHaveLength(2);
+    expect(box.isConnected).toBe(true);
+    expect(box.value).toBe("Dana did.");
+  });
+
+  it("says that it could not, and tries again", async () => {
+    open(firmClaim());
+    await screen.findByText("Under review");
+    vi.mocked(getClaim).mockRejectedValueOnce(NO_CONNECTION).mockResolvedValue(asked());
+    await followNotice();
+    expect((await screen.findByRole("alert")).textContent).toBe("The latest version of this claim could not be loaded. No connection.");
+    expect(screen.getByText("Under review")).toBeTruthy();
+    await userEvent.click(button("Try again"));
+    expect(await screen.findByText("ARCA needs information from you")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
@@ -367,7 +473,7 @@ describe("a logged circumstance", () => {
     expect(inside.getByText("Before you send: a document of the demand.")).toBeTruthy();
     expect(send.disabled).toBe(true);
 
-    vi.mocked(uploadClaimDocument).mockResolvedValue({} as never);
+    vi.mocked(uploadClaimDocument).mockResolvedValue(receipt(40));
     vi.mocked(getClaim).mockResolvedValue(logged([file(40, { purpose: "demand" }), file(41, { purpose: "info" })]));
     await userEvent.upload(inside.getByLabelText("Upload a document"), pdf());
     expect(await inside.findByRole("button", { name: "file-40.pdf" })).toBeTruthy();
@@ -400,6 +506,34 @@ describe("a logged circumstance", () => {
     expect((await within(screen.getByRole("dialog")).findByRole("alert")).textContent).toBe("Missing or not valid");
     expect(screen.getByLabelText<HTMLSelectElement>("What did you receive?").value).toBe("lawsuit");
     expect(screen.getByLabelText<HTMLInputElement>("When did you receive it?").value).toBe("2026-12-20");
+  });
+});
+
+describe("the dialog of the demand", () => {
+  const logged = firmClaim({ label: "Logged", report: { ...REPORT, demand: { exists: false, kind: null, receivedDate: null } }, actions: ["convert"] });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("takes today's date when the page has been open since yesterday, and no year of six digits", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-12T15:00:00.000Z") });
+    open(logged);
+    await screen.findByRole("button", { name: "Add the demand" });
+    vi.setSystemTime(new Date("2027-01-13T15:00:00.000Z"));
+    await userEvent.click(button("Add the demand"));
+    expect(screen.getByLabelText<HTMLInputElement>("When did you receive it?").max).toBe("2027-01-13");
+    await userEvent.click(button("Add a deadline"));
+    expect(screen.getByLabelText<HTMLInputElement>("Date").max).toBe("9999-12-31");
+  });
+
+  it("shows a document that went up even if the claim cannot be read after it", async () => {
+    open(logged);
+    await userEvent.click(await screen.findByRole("button", { name: "Add the demand" }));
+    const dialog = within(screen.getByRole("dialog"));
+    vi.mocked(uploadClaimDocument).mockResolvedValue(receipt(40));
+    vi.mocked(getClaim).mockRejectedValue(NO_CONNECTION);
+    await userEvent.upload(dialog.getByLabelText("Upload a document"), pdf());
+    expect(await dialog.findByRole("button", { name: "file-40.pdf" })).toBeTruthy();
+    expect(dialog.queryByText(/a document of the demand/)).toBeNull();
+    expect(dialog.queryByRole("alert")).toBeNull();
   });
 });
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { realAccounts } from "@/lib/app/accounts";
-import { confirmLink, safeNext } from "@/lib/app/auth";
+import { confirmLink, loginPath, safeNext } from "@/lib/app/auth";
 
 // Where the fallback link of a sign-in email lands (DN-13 §4.1, §4.9): `?next=…&token_hash=…&type=email`. Opening the page
 // signs no one in: law firms' mail filters open every link to scan it, and would spend the single-use token. Only the button
@@ -23,7 +23,7 @@ function ConfirmScreen() {
     return (
       <Shell>
         <p className="mt-3 text-sm text-marino/70">Sign-in links are not used in this environment.</p>
-        <SignInLink />
+        <SignInLink next={next} />
       </Shell>
     );
   }
@@ -33,7 +33,7 @@ function ConfirmScreen() {
         <p className="mt-3 text-sm text-marino/70">
           This sign-in link is incomplete. Open the latest email again, or sign in to get a new code.
         </p>
-        <SignInLink />
+        <SignInLink next={next} />
       </Shell>
     );
   }
@@ -64,7 +64,7 @@ function ConfirmScreen() {
       {failed && (
         <div role="alert" className="mt-4 text-sm">
           <p className="text-rojo">This link has expired or was already used. Sign in again to get a new code.</p>
-          <SignInLink />
+          <SignInLink next={next} />
         </div>
       )}
     </Shell>
@@ -80,9 +80,9 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-function SignInLink() {
+function SignInLink({ next }: { next: string }) {
   return (
-    <Link href="/app/login" className="mt-4 inline-flex rounded-full border border-marino/20 px-4 py-2 text-sm font-semibold">
+    <Link href={loginPath(next)} className="mt-4 inline-flex rounded-full border border-marino/20 px-4 py-2 text-sm font-semibold">
       Sign in
     </Link>
   );

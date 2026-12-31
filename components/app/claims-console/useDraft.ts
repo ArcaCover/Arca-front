@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { useUnsaved } from "@/components/app/claims/useUnsaved";
+
 export type Draft<T> = {
   /** What the boxes hold: what was typed, and the claim's own value in every box nobody touched. */
   value: T;
@@ -30,6 +32,7 @@ export function useDraft<T extends object>(saved: T): Draft<T> {
     dirty = true;
     if (!same(entry.over, saved[key])) replaced = true;
   }
+  useUnsaved(dirty, true);
   return {
     value, dirty, replaced,
     set: (key, next) => setTyped(current => ({ ...current, [key]: { value: next, over: (current[key] ?? { over: saved[key] }).over } })),

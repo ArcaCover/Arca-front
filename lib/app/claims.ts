@@ -128,7 +128,7 @@ export function noticeText(notice: ClaimNotice): string {
     case "decision_available": return "There is a decision on your claim";
     case "claim_resolved": return "Your claim is resolved";
     case "claim_closed": return "Your claim is closed";
-    case "claim_queued": return "A new claim is waiting for a handler";
+    case "claim_queued": return "A claim is waiting to be worked";
     case "info_provided": return "The firm sent the information";
     case "claim_on_hold": return "On hold: the firm has not answered";
     case "urgent_circumstance": return "A circumstance came with a court or regulator deadline";
@@ -140,3 +140,6 @@ export function noticeText(notice: ClaimNotice): string {
 
 /** Where a notice opens: the firm's page, or the console for one to ARCA. */
 export const noticeHref = (notice: ClaimNotice) => `${notice.orgId ? "/app/claims" : "/app/admin/claims"}/${notice.claimId}`;
+
+/** Tells a claim's page that somebody followed a notice about that same claim. A page that reads it again cancels the event. */
+export const CLAIM_NOTICE_FOLLOWED = "arca:claim-notice-followed";

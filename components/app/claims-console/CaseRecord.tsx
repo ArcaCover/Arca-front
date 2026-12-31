@@ -7,10 +7,11 @@ import {
 } from "@arca/contracts";
 
 import { useFailure } from "@/components/app/AppContext";
+import { fits } from "@/components/app/claims/LongText";
 import { Badge, Card, LoadFailed, RowsSkeleton, SkeletonRegion, inputClass } from "@/components/app/ui";
 import { CLAIM_STATE_LABEL, OPS_EVENT_LABEL, formatCents, formatDay, formatMoment } from "@/lib/app/claims";
 import { getOpsClaimLog } from "@/lib/app/claims-client";
-import { CommandForm, Label, NOTE_MAX, NoteForm, TextBox, personName, type CaseWork } from "./CommandForm";
+import { CommandForm, LAST_DAY, Label, NOTE_MAX, NoteForm, TextBox, personName, type CaseWork } from "./CommandForm";
 
 type Communication = NonNullable<OpsClaimEventView["communication"]>;
 const CHANNEL_LABEL: Record<Communication["channel"], string> = {
@@ -50,6 +51,7 @@ export default function CaseRecord({ active, ...work }: CaseWork & { active: boo
   );
 }
 
+const WITH_MAX = 200;
 const NO_CALL = { channel: "", direction: "", with: "", occurredOn: "", summary: "" };
 
 function CommunicationForm(work: CaseWork) {
@@ -62,7 +64,7 @@ function CommunicationForm(work: CaseWork) {
       title="Log a communication"
       submit="Log it"
       saved="The communication was logged."
-      ready={Object.values(draft).every(value => value.trim() !== "")}
+      ready={Boolean(draft.channel && draft.direction && draft.occurredOn) && fits(draft.with, WITH_MAX) && fits(draft.summary, NOTE_MAX)}
       dirty={draft.with.trim() !== "" || draft.summary.trim() !== ""}
       build={() => ({
         type: "log_communication", channel: draft.channel as Communication["channel"],
@@ -89,12 +91,11 @@ function CommunicationForm(work: CaseWork) {
             <option value="outbound">ARCA contacted them</option>
           </select>
         </Label>
-        <Label text="With whom">
-          <input required maxLength={200} value={draft.with} onChange={event => set({ with: event.target.value })} className={inputClass} />
-        </Label>
+        <TextBox label="With whom" max={WITH_MAX} rows={1} value={draft.with} onChange={value => set({ with: value })} />
         <Label text="Day it happened">
           <input
             type="date"
+            max={LAST_DAY}
             required
             value={draft.occurredOn}
             onChange={event => set({ occurredOn: event.target.value })}

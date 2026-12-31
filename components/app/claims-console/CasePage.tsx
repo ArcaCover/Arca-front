@@ -23,7 +23,7 @@ type Section = (typeof TABS)[number]["key"];
 
 /** One claim, as its handler or a lead works it. The API says what may be done now (`commands`) and nothing here adds to it. */
 export default function CasePage({ claimId }: { claimId: string }) {
-  const { claim, failure, busy, problem, lost, reload, run: command } = useOpsClaim(claimId);
+  const { claim, failure, busy, problem, lost, reload, received, refresh, run: command } = useOpsClaim(claimId);
   const [section, setSection] = useState<Section>("case");
   const [applied, setApplied] = useState(0);
   const top = useRef<HTMLDivElement>(null);
@@ -47,8 +47,8 @@ export default function CasePage({ claimId }: { claimId: string }) {
   }, [problem]);
 
   const send: SendFile = async (file, fields) => {
-    await uploadOpsDocument(claimId, file, fields);
-    await reload();
+    received(await uploadOpsDocument(claimId, file, fields), fields);
+    await refresh();
   };
 
   if (lost) {
@@ -63,7 +63,11 @@ export default function CasePage({ claimId }: { claimId: string }) {
       return (
         <Closed
           title="This claim is not yours to open"
-          description="Only its handler and the claims leads can open a claim. The link may also be incomplete."
+          description={
+            failure.code === "forbidden"
+              ? "Only its handler and the claims leads can open a claim. If nobody has it yet, take it from the queue."
+              : "Only its handler and the claims leads can open a claim. The link may also be incomplete."
+          }
         />
       );
     }

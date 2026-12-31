@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState, type AnchorHTMLAttributes } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   OpsClaimCommand, type OpsClaimCommandType, type OpsClaimDetail, type OpsClaimDocumentView, type OpsClaimEventView,
@@ -122,7 +122,15 @@ describe("what the case shows", () => {
     vi.mocked(getOpsClaim).mockRejectedValue(new ApiError("forbidden", "Only the assigned handler can open this claim"));
     render(<Page />);
     expect(await screen.findByRole("heading", { name: "This claim is not yours to open" })).toBeTruthy();
+    expect(screen.getByText("Only its handler and the claims leads can open a claim. If nobody has it yet, take it from the queue.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to the claims queue" }).getAttribute("href")).toBe("/app/admin/claims");
+  });
+
+  it("does not send anybody to the queue for a claim that is not there", async () => {
+    vi.mocked(getOpsClaim).mockRejectedValue(new ApiError("not_found", "Not found"));
+    render(<Page />);
+    expect(await screen.findByText(/The link may also be incomplete/)).toBeTruthy();
+    expect(screen.queryByText(/take it from the queue/)).toBeNull();
   });
 
   it("reads again after a first read that failed", async () => {
@@ -299,6 +307,109 @@ describe("commands", () => {
   });
 });
 
+describe("a text over its limit", () => {
+  const LONG = `${"x".repeat(4995)}, END`;
+  const TOO_LONG = "Shorten this to 4,000 characters: it has 5,000.";
+  const submit = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+  async function paste(user: ReturnType<typeof userEvent.setup>, name: string | RegExp, text: string) {
+    await user.clear(box(name));
+    await user.click(box(name));
+    await user.paste(text);
+  }
+  /** What is said of a box, as a screen reader ties it to the box. */
+  const problemOf = (name: string | RegExp) => {
+    const id = box(name).getAttribute("aria-invalid") === "true" && box(name).getAttribute("aria-describedby");
+    return id ? document.getElementById(id)?.textContent : null;
+  };
+
+  it("keeps a pasted note whole, says it is too long and sends it once it fits", async () => {
+    const user = await open(withCommands("add_note"));
+    await user.click(tab("Record"));
+    await user.click(button("Add a note"));
+    await paste(user, "Note", LONG);
+    expect(box("Note").value).toBe(LONG);
+    expect(problemOf("Note")).toBe(TOO_LONG);
+    expect(submit("Add note").disabled).toBe(true);
+    fireEvent.submit(screen.getByRole("form", { name: "Add a note" }));
+    expect(commandClaim).not.toHaveBeenCalled();
+
+    await paste(user, "Note", LONG.slice(-4000));
+    expect(problemOf("Note")).toBeNull();
+    applied();
+    await user.click(submit("Add note"));
+    await waitFor(() => expect(commandClaim).toHaveBeenCalled());
+    expect(sent()[0].command).toEqual({ type: "add_note", text: LONG.slice(-4000) });
+  });
+
+  it("does the same with a note that may be left blank, and with the reason for another policy", async () => {
+    const otherPolicies = [{ id: uuid(301), number: "ARCA-FL-2025-000009", effectiveFrom: "2025-12-03", effectiveTo: "2026-12-03" }];
+    const user = await open(opsClaim({ commands: ["log_circumstance", "change_policy"], otherPolicies }));
+    await user.click(button("Log as a potential claim"));
+    await paste(user, /Note on why it is only logged/, LONG);
+    expect(problemOf(/Note on why it is only logged/)).toBe(TOO_LONG);
+    expect(submit("Log it").disabled).toBe(true);
+
+    await user.click(button("Change the policy"));
+    await user.selectOptions(box("Policy"), uuid(301));
+    await paste(user, "Why this policy", LONG);
+    expect(problemOf("Why this policy")).toBe(TOO_LONG);
+    expect(submit("Change policy").disabled).toBe(true);
+  });
+
+  it("holds a communication for either of its texts", async () => {
+    const user = await open(withCommands("log_communication"));
+    await user.click(tab("Record"));
+    await user.click(button("Log a communication"));
+    await user.selectOptions(box("How"), "email");
+    await user.selectOptions(box("Direction"), "inbound");
+    await user.type(box("Day it happened"), "2027-01-15");
+    await paste(user, "With whom", "y".repeat(201));
+    await paste(user, "What was said", LONG);
+    expect(box("With whom").value).toHaveLength(201);
+    expect(problemOf("With whom")).toBe("Shorten this to 200 characters: it has 201.");
+    expect(box("What was said").value).toBe(LONG);
+    expect(problemOf("What was said")).toBe(TOO_LONG);
+
+    await paste(user, "What was said", "Short");
+    expect(submit("Log it").disabled).toBe(true);
+    await paste(user, "With whom", "y".repeat(200));
+    expect(submit("Log it").disabled).toBe(false);
+    await paste(user, "What was said", LONG);
+    expect(submit("Log it").disabled).toBe(true);
+  });
+
+  it("holds the account for one box, and a request for one question", async () => {
+    const user = await open(withCommands("save_narrative", "request_info"));
+    await paste(user, /The matter affected/, "z".repeat(2001));
+    expect(problemOf(/The matter affected/)).toBe("Shorten this to 2,000 characters: it has 2,001.");
+    expect(submit("Save").disabled).toBe(true);
+    await paste(user, /The matter affected/, "Case 12");
+    expect(submit("Save").disabled).toBe(false);
+
+    await user.click(tab("Information"));
+    await user.click(button("Ask the firm for information"));
+    await user.type(box("Item 1: what you ask"), "The order");
+    await user.click(button("Ask for something else"));
+    await paste(user, "Item 2: what you ask", "z".repeat(1001));
+    expect(problemOf("Item 2: what you ask")).toBe("Shorten this to 1,000 characters: it has 1,001.");
+    expect(submit("Send the request").disabled).toBe(true);
+  });
+});
+
+it("has the browser refuse a year of five digits in every date", async () => {
+  const user = await open(withCommands("record_demand", "request_info", "log_communication"));
+  await user.click(button("Record a demand or a deadline"));
+  await user.click(button("Add a deadline"));
+  const dates = [...document.querySelectorAll<HTMLInputElement>('input[type="date"]')];
+  expect(dates).toHaveLength(4);
+  for (const date of dates) {
+    fireEvent.change(date, { target: { value: "20277-02-01" } });
+    expect(date.validity.rangeOverflow).toBe(true);
+    fireEvent.change(date, { target: { value: "2027-02-01" } });
+    expect(date.validity.valid).toBe(true);
+  }
+});
+
 describe("demands and circumstances", () => {
   it("records a deadline alone, but never half a demand", async () => {
     const user = await open(withCommands("record_demand"));
@@ -342,6 +453,34 @@ describe("demands and circumstances", () => {
     await waitFor(() => expect(commandClaim).toHaveBeenCalled());
     expect(sent()[0].command)
       .toEqual({ type: "convert_circumstance", demand: { kind: "lawsuit", receivedDate: "2027-01-11" }, deadlines: [] });
+  });
+
+  it("lists a file that went up even when the claim cannot be read after it", async () => {
+    const user = await open(withCommands("record_demand"));
+    await user.click(button("Record a demand or a deadline"));
+    vi.mocked(uploadOpsDocument).mockResolvedValueOnce({
+      id: uuid(610), name: "complaint.pdf", contentType: "application/pdf", sizeBytes: 4, uploadedAt: AT,
+    });
+    vi.mocked(getOpsClaim).mockRejectedValueOnce(new ApiError("network", "We could not reach ARCA."));
+    await user.upload(box("Upload a document of the demand"), new File(["text"], "complaint.pdf", { type: "application/pdf" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The latest version of this claim could not be loaded. We could not reach ARCA.");
+    expect(screen.getByRole("list", { name: "Documents of the demand" }).textContent).toContain("complaint.pdf");
+  });
+
+  it("asks before a reload throws a half written note away, and not once it is sent", async () => {
+    const leaving = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const user = await open(withCommands("handle_circumstance"));
+    await user.click(button("Handle it now"));
+    expect(leaving()).toBe(false);
+    await user.type(box("Why it needs handling now"), "A hearing");
+    expect(leaving()).toBe(true);
+    applied();
+    await user.click(button("Move to triage"));
+    await waitFor(() => expect(leaving()).toBe(false));
   });
 
   it("tells why a file was refused beside its button, keeps the form and takes another", async () => {

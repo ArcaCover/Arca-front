@@ -4,7 +4,10 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { ChevronDown, Plus, X } from "lucide-react";
 import type { OpsClaimCommand, OpsClaimCommandType, OpsClaimDetail } from "@arca/contracts";
 
+import { fits } from "@/components/app/claims/LongText";
+import { useUnsaved } from "@/components/app/claims/useUnsaved";
 import { buttonClass, inputClass, useToast } from "@/components/app/ui";
+import { textProblem } from "./stage-parts";
 
 // The pieces the parts of a case share: a form that sends one command, its boxes, and the facts beside them.
 
@@ -45,6 +48,7 @@ export function CommandForm({
   const [applied, setApplied] = useState(0);
   const toggle = useRef<HTMLButtonElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  useUnsaved(dirty, true);
   // The boxes are off while the command is on its way, which takes the focus out of them: it comes back here.
   useEffect(() => {
     if (applied) (toggle.current ?? button.current)?.focus();
@@ -122,7 +126,7 @@ export function NoteForm({
   return (
     <CommandForm
       {...form}
-      ready={optional || note.trim() !== ""}
+      ready={fits(note, NOTE_MAX) || (optional && note.trim() === "")}
       dirty={note.trim() !== ""}
       build={() => build(note.trim())}
       clear={() => setNote("")}
@@ -135,6 +139,9 @@ export function NoteForm({
 /** The contract's limit of a note. */
 export const NOTE_MAX = 4000;
 
+/** The `max` of a date that has no other. Without it the browser takes a year of six digits. */
+export const LAST_DAY = "9999-12-31";
+
 export function Label({ text, optional = false, children }: { text: string; optional?: boolean; children: ReactNode }) {
   return (
     <label className="block min-w-0 text-sm">
@@ -145,20 +152,39 @@ export function Label({ text, optional = false, children }: { text: string; opti
   );
 }
 
+/** A box that says when its text is over the limit, and keeps all of it. The form it is in cannot be sent until it fits. */
 export function TextBox({
   label, value, onChange, max, rows = 3, optional = false,
-}: { label: string; value: string; onChange: (value: string) => void; max: number; rows?: number; optional?: boolean }) {
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  max: number;
+  /** With one row it is a box of a single line. */
+  rows?: number;
+  optional?: boolean;
+}) {
+  const id = useId();
+  const problem = textProblem(value, max);
+  const shared = {
+    value, required: !optional, className: inputClass, "aria-invalid": problem ? true : undefined,
+    "aria-describedby": problem ? `${id}-problem` : undefined,
+  };
   return (
-    <Label text={label} optional={optional}>
-      <textarea
-        rows={rows}
-        required={!optional}
-        maxLength={max}
-        value={value}
-        onChange={event => onChange(event.target.value)}
-        className={inputClass}
-      />
-    </Label>
+    <div className="min-w-0">
+      <Label text={label} optional={optional}>
+        {rows === 1 ? (
+          <input {...shared} onChange={event => onChange(event.target.value)} />
+        ) : (
+          <textarea {...shared} rows={rows} onChange={event => onChange(event.target.value)} />
+        )}
+      </Label>
+      {problem && (
+        <p id={`${id}-problem`} role="alert" className="mt-1 text-sm text-rojo">
+          {problem}
+        </p>
+      )}
+    </div>
   );
 }
 

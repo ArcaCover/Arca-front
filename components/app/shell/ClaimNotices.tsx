@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
 import type { ClaimNotice, ClaimNoticeList } from "@arca/contracts";
 
 import { useAccount } from "@/components/app/AppContext";
-import { formatMoment, noticeHref, noticeText } from "@/lib/app/claims";
+import { CLAIM_NOTICE_FOLLOWED, formatMoment, noticeHref, noticeText } from "@/lib/app/claims";
 import { listNotices, readNotices } from "@/lib/app/claims-client";
 import { usePopover } from "./usePopover";
 
@@ -53,10 +53,14 @@ export function ClaimNotices() {
     await load();
   }
 
-  function follow(notice: ClaimNotice) {
+  function follow(event: MouseEvent, notice: ClaimNotice) {
     setOpen(false);
     // The page it opens reads the active organization's claims.
     if (notice.orgId) switchOrg(notice.orgId);
+    // Already there: the page reads the claim again, and says that it does by cancelling the event. The link then has nothing to open.
+    if (noticeHref(notice) === pathname && !window.dispatchEvent(new Event(CLAIM_NOTICE_FOLLOWED, { cancelable: true }))) {
+      event.preventDefault();
+    }
     if (!notice.read) void markRead({ ids: [notice.id] });
   }
 
@@ -100,7 +104,7 @@ export function ClaimNotices() {
             <ul className="max-h-80 overflow-y-auto">
               {list.notices.map(notice => (
                 <li key={notice.id} className="border-b border-marino/5 last:border-0">
-                  <Link href={noticeHref(notice)} onClick={() => follow(notice)} className="block px-4 py-3 hover:bg-bruma/60">
+                  <Link href={noticeHref(notice)} onClick={event => follow(event, notice)} className="block px-4 py-3 hover:bg-bruma/60">
                     <span className="flex items-center gap-2 text-[11px] text-marino/65">
                       {!notice.read && (
                         <>

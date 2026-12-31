@@ -47,6 +47,8 @@ describe("notices", () => {
   it("names the day and the target it is about, and never the decision", () => {
     expect(noticeText(notice({ kind: "info_requested", dueDate: "2027-01-20" }))).toBe("We need information from you by Jan 20, 2027");
     expect(noticeText(notice({ kind: "target_missed", clock: "coverage_position" }))).toBe("Target missed: coverage position");
+    // Told to every handler of a claim nobody has, and to the one it is assigned to.
+    expect(noticeText(notice({ orgId: null, kind: "claim_queued" }))).toBe("A claim is waiting to be worked");
     expect(noticeText(notice({ kind: "decision_available" }))).toBe("There is a decision on your claim");
   });
 });

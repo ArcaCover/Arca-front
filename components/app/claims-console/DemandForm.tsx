@@ -7,7 +7,7 @@ import {
 
 import { inputClass } from "@/components/app/ui";
 import { DEADLINE_LABEL, DEMAND_LABEL } from "@/lib/app/claims";
-import { CommandForm, Label, Rows, type CaseWork } from "./CommandForm";
+import { CommandForm, LAST_DAY, Label, Rows, type CaseWork } from "./CommandForm";
 
 type DeadlineRow = { kind: ClaimDeadlineKind | ""; date: string };
 
@@ -66,6 +66,7 @@ export default function DemandForm(work: CaseWork) {
         <Label text="Day the firm received it">
           <input
             type="date"
+            max={LAST_DAY}
             required={converting || kind !== ""}
             value={receivedDate}
             onChange={event => setReceivedDate(event.target.value)}
@@ -94,6 +95,7 @@ export default function DemandForm(work: CaseWork) {
             <Label text={`${name}: day`}>
               <input
                 type="date"
+                max={LAST_DAY}
                 required
                 value={row.date}
                 onChange={event => change({ date: event.target.value })}

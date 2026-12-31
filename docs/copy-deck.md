@@ -1206,6 +1206,23 @@ Encima del formulario de `/app/claims/new`, entero y a la vista. Es el del spec 
 | `/app/help` | How do I report an incident? · An owner or admin opens Claims and chooses Report an incident. The form asks when your firm learned of it, what happened, which AI systems were involved and who ARCA should contact. You can save a draft and submit it later. · Your organization needs an issued policy. If yours has ended, you can still send a report. After you submit it, the claim stays under Claims with its status and anything ARCA asks you for. |
 | `/app/help`, "How do I delete my organization?" (se añade) | An organization with an open claim cannot be deleted. |
 
+### Lo que ve la firma en un siniestro
+
+| Dónde | Texto |
+|---|---|
+| Al salir con algo escrito sin guardar o sin enviar (informe o respuestas a Arca): enlace de la app, selector de organización o Sign out | Leave this page? What you wrote here has not been saved or sent, and it will be lost. (al recargar o cerrar pregunta el navegador, con su propio texto) |
+| No se pudo volver a leer el siniestro tras un aviso o una subida (también en la consola, sin botón) | The latest version of this claim could not be loaded. {motivo} · Try again |
+| Botón de subir, cuando los sitios que quedan se guardan para otros documentos | This request can have up to 10 files, and the places left are for the items that have no document yet. |
+
+### Consola de Arca
+
+| Dónde | Texto |
+|---|---|
+| Campana, siniestro sin gestor o recién asignado (`claim_queued`) | A claim is waiting to be worked |
+| Un siniestro que la persona no puede abrir | This claim is not yours to open · Only its handler and the claims leads can open a claim. If nobody has it yet, take it from the queue. · Back to the claims queue |
+| Un siniestro que no existe | El mismo título y botón · Only its handler and the claims leads can open a claim. The link may also be incomplete. |
+| Bajo un cuadro con más texto del que cabe | Shorten this to {máximo} characters: it has {los que tiene}. (sale en cuanto se pasa, sin recortar nada; el botón de enviar espera) |
+
 **Retirado, siempre:** el botón y el cajón de ejemplo "Report an incident" de `/app/coverage`, que no enviaba nada.
 
 ### Dónde vive cada texto

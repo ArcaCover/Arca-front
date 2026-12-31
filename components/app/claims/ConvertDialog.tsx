@@ -35,7 +35,8 @@ export default function ConvertDialog({
   onUpload: (file: File) => Promise<void>;
   onConvert: (change: Omit<ConvertCircumstanceRequest, "revision">) => void;
 }) {
-  const [today] = useState(() => policyToday());
+  // Each time, since the page may have been open past midnight.
+  const today = policyToday();
   const [kind, setKind] = useState<DemandKind | "">("");
   const [received, setReceived] = useState("");
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
@@ -131,6 +132,8 @@ export default function ConvertDialog({
                   Date
                   <input
                     type="date"
+                    // Without it the browser takes a year of six digits.
+                    max="9999-12-31"
                     value={deadline.date}
                     onChange={event => change(index, { date: event.target.value })}
                     className={inputClass}

@@ -8,6 +8,7 @@ import { Bell, Menu, Plus, Search } from "lucide-react";
 import { useActions } from "@/components/app/ActionsState";
 import { useApp } from "@/components/app/AppContext";
 import { useSample } from "@/components/app/SampleState";
+import { mayLeave } from "@/components/app/claims/useUnsaved";
 import { Badge, buttonClass, formatDate } from "@/components/app/ui";
 import { canOpen, navItems, useCan, useForbiddenShown } from "@/lib/app/access";
 import { ALERT_SEVERITY } from "@/lib/app/mock/alerts";
@@ -74,6 +75,7 @@ function WorkspaceSearch() {
   const results = term ? index.filter(item => item.label.toLowerCase().includes(term)).slice(0, 8) : [];
 
   function go(href: string) {
+    if (!mayLeave()) return;
     setQuery("");
     setFocused(false);
     router.push(href);

@@ -7,10 +7,11 @@ import {
 } from "@arca/contracts";
 
 import { ClaimFileButton, ClaimFileList, type FileRow } from "@/components/app/claims/ClaimFiles";
+import { fits } from "@/components/app/claims/LongText";
 import { Badge, Card, inputClass } from "@/components/app/ui";
 import { formatDay, formatMoment } from "@/lib/app/claims";
 import { opsDocumentLink } from "@/lib/app/claims-client";
-import { CommandForm, Label, NoteForm, Rows, TextBox, personName, type CaseWork } from "./CommandForm";
+import { CommandForm, LAST_DAY, Label, NoteForm, Rows, TextBox, personName, type CaseWork } from "./CommandForm";
 
 /** Uploads one file and reads the claim again. */
 export type SendFile = (file: File, fields: ClaimDocumentFields) => Promise<void>;
@@ -96,6 +97,7 @@ export default function CaseInformation({ send, ...work }: CaseWork & { send: Se
 }
 
 type Item = { kind: ClaimInfoKind; prompt: string };
+const PROMPT_MAX = 1000;
 const BLANK: Item = { kind: "answer", prompt: "" };
 
 function RequestForm(work: CaseWork) {
@@ -110,7 +112,7 @@ function RequestForm(work: CaseWork) {
       intro="Ask only for documents that somebody outside the firm produced, never for the firm's own work on the matter."
       submit="Send the request"
       saved="The request was sent to the firm."
-      ready={items.every(item => item.prompt.trim() !== "")}
+      ready={items.every(item => fits(item.prompt, PROMPT_MAX))}
       dirty={items.some(item => item.prompt.trim() !== "")}
       build={() => ({
         type: "request_info", dueDate: dueDate || null, items: items.map(item => ({ ...item, prompt: item.prompt.trim() })),
@@ -137,7 +139,7 @@ function RequestForm(work: CaseWork) {
             </Label>
             <TextBox
               label={`${name}: what you ask`}
-              max={1000}
+              max={PROMPT_MAX}
               rows={2}
               value={item.prompt}
               onChange={prompt => change({ prompt })}
@@ -147,7 +149,13 @@ function RequestForm(work: CaseWork) {
       </Rows>
       <div>
         <Label text="Answer due by" optional>
-          <input type="date" value={dueDate} onChange={event => setDueDate(event.target.value)} className={inputClass} />
+          <input
+            type="date"
+            max={LAST_DAY}
+            value={dueDate}
+            onChange={event => setDueDate(event.target.value)}
+            className={inputClass}
+          />
         </Label>
         <p className="mt-1 text-xs text-marino/65">Left blank, the firm has ten business days.</p>
       </div>

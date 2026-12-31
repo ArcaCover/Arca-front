@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import type { MeResponse } from "@arca/contracts";
 
 import { ActionsProvider } from "@/components/app/ActionsState";
+import { mayLeave } from "@/components/app/claims/useUnsaved";
 import { ArcaWordmark } from "@/components/brand/ArcaWordmark";
 import { AccountContext, AppContext, activeOrg, type AccountState, type AppState } from "@/components/app/AppContext";
 import { SampleStateProvider } from "@/components/app/SampleState";
@@ -19,7 +20,7 @@ import { ToastProvider } from "@/components/app/ui";
 import { AppShellSkeleton } from "@/components/app/ui/Skeletons";
 import { ApiError } from "@/lib/api/client";
 import { canOpen, opensClaimsConsole, useForbiddenShown } from "@/lib/app/access";
-import { forgetSession, signOut } from "@/lib/app/auth";
+import { forgetSession, loginPath, signOut } from "@/lib/app/auth";
 import { getMe } from "@/lib/app/client";
 import { currentAppSession, rememberOrg, watchSessionEnd } from "@/lib/app/session";
 
@@ -34,7 +35,6 @@ type State = { kind: "loading" } | { kind: "ready"; me: MeResponse } | { kind: "
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const open = isPublic(pathname);
   const [state, setState] = useState<State>({ kind: "loading" });
   const [version, setVersion] = useState(0);
@@ -44,11 +44,18 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const forbiddenShown = useForbiddenShown();
 
+  const { goToLogin, forgetPage } = useLogin(open ? null : pathname);
   const leave = useCallback(() => {
     void signOut();
     setState({ kind: "loading" });
-    router.replace("/app/login");
-  }, [router]);
+    goToLogin();
+  }, [goToLogin]);
+  // Asked for by the person, so there is nothing to come back to, whatever answer is still on its way.
+  const signOutHere = useCallback(() => {
+    if (!mayLeave()) return;
+    forgetPage();
+    leave();
+  }, [forgetPage, leave]);
   const reload = useCallback(() => setVersion(value => value + 1), []);
   const switchOrg = useCallback((orgId: string) => {
     rememberOrg(orgId);
@@ -64,7 +71,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       .then(session => {
         if (cancelled) return;
         if (!session) {
-          router.replace("/app/login");
+          goToLogin();
           return;
         }
         return getMe().then(me => {
@@ -83,7 +90,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [open, pathname, version, router, leave]);
+  }, [open, pathname, version, goToLogin, leave]);
 
   // A real session can also end outside this page: a refresh token that stopped working, a sign-out in another tab. It is
   // already gone, so only what this browser keeps is forgotten; asking Supabase to sign out again would announce another end.
@@ -92,9 +99,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     return watchSessionEnd(() => {
       forgetSession();
       setState({ kind: "loading" });
-      router.replace("/app/login");
+      goToLogin();
     });
-  }, [open, router]);
+  }, [open, goToLogin]);
 
   const org = useMemo(() => {
     if (state.kind !== "ready") return null;
@@ -119,7 +126,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <span className="sr-only">Organization</span>
           <select
             value={context.org.id}
-            onChange={event => switchOrg(event.target.value)}
+            onChange={event => {
+              if (mayLeave()) switchOrg(event.target.value);
+            }}
             className="max-w-[12rem] rounded-full border border-marino/20 bg-white px-3 py-1.5 font-semibold sm:max-w-xs"
           >
             {state.me.organizations.map(option => (
@@ -148,7 +157,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                   pathname={pathname}
                   open={menuOpen}
                   onClose={() => setMenuOpen(false)}
-                  onSignOut={leave}
+                  onSignOut={signOutHere}
                   top={debugStrip() ? "1.5rem" : "0px"}
                 />
                 <div className="lg:pl-64">
@@ -180,7 +189,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <AccountContext.Provider value={account}>
           <Frame
             roomy={isClaimsConsole(pathname)}
-            header={<Session email={account.me.user.email} onSignOut={leave}>{account.me.claimsEnabled && <ClaimNotices />}</Session>}
+            header={<Session email={account.me.user.email} onSignOut={signOutHere}>{account.me.claimsEnabled && <ClaimNotices />}</Session>}
           >
             <ClaimsGate pathname={pathname}>{children}</ClaimsGate>
           </Frame>
@@ -190,7 +199,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Frame header={account && <Session email={account.me.user.email} onSignOut={leave} />}>
+    <Frame header={account && <Session email={account.me.user.email} onSignOut={signOutHere} />}>
       {state.kind === "failed" ? (
         <div>
           <p role="alert" className="text-sm text-rojo">
@@ -226,6 +235,24 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       )}
     </Frame>
   );
+}
+
+/**
+ * The way to the login, which comes back to the last private page. Both functions stay the same while the address changes under a
+ * page, which would read everything again if `leave` changed. The page is kept at the login too (`page` is null there), for an answer
+ * that arrives late.
+ */
+function useLogin(page: string | null) {
+  const router = useRouter();
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    if (page) last.current = page;
+  }, [page]);
+  const goToLogin = useCallback(() => router.replace(loginPath(last.current)), [router]);
+  const forgetPage = useCallback(() => {
+    last.current = null;
+  }, []);
+  return { goToLogin, forgetPage };
 }
 
 /** Who is signed in, and the way out, on the pages without the sidebar. */

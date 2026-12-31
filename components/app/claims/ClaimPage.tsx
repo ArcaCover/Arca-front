@@ -40,7 +40,7 @@ const TEXT = "whitespace-pre-line break-words";
 /** One claim, for the firm. What it holds depends on the reader's role, and the API decides it: this only draws what came. */
 export default function ClaimPage({ claimId }: { claimId: string }) {
   const { org, me } = useApp();
-  const { claim, failure, busy, problem, reload, act } = useFirmClaim(claimId);
+  const { claim, failure, busy, problem, outdated, reload, refresh, received, act } = useFirmClaim(claimId);
   // Where the last write or upload was asked for: its refusal is told there.
   const [step, setStep] = useState<Step | null>(null);
   const [opened, setOpened] = useState<Exclude<Step, "answer"> | null>(null);
@@ -89,11 +89,14 @@ export default function ClaimPage({ claimId }: { claimId: string }) {
     </p>
   );
 
+  const outdatedNote = outdated && <LoadFailed message={outdated} onRetry={() => void refresh()} className="mb-6" />;
+
   if (claim.access === "full" && claim.actions.includes("edit")) {
     return (
       <>
         <BackToClaims />
         {doneNote}
+        {outdatedNote}
         {done && problem && <LoadFailed message={problem} onRetry={() => void reload()} className="mb-6" />}
         {/* Sent, and the claim could not be read again: the form of a report that is no longer a draft has nothing to do here. */}
         {!done && (
@@ -124,13 +127,12 @@ export default function ClaimPage({ claimId }: { claimId: string }) {
     setMoved(false);
     setUploading(true);
     try {
-      await uploadClaimDocument(org.id, claimId, file, fields);
-      await reload();
+      received(await uploadClaimDocument(org.id, claimId, file, fields), fields);
+      await refresh();
     } catch (cause) {
       // The claim no longer takes this document, so what is on screen is old. The button that would say why may go with it.
       if (cause instanceof ApiError && cause.code === "claim_move_refused") {
-        await reload();
-        setMoved(true);
+        if (await reload()) setMoved(true);
       }
       throw cause;
     } finally {
@@ -158,6 +160,7 @@ export default function ClaimPage({ claimId }: { claimId: string }) {
         }
       />
       {doneNote}
+      {outdatedNote}
       {pageProblem && (
         <p role="alert" className="mb-6 text-sm text-rojo">
           {pageProblem}

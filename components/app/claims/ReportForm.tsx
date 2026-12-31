@@ -12,6 +12,7 @@ import {
 import { useApp, useFailure } from "@/components/app/AppContext";
 import { ClaimFileButton, ClaimFileList } from "@/components/app/claims/ClaimFiles";
 import { CLAIM_CHANGED } from "@/components/app/claims/useClaim";
+import { useUnsaved } from "@/components/app/claims/useUnsaved";
 import { Card, Dialog, PageHeader, buttonClass, inputClass } from "@/components/app/ui";
 import { ApiError } from "@/lib/api/client";
 import { DEADLINE_LABEL, DEMAND_LABEL } from "@/lib/app/claims";
@@ -52,8 +53,10 @@ function problemsOf(
   report: FnolDraft, documents: ClaimDocumentView[], { sending, today }: { sending: boolean; today: string },
 ): Record<string, string> {
   const found: Record<string, string> = {};
-  for (const { path } of (sending ? FnolSubmission : FnolDraft).safeParse(report).error?.issues ?? []) {
-    found[path.join(".")] = PROBLEM[path.filter(part => typeof part === "string").join(".")] ?? "Check this answer.";
+  for (const issue of (sending ? FnolSubmission : FnolDraft).safeParse(report).error?.issues ?? []) {
+    const { path } = issue;
+    found[path.join(".")] = issue.code === "too_big" && issue.type === "string" ? `Shorten it to ${issue.maximum} characters.`
+      : PROBLEM[path.filter(part => typeof part === "string").join(".")] ?? "Check this answer.";
   }
   if (report.shortDescription.trim().length > DESCRIPTION_MAX) found.shortDescription = `Shorten it to ${DESCRIPTION_MAX} characters.`;
   if (!sending) return found;
@@ -147,12 +150,8 @@ export default function ReportForm({
   // Nothing to mark, or to lose, once somebody else submitted it.
   const problems = can("edit") ? problemsOf(outgoing(report), documents, { sending: checked, today }) : {};
   const dirty = can("edit") && !same(outgoing(report), stored.report);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  // Whoever discards the draft has already been asked.
+  useUnsaved(dirty && busy !== "discard");
 
   function store(next: FullClaim, held: FnolDraft) {
     latest.current = { claim: next, report: held };
@@ -478,7 +477,6 @@ export default function ReportForm({
                     <Answer {...answer(`aiSystems.${index}.vendor`)} label="Company">
                       <input
                         {...wire(`aiSystems.${index}.vendor`)}
-                        maxLength={120}
                         value={system.vendor}
                         onChange={event => changeSystem(index, { vendor: event.target.value })}
                         className={inputClass}
@@ -487,7 +485,6 @@ export default function ReportForm({
                     <Answer {...answer(`aiSystems.${index}.tool`)} label="System">
                       <input
                         {...wire(`aiSystems.${index}.tool`)}
-                        maxLength={120}
                         value={system.tool}
                         onChange={event => changeSystem(index, { tool: event.target.value })}
                         className={inputClass}
@@ -496,7 +493,6 @@ export default function ReportForm({
                     <Answer {...answer(`aiSystems.${index}.version`)} label="Version (optional)">
                       <input
                         {...wire(`aiSystems.${index}.version`)}
-                        maxLength={60}
                         value={system.version ?? ""}
                         onChange={event => changeSystem(index, { version: event.target.value || null })}
                         className={inputClass}
@@ -595,7 +591,6 @@ export default function ReportForm({
                 <input
                   {...wire("contact.name")}
                   autoComplete="name"
-                  maxLength={120}
                   value={contact.name}
                   onChange={event => change({ contact: { ...contact, name: event.target.value } })}
                   className={inputClass}
@@ -606,7 +601,6 @@ export default function ReportForm({
                   {...wire("contact.email")}
                   type="email"
                   autoComplete="email"
-                  maxLength={320}
                   value={contact.email}
                   onChange={event => change({ contact: { ...contact, email: event.target.value } })}
                   className={inputClass}
@@ -617,7 +611,6 @@ export default function ReportForm({
                   {...wire("contact.phone")}
                   type="tel"
                   autoComplete="tel"
-                  maxLength={20}
                   value={contact.phone}
                   onChange={event => change({ contact: { ...contact, phone: event.target.value } })}
                   className={inputClass}
