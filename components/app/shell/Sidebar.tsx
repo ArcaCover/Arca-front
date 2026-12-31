@@ -39,7 +39,9 @@ export default function Sidebar({
   const { openCount } = useActions();
   const { unreadAlerts } = useSample();
   const forbiddenShown = useForbiddenShown();
-  const { groups, footer } = navItems(org.role, { platformAdmin: me.platformAdmin, forbiddenShown });
+  const { groups, footer } = navItems(org.role, {
+    platformAdmin: me.platformAdmin, claimsEnabled: me.claimsEnabled, opsRoles: me.opsRoles, forbiddenShown,
+  });
   // The plan's count is real, the alerts' a sample, and the pill says which.
   const counters = {
     actions: { count: openCount ?? 0, label: "open actions" },

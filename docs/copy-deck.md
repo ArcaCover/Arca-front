@@ -3,8 +3,8 @@
 Transcripción literal de la landing tal como está hoy en el código. Nada reescrito, nada corregido.
 Los textos del sitio van en **inglés** porque ese es el mercado; las etiquetas y notas de este documento van en español.
 
-- **Última actualización:** 9 noviembre 2026 (se añaden la sección 10: el fallo de `/quote/scanning`, y el aviso de evidencia y el botón del PDF de `/score`; y la sección 11: el aviso único de demo, la tarjeta de pregunta, las notas y el botón del PDF de la Capa 2)
-- **Secciones:** 13 — las 10 de la landing, en orden de lectura, una del embudo de cotización, una de la Capa 2 y una de las cuentas reales de la webapp
+- **Última actualización:** 31 diciembre 2026 (se añade la sección 14, siniestros, y cambian los textos de `/app/coverage`, el Overview, Settings y Help). Antes, 9 noviembre 2026 (se añaden la sección 10: el fallo de `/quote/scanning`, y el aviso de evidencia y el botón del PDF de `/score`; y la sección 11: el aviso único de demo, la tarjeta de pregunta, las notas y el botón del PDF de la Capa 2)
+- **Secciones:** 15 — las 10 de la landing, en orden de lectura, una del embudo de cotización, una de la Capa 2, una de las cuentas reales de la webapp, una de la compra de la póliza y una de siniestros
 - **Estado:** pre-lanzamiento
 
 > Si cambias un texto en el código, **actualízalo también aquí**. Este archivo está
@@ -1180,3 +1180,60 @@ priced on. To change it, run a new assessment."
 | PDF de la declaración | Arca (wordmark) · POLICY DECLARATION · AI Professional Malpractice · POLICY NUMBER {número} · Named insured · Coverage · Limit of liability ({límite} per claim) · Annual premium · Payment plan · Policy period (From {fecha} to {fecha}). Sin cláusulas ni condiciones. |
 | `/app/help` | How do I get a policy? · Run a scan and the assessment. When the results end in a quote, you choose the limit and how to pay, and pay on Stripe's secure page. The policy is issued as soon as the payment is confirmed, and it appears under Coverage. |
 | `/quote`, reevaluación | This website can be scanned again from {date}. (la fecha de la API es un día, `YYYY-MM-DD`; se imprime ese mismo día en cualquier zona horaria) |
+
+## 14 · Siniestros (DN-15, contracts 0.8.0)
+
+*Todo depende de que `/me` diga `claimsEnabled`. Sin él no sale nada de esta sección, salvo lo que se quitó.*
+
+### Texto de transparencia
+
+Encima del formulario de `/app/claims/new`, entero y a la vista. Es el del spec del proceso, §3.2, palabra por palabra.
+
+> What you report here is stored securely and used only to handle your claim. We keep claim records for the life of your policy plus
+> applicable legal retention periods. If we receive a valid court order or subpoena, we may be legally required to disclose records —
+> we'll notify you first where the law allows.
+
+🟡 **Revisar** — pendiente de validar con abogado, igual que el plazo legal de retención.
+
+### Otras páginas
+
+| Dónde | Texto |
+|---|---|
+| `/app/coverage`, cabecera | View claims (todos los roles) · Report an incident (owner y admin, con una póliza emitida, también vencida) |
+| `/app/coverage`, aviso a member y viewer (también sin siniestros) | Ask an owner or admin to request a quote or connect with a broker. |
+| Overview, Quick actions | Report an incident (owner y admin, con una póliza emitida) |
+| `/app/settings`, tarjeta (owner y admin) | Claim notices · Who is told, here and by email, when something happens with a claim. Owners always are. · Send them to admins too · A notice has the case number, what happened and any date to answer by. It never has the report or the decision. · Saved. |
+| `/app/help` | How do I report an incident? · An owner or admin opens Claims and chooses Report an incident. The form asks when your firm learned of it, what happened, which AI systems were involved and who ARCA should contact. You can save a draft and submit it later. · Your organization needs an issued policy. If yours has ended, you can still send a report. After you submit it, the claim stays under Claims with its status and anything ARCA asks you for. |
+| `/app/help`, "How do I delete my organization?" (se añade) | An organization with an open claim cannot be deleted. |
+
+### Lo que ve la firma en un siniestro
+
+| Dónde | Texto |
+|---|---|
+| Al salir con algo escrito sin guardar o sin enviar (informe o respuestas a Arca): enlace de la app, selector de organización o Sign out | Leave this page? What you wrote here has not been saved or sent, and it will be lost. (al recargar o cerrar pregunta el navegador, con su propio texto) |
+| No se pudo volver a leer el siniestro tras un aviso o una subida (también en la consola, sin botón) | The latest version of this claim could not be loaded. {motivo} · Try again |
+| Botón de subir, cuando los sitios que quedan se guardan para otros documentos | This request can have up to 10 files, and the places left are for the items that have no document yet. |
+
+### Consola de Arca
+
+| Dónde | Texto |
+|---|---|
+| Campana, siniestro sin gestor o recién asignado (`claim_queued`) | A claim is waiting to be worked |
+| Un siniestro que la persona no puede abrir | This claim is not yours to open · Only its handler and the claims leads can open a claim. If nobody has it yet, take it from the queue. · Back to the claims queue |
+| Un siniestro que no existe | El mismo título y botón · Only its handler and the claims leads can open a claim. The link may also be incomplete. |
+| Bajo un cuadro con más texto del que cabe | Shorten this to {máximo} characters: it has {los que tiene}. (sale en cuanto se pasa, sin recortar nada; el botón de enviar espera) |
+
+**Retirado, siempre:** el botón y el cajón de ejemplo "Report an incident" de `/app/coverage`, que no enviaba nada.
+
+### Dónde vive cada texto
+
+| Texto | Archivo |
+|---|---|
+| Transparencia, formulario y sus errores | `components/app/claims/ReportForm.tsx` |
+| Lista y su estado vacío | `app/app/claims/page.tsx`, `components/app/claims/CannotReport.tsx` |
+| Un siniestro, visto por la firma, y sus diálogos | `components/app/claims/` |
+| Consola de Arca | `components/app/claims-console/` |
+| Avisos de la campana, línea de tiempo, plazos y otras listas de palabras | `lib/app/claims.ts` |
+| Permisos de cada rol | `lib/app/labels.ts` |
+| El estado que lee la firma ("Under review", "Action needed"…) y las categorías del incidente | los manda la API o vienen de `@arca/contracts` |
+| Correos | Arca-back |

@@ -8,7 +8,9 @@ import type { PlanView } from "@arca/contracts";
 import { useApp, useFailure } from "@/components/app/AppContext";
 import EmbeddedPayment from "@/components/app/EmbeddedPayment";
 import SimulationNotice from "@/components/app/SimulationNotice";
-import { Badge, Card, PageHeader, ReadOnlyNotice, buttonClass, formatDate, inputClass, usePreview } from "@/components/app/ui";
+import {
+  Badge, Card, PageHeader, ReadOnlyNotice, Skeleton, SkeletonRegion, buttonClass, formatDate, inputClass, usePreview,
+} from "@/components/app/ui";
 import { realAccounts } from "@/lib/app/accounts";
 import { seesSampleInvoices, useAccess } from "@/lib/app/access";
 import { checkout, getPlans, portal } from "@/lib/app/client";
@@ -134,9 +136,17 @@ export default function BillingPage() {
       {!org.paidAccess && !paying &&
         (plans === null ? (
           !error && (
-            <p role="status" className="mt-6 text-sm text-marino/70">
-              Loading plans…
-            </p>
+            // The plan cards below, two to a row from sm.
+            <SkeletonRegion label="Loading plans…" className="mt-6 grid gap-4 sm:grid-cols-2">
+              {[0, 1].map(index => (
+                <span key={index} aria-hidden className="block rounded-3xl border border-marino/10 bg-white p-6">
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="mt-2 h-7 w-28" />
+                  <Skeleton className="mt-3 h-3.5 w-full" />
+                  <Skeleton className="mt-5 h-9 w-16 rounded-full" />
+                </span>
+              ))}
+            </SkeletonRegion>
           )
         ) : (
           <ul aria-label="Plans" className="mt-6 grid gap-4 sm:grid-cols-2">

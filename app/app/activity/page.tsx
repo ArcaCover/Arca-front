@@ -6,7 +6,7 @@ import type { ActivityEventView } from "@arca/contracts";
 
 import { useApp, useFailure } from "@/components/app/AppContext";
 import {
-  Avatar, Badge, Card, EmptyState, FilterPills, PageHeader, buttonClass, formatDate, inputClass, type TabItem,
+  Avatar, Badge, Card, CardSkeleton, EmptyState, FilterPills, PageHeader, buttonClass, formatDate, inputClass, type TabItem,
 } from "@/components/app/ui";
 import { listActivity } from "@/lib/app/client";
 import { ACTOR_KIND_LABEL } from "@/lib/app/labels";
@@ -109,9 +109,7 @@ export default function ActivityPage() {
         {failure ? (
           <ReadFailed failure={failure} onRetry={retry} />
         ) : (
-          <p role="status" className="text-sm text-marino/70">
-            Loading activity…
-          </p>
+          <CardSkeleton label="Loading activity…" rows={4} avatar />
         )}
       </>
     );

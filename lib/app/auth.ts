@@ -64,12 +64,23 @@ export async function confirmLink(tokenHash: string): Promise<boolean> {
 }
 
 /**
- * Where the confirm page may go after signing in: a path of the private app and nothing else (DN-13 §4.7). A link is
- * written by whoever sends it, so an absolute URL, a protocol-relative one or a backslash falls back to /app.
+ * Where the login and the confirm page may go after signing in: a path of the private app and nothing else (DN-13 §4.7). A link
+ * is written by whoever sends it, so an absolute URL, a protocol-relative one or a backslash falls back to /app, and so do the
+ * sign-in's own pages. The path is read as the browser will, with its `..` resolved.
  */
 export function safeNext(next: string | null): string {
   if (!next || !next.startsWith("/app/") || /[\\\s]/.test(next)) return "/app";
-  return next;
+  const { pathname } = new URL(next, "https://app.invalid");
+  return pathname.startsWith("/app/") && !/^\/app\/(login|auth)(\/|$)/.test(pathname) ? next : "/app";
+}
+
+/**
+ * The login that goes on to `path` afterwards. The plain one when that is /app, where it goes anyway, and for the return from Stripe
+ * without its query, which is what names the payment.
+ */
+export function loginPath(path: string | null): string {
+  const next = safeNext(path);
+  return next === "/app" || next === "/app/billing/return" ? "/app/login" : `/app/login?next=${encodeURIComponent(next)}`;
 }
 
 /**

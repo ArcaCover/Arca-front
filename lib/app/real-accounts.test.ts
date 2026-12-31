@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeSupabase, type FakeSupabase } from "@/lib/test-fixtures/supabase";
 
 import { realAccounts } from "./accounts";
-import { confirmLink, requestCode, safeNext, signOut, verifyCode } from "./auth";
+import { confirmLink, loginPath, requestCode, safeNext, signOut, verifyCode } from "./auth";
 import { deleteAccount, enroll, getMe } from "./client";
 import { EnrollResponse } from "./enroll-contract";
 import {
@@ -224,8 +224,37 @@ describe("safeNext", () => {
     ["/score", "/app"],
     ["/app/\\evil", "/app"],
     ["javascript:alert(1)", "/app"],
+    ["/app/claims/cl_1", "/app/claims/cl_1"],
+    ["/app/claims/../billing", "/app/claims/../billing"],
+    // Read with its `..` resolved, as the browser will.
+    ["/app/../score", "/app"],
+    ["/app/%2e%2e/score", "/app"],
+    ["/app/..//evil.example/app/", "/app"],
+    // The sign-in's own pages.
+    ["/app/login", "/app"],
+    ["/app/login?next=/app/claims", "/app"],
+    ["/app/claims/../login", "/app"],
+    ["/app/auth", "/app"],
+    ["/app/auth/confirm?token_hash=x", "/app"],
+    // Only those: a page whose name starts the same is a page like any other.
+    ["/app/logins", "/app/logins"],
   ])("%s → %s", (next, expected) => {
     expect(safeNext(next)).toBe(expected);
+  });
+});
+
+describe("loginPath", () => {
+  it.each([
+    ["/app/claims/cl_1", "/app/login?next=%2Fapp%2Fclaims%2Fcl_1"],
+    ["/app/billing", "/app/login?next=%2Fapp%2Fbilling"],
+    ["/app", "/app/login"],
+    [null, "/app/login"],
+    ["/score", "/app/login"],
+    // It reads the payment from its query, which the path alone does not bring back.
+    ["/app/billing/return", "/app/login"],
+    ["/app/billing/return?session_id=cs_test_1", "/app/login?next=%2Fapp%2Fbilling%2Freturn%3Fsession_id%3Dcs_test_1"],
+  ])("%s → %s", (path, expected) => {
+    expect(loginPath(path)).toBe(expected);
   });
 });
 

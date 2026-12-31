@@ -174,7 +174,7 @@ export function ReadOnlyNotice({ children }: { children: ReactNode }) {
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-xs font-semibold uppercase tracking-wide text-marino/55">{label}</dt>
+      <dt className="text-xs font-semibold uppercase tracking-wide text-marino/65">{label}</dt>
       <dd className="mt-1 text-sm">{children}</dd>
     </div>
   );

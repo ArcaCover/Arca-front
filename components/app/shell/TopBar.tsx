@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, Menu, Plus, Search } from "lucide-react";
@@ -8,15 +8,19 @@ import { Bell, Menu, Plus, Search } from "lucide-react";
 import { useActions } from "@/components/app/ActionsState";
 import { useApp } from "@/components/app/AppContext";
 import { useSample } from "@/components/app/SampleState";
+import { mayLeave } from "@/components/app/claims/useUnsaved";
 import { Badge, buttonClass, formatDate } from "@/components/app/ui";
 import { canOpen, navItems, useCan, useForbiddenShown } from "@/lib/app/access";
 import { ALERT_SEVERITY } from "@/lib/app/mock/alerts";
 import { SAMPLE_TEMPLATES } from "@/lib/app/mock/records";
+import { ClaimNotices } from "./ClaimNotices";
+import { usePopover } from "./usePopover";
 
 /** The bar above every private page: navigation toggle, organization, search, new analysis and notifications. */
 export default function TopBar({ organization, onMenu, top }: { organization: ReactNode; onMenu: () => void; top: string }) {
   // Every way to /quote follows analysis.create (DN-11 §6.2): a new analysis is saved to the organization.
   const canAnalyze = useCan("analysis.create");
+  const { me } = useApp();
   return (
     <div
       style={{ top }}
@@ -34,7 +38,8 @@ export default function TopBar({ organization, onMenu, top }: { organization: Re
             New analysis
           </Link>
         )}
-        <Notifications />
+        {/* The sample alerts stay in Monitoring once there are real notices to show (DN-15 §8). */}
+        {me.claimsEnabled ? <ClaimNotices /> : <Notifications />}
       </div>
     </div>
   );
@@ -56,18 +61,21 @@ function WorkspaceSearch() {
   const [focused, setFocused] = useState(false);
 
   const index = useMemo<Result[]>(() => {
-    const { groups, footer } = navItems(org.role, { platformAdmin: me.platformAdmin, forbiddenShown });
+    const { groups, footer } = navItems(org.role, {
+      platformAdmin: me.platformAdmin, claimsEnabled: me.claimsEnabled, opsRoles: me.opsRoles, forbiddenShown,
+    });
     return [
       ...[...groups.flatMap(group => group.items), ...footer].map(item => ({ label: item.label, href: item.href, group: "Pages" })),
       ...(items ?? []).map(item => ({ label: item.title, href: "/app/action-plan", group: "Action plan" })),
       ...alerts.map(alert => ({ label: alert.title, href: "/app/monitoring", group: "Monitoring" })),
       ...SAMPLE_TEMPLATES.map(doc => ({ label: doc.name, href: "/app/documents", group: "Documents" })),
     ].filter(result => canOpen(org.role, result.href, forbiddenShown));
-  }, [me.platformAdmin, org.role, forbiddenShown, items, alerts]);
+  }, [me.platformAdmin, me.claimsEnabled, me.opsRoles, org.role, forbiddenShown, items, alerts]);
   const term = query.trim().toLowerCase();
   const results = term ? index.filter(item => item.label.toLowerCase().includes(term)).slice(0, 8) : [];
 
   function go(href: string) {
+    if (!mayLeave()) return;
     setQuery("");
     setFocused(false);
     router.push(href);
@@ -123,24 +131,7 @@ function WorkspaceSearch() {
 /** The bell: sample alerts, a read-all button and a link to Monitoring. Closes on Escape or a click outside. */
 function Notifications() {
   const { alerts, unreadAlerts, dispatch } = useSample();
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (event: MouseEvent) => {
-      if (!box.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onClick);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onClick);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const { open, setOpen, box } = usePopover();
 
   return (
     <div ref={box} className="relative">

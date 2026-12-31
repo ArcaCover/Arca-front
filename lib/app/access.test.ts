@@ -119,10 +119,10 @@ describe("seesSampleInvoices", () => {
 });
 
 describe("allows", () => {
-  it("follows the contract's table, where a member only tracks actions (D2)", () => {
+  it("follows the contract's table, where a member only tracks actions (D2) and answers what ARCA asks about a claim (DN-15 §5)", () => {
     const granted = (role: Role) => PERMISSIONS.filter(permission => allows(role, permission));
     expect(granted("owner")).toEqual([...PERMISSIONS]);
-    expect(granted("member")).toEqual(["org.read", "actions.update"]);
+    expect(granted("member")).toEqual(["org.read", "actions.update", "claims.contribute"]);
     expect(granted("viewer")).toEqual(["org.read"]);
     expect(granted("admin")).not.toContain("billing.manage");
     expect(granted("admin")).toContain("actions.assign");
@@ -145,7 +145,7 @@ describe("the hooks", () => {
   const inOrg = (role: Role) => {
     const state: AppState = {
       me: { user: { id: "u_me", email: "me@smithlaw.com" }, organizations: [org(role)], platformAdmin: false },
-      org: org(role), reload: () => {}, leave: () => {},
+      org: org(role), reload: () => {}, leave: () => {}, switchOrg: () => {},
     };
     return ({ children }: { children: ReactNode }) => createElement(AppContext.Provider, { value: state }, children);
   };

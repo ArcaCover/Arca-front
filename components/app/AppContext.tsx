@@ -15,9 +15,25 @@ export type AppState = {
   reload: () => void;
   /** Signs out and goes to the login. */
   leave: () => void;
+  /** Makes one of their organizations the active one, on this page and the next loads. */
+  switchOrg: (orgId: string) => void;
 };
 
 export const AppContext = createContext<AppState | null>(null);
+
+/** The part of it that needs no organization: ARCA's own pages have it for somebody who belongs to none. */
+export type AccountState = Pick<AppState, "me" | "reload" | "leave" | "switchOrg">;
+
+export const AccountContext = createContext<AccountState | null>(null);
+
+/** The signed-in person, inside an organization or, on ARCA's pages, outside any. */
+export function useAccount(): AccountState {
+  const app = useContext(AppContext);
+  const account = useContext(AccountContext);
+  const state = app ?? account;
+  if (!state) throw new Error("useAccount is for the private pages under the /app layout");
+  return state;
+}
 
 /** What sign-in and sign-up say when signIn answers not_configured: before Supabase Auth, only the debug modes sign in. */
 export const SIGN_IN_NOT_AVAILABLE = "Sign-in is not available yet in this environment.";
@@ -49,7 +65,7 @@ export function activeOrg(organizations: OrgView[]): OrgView | null {
  */
 export function useFailure(): (cause: unknown) => string | null {
   const router = useRouter();
-  const { leave } = useApp();
+  const { leave } = useAccount();
   return useCallback(
     (cause: unknown) => {
       if (cause instanceof ApiError && cause.code === "payment_required") {

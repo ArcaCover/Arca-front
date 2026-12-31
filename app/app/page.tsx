@@ -4,8 +4,8 @@ import { Suspense, useLayoutEffect, useRef, useState, type ReactNode } from "rea
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  ArrowRight, BellRing, CalendarClock, ClipboardCheck, Download, FileText, Handshake, LifeBuoy, Plus, ShieldCheck, UserPlus,
-  Users,
+  ArrowRight, BellRing, CalendarClock, ClipboardCheck, Download, FileText, FileWarning, Handshake, LifeBuoy, Plus, ShieldCheck,
+  UserPlus, Users,
 } from "lucide-react";
 import type { ActionItemView } from "@arca/contracts";
 
@@ -15,8 +15,10 @@ import { useApp, useFailure } from "@/components/app/AppContext";
 import { useSample } from "@/components/app/SampleState";
 import { useAnalyses } from "@/components/app/useAnalyses";
 import {
-  Badge, Card, Dialog, EmptyState, PageHeader, Sparkline, StatCard, buttonClass, formatDate, usePreview, useToast,
+  AnalysisCardSkeleton, Badge, Card, Dialog, EmptyState, PageHeader, Skeleton, SkeletonRegion, Sparkline, StatCard, buttonClass,
+  formatDate, usePreview, useToast,
 } from "@/components/app/ui";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { useCan, useOverviewVariant, type OverviewStat, type QuickAction } from "@/lib/app/access";
 import { updateAction } from "@/lib/app/client";
 import { ALERT_CATEGORY } from "@/lib/app/mock/alerts";
@@ -49,6 +51,8 @@ function Overview() {
   // What this role's Overview shows, card by card (DN-11 §6.3). Every way to /quote follows analysis.create.
   const { stats, quickActions, nextActions: next } = useOverviewVariant();
   const canRun = useCan("analysis.create");
+  // Not one of the role's quick actions: it also takes claims to be on (`/me`) and an issued policy, an ended one included.
+  const canReport = useCan("claims.open") && me.claimsEnabled === true && policy !== null;
   const fail = useFailure();
   const notify = useToast();
   const [broker, setBroker] = useState(false);
@@ -85,6 +89,7 @@ function Overview() {
     if (sending.current.has(key) || isTicked(key)) return;
     sending.current.add(key);
     setInFlight(current => new Set(current).add(key));
+    const tickSeen = new Promise(resolve => setTimeout(resolve, TICK_SHOWN_MS));
     try {
       await updateAction(org.id, key, { status: "done" });
       const plan = lastPlan.current;
@@ -95,6 +100,7 @@ function Overview() {
         nextList.current?.focus();
       }
       notify(`“${item.title}” marked as done.`);
+      await tickSeen;
     } catch (cause) {
       const message = fail(cause);
       if (message) notify(message);
@@ -235,9 +241,13 @@ function Overview() {
         <div className="lg:col-span-2">
           {analyses === null ? (
             !error && (
-              <p role="status" className="rounded-3xl border border-marino/10 bg-white p-6 text-sm text-marino/70">
-                Loading analyses…
-              </p>
+              <SkeletonRegion label="Loading analyses…">
+                <span aria-hidden className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <Skeleton className="h-5 w-36" />
+                  <Skeleton className="h-9 w-32 rounded-full" />
+                </span>
+                <AnalysisCardSkeleton />
+              </SkeletonRegion>
             )
           ) : latest ? (
             <div>
@@ -293,6 +303,7 @@ function Overview() {
               <p className="text-sm text-marino/70">New analyses are run by an owner or admin of {org.name}.</p>
             )}
             <ul aria-label="Quick actions" className="mt-4 space-y-2 text-sm">
+              {canReport && <QuickLink href="/app/claims/new" icon={FileWarning} label="Report an incident" />}
               {quickActions.map(quickAction)}
             </ul>
           </Card>
@@ -335,14 +346,13 @@ function Overview() {
               <li key={item.key} className="flex items-start gap-3">
                 {next.checkboxes && (
                   // Ticked rather than disabled while it is sent, so the focus stays on it.
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={isTicked(item.key)}
                     aria-disabled={isTicked(item.key) || undefined}
                     aria-label={`Mark “${item.title}” as done`}
                     data-action-key={item.key}
                     onChange={() => void markDone(item)}
-                    className="mt-1 h-4 w-4 accent-marino"
+                    className="mt-0.5"
                   />
                 )}
                 <div className="min-w-0">
@@ -356,9 +366,22 @@ function Overview() {
               </li>
             ))}
             {items === null ? (
-              <li className="text-sm text-marino/70">
-                {planError ? "The action plan could not be loaded." : "Loading the action plan…"}
-              </li>
+              planError ? (
+                <li className="text-sm text-marino/70">The action plan could not be loaded.</li>
+              ) : (
+                // A list item, not a second status region: the page announces its loads once, above.
+                <li>
+                  <span className="sr-only">Loading the action plan…</span>
+                  <span aria-hidden className="block space-y-3">
+                    {["w-3/4", "w-2/3", "w-4/5"].map(width => (
+                      <span key={width} className="block py-0.5">
+                        <Skeleton className={`h-3.5 ${width}`} />
+                        <Skeleton className="mt-1.5 h-3 w-1/3" />
+                      </span>
+                    ))}
+                  </span>
+                </li>
+              )
             ) : (
               nextActions.length === 0 && (
                 <li className="text-sm text-marino/70">{items.length ? "Every action is done." : "No actions yet."}</li>
@@ -441,6 +464,9 @@ function QuickLink({ href, icon: Icon, label }: { href: string; icon: typeof Plu
     </li>
   );
 }
+
+// The row of an action marked done leaves when the plan is read again: not before its tick has been drawn and seen.
+const TICK_SHOWN_MS = 450;
 
 export default function AppHomePage() {
   return (

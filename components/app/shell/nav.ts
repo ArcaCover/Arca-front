@@ -1,6 +1,6 @@
 import {
-  Activity, BellRing, ClipboardCheck, CreditCard, FileText, FolderOpen, LayoutDashboard, LifeBuoy, Settings, ShieldCheck,
-  ShieldHalf, Users,
+  Activity, BellRing, ClipboardCheck, CreditCard, FileText, FileWarning, FolderOpen, LayoutDashboard, LifeBuoy, Scale, Settings,
+  ShieldCheck, ShieldHalf, Users,
 } from "lucide-react";
 
 export type NavItem = {
@@ -9,6 +9,8 @@ export type NavItem = {
   icon: typeof Activity;
   /** Which counter shows next to it: the plan's open actions (real) or the unread alerts (sample). */
   counter?: "actions" | "alerts";
+  /** Listed only while the API says claims are on (`/me`, DN-15 §11). */
+  claims?: true;
 };
 
 export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
@@ -20,6 +22,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/app/action-plan", label: "Action plan", icon: ClipboardCheck, counter: "actions" },
       { href: "/app/monitoring", label: "Monitoring", icon: BellRing, counter: "alerts" },
       { href: "/app/coverage", label: "Coverage", icon: ShieldCheck },
+      { href: "/app/claims", label: "Claims", icon: FileWarning, claims: true },
       { href: "/app/documents", label: "Documents", icon: FolderOpen },
     ],
   },
@@ -38,8 +41,14 @@ export const HELP_ITEM: NavItem = { href: "/app/help", label: "Help & support", 
 
 export const ADMIN_ITEM: NavItem = { href: "/app/admin", label: "Platform admin", icon: ShieldHalf };
 
-/** Overview only on /app itself; every other item also on the pages below it (an analysis under Analyses). */
+/** ARCA's side of insurance claims: for its operations roles, and for a platform admin, who sees it without content. */
+export const CLAIMS_CONSOLE_ITEM: NavItem = { href: "/app/admin/claims", label: "Claims console", icon: Scale, claims: true };
+
+/**
+ * Overview only on /app itself, and the panel only on its own page, since the claims console is below it; every other item also on
+ * the pages below it (an analysis under Analyses).
+ */
 export function isCurrent(href: string, pathname: string): boolean {
-  if (href === "/app") return pathname === "/app";
+  if (href === "/app" || href === ADMIN_ITEM.href) return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }

@@ -9,6 +9,7 @@ import RefineCta, { useRefine } from "@/components/assessment/RefineCta";
 import { completedOn } from "@/components/assessment/result-meta";
 import { ArcaWordmark } from "@/components/brand/ArcaWordmark";
 import { ScoreDial, displayScore } from "@/components/score";
+import { ScoreSkeleton } from "@/components/score/ScoreSkeleton";
 import {
   WEBSITE_UNREAD_NOTICE,
   adaptScore,
@@ -173,13 +174,7 @@ function ScoreScreen({ scanId }: { scanId: string | null }) {
     };
   }, [scanId, router]);
 
-  if (!scanId || state.kind === "loading") {
-    return (
-      <main className="flex min-h-screen items-center justify-center px-6">
-        <Loader2 aria-label="Loading your results" className="h-8 w-8 animate-spin text-cielo" />
-      </main>
-    );
-  }
+  if (!scanId || state.kind === "loading") return <ScoreSkeleton />;
 
   if (state.kind === "failed") {
     return (
@@ -325,7 +320,7 @@ function CategoryRow({
         </span>
         <span className="col-span-2 row-start-3 h-[7px] min-w-0 overflow-hidden rounded-full bg-cielo/10 sm:flex-1">
           <span
-            className="block h-full rounded-full bg-cielo"
+            className="bar-grow block h-full rounded-full bg-cielo"
             style={{ width: `${value === null ? 0 : (value / max) * 100}%` }}
           />
         </span>
@@ -446,7 +441,7 @@ function ScoreResult({
         </Link>
       </header>
 
-      <main className="mx-auto w-full max-w-[1180px] px-5 pb-16 pt-1 sm:px-14 sm:pt-2.5">
+      <main className="reveal mx-auto w-full max-w-[1180px] px-5 pb-16 pt-1 sm:px-14 sm:pt-2.5">
         <section>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
             <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3.5">
@@ -570,7 +565,7 @@ export default function ScorePage() {
   // useSearchParams needs a boundary above it or the route cannot be
   // prerendered.
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ScoreSkeleton />}>
       <ScoreRoute />
     </Suspense>
   );

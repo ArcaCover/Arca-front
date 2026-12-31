@@ -4,21 +4,23 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { CalendarClock, ChevronDown, Mail } from "lucide-react";
 import { ROLE_PERMISSIONS, ROLES } from "@arca/contracts";
 
+import { useApp } from "@/components/app/AppContext";
 import { Card, PageHeader, buttonClass, inputClass, usePreview } from "@/components/app/ui";
-import { PERMISSION_LABEL, ROLE_LABEL } from "@/lib/app/labels";
+import { PERMISSION_LABEL, ROLE_LABEL, listedPermissions } from "@/lib/app/labels";
 
 const EMAIL = "hello@arcacover.com";
 const CALENDLY = "https://calendly.com/arcacover/discovery";
 
 // Read from the API's own permission table, so this answer cannot drift from what the back allows.
 function RolesAnswer() {
+  const { me } = useApp();
   return (
     <>
       <ul className="space-y-2">
         {ROLES.map(role => (
           <li key={role}>
             <span className="font-semibold">{ROLE_LABEL[role]}</span> can{" "}
-            {ROLE_PERMISSIONS[role].map(permission => PERMISSION_LABEL[permission]).join(", ")}.
+            {listedPermissions(ROLE_PERMISSIONS[role], me.claimsEnabled).map(permission => PERMISSION_LABEL[permission]).join(", ")}.
           </li>
         ))}
       </ul>
@@ -27,7 +29,27 @@ function RolesAnswer() {
   );
 }
 
-const FAQ: { question: string; answer: ReactNode }[] = [
+type Question = {
+  question: string;
+  answer: ReactNode;
+  /** Asked only while the API says claims are on (`/me`, DN-15 §11). */
+  claims?: true;
+};
+
+function DeletionAnswer() {
+  const { me } = useApp();
+  return (
+    <>
+      <p>
+        The owner sends a deletion request from Settings. It is only a request: a person at ARCA reviews it, and nothing is
+        deleted before then. Access continues while the request is pending.
+      </p>
+      {me.claimsEnabled && <p className="mt-2">An organization with an open claim cannot be deleted.</p>}
+    </>
+  );
+}
+
+const FAQ: Question[] = [
   {
     question: "What is the AI Governance Score?",
     answer: (
@@ -53,25 +75,34 @@ const FAQ: { question: string; answer: ReactNode }[] = [
       </p>
     ),
   },
-  { question: "Who sees what in my organization?", answer: <RolesAnswer /> },
   {
-    question: "How do I delete my organization?",
+    question: "How do I report an incident?",
+    claims: true,
     answer: (
-      <p>
-        The owner sends a deletion request from Settings. It is only a request: a person at ARCA reviews it, and nothing is
-        deleted before then. Access continues while the request is pending.
-      </p>
+      <>
+        <p>
+          An owner or admin opens Claims and chooses Report an incident. The form asks when your firm learned of it, what
+          happened, which AI systems were involved and who ARCA should contact. You can save a draft and submit it later.
+        </p>
+        <p className="mt-2">
+          Your organization needs an issued policy. If yours has ended, you can still send a report. After you submit it, the
+          claim stays under Claims with its status and anything ARCA asks you for.
+        </p>
+      </>
     ),
   },
+  { question: "Who sees what in my organization?", answer: <RolesAnswer /> },
+  { question: "How do I delete my organization?", answer: <DeletionAnswer /> },
 ];
 
 function Faq() {
+  const { me } = useApp();
   const base = useId();
   const [open, setOpen] = useState<number | null>(null);
   return (
     <Card title="Frequently asked questions">
       <ul className="divide-y divide-marino/10">
-        {FAQ.map((item, index) => {
+        {FAQ.filter(item => !item.claims || me.claimsEnabled).map((item, index) => {
           const expanded = open === index;
           const panel = `${base}-answer-${index}`;
           return (

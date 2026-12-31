@@ -1,8 +1,8 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { can, canManageMember, type Permission, type Role } from "@arca/contracts";
+import { can, canManageMember, type MeResponse, type Permission, type Role } from "@arca/contracts";
 
 import { useApp } from "@/components/app/AppContext";
-import { ADMIN_ITEM, HELP_ITEM, NAV_GROUPS, isCurrent, type NavItem } from "@/components/app/shell/nav";
+import { ADMIN_ITEM, CLAIMS_CONSOLE_ITEM, HELP_ITEM, NAV_GROUPS, isCurrent, type NavItem } from "@/components/app/shell/nav";
 import { showForbidden, subscribeShowForbidden } from "@/lib/debug/bridge";
 
 // The one home of the webapp's view rules (DN-11 §6.1, §6.2): which pages a role opens, which sidebar items it sees, what
@@ -49,16 +49,28 @@ export function seesSampleInvoices(role: Role, forbiddenShown = false): boolean 
 export type NavGroup = { label: string; items: NavItem[] };
 
 /**
+ * Whether somebody opens ARCA's claims console: an operations role, or a platform admin, whom the back shows the queue and the
+ * exposure without content. Nobody does while the API does not say claims are on.
+ */
+export function opensClaimsConsole(me: Pick<MeResponse, "claimsEnabled" | "opsRoles" | "platformAdmin">): boolean {
+  return me.claimsEnabled === true && (me.platformAdmin || (me.opsRoles?.length ?? 0) > 0);
+}
+
+/**
  * The sidebar a role gets, which is also what the top bar's search can find: the groups, without the ones left empty,
  * and the footer links. The platform admin link is not a role's: it follows `/me` and the switch leaves it alone, since
  * that page refuses anyone else without asking the API.
  */
 export function navItems(
   role: Role,
-  { platformAdmin = false, forbiddenShown = false }: { platformAdmin?: boolean; forbiddenShown?: boolean } = {},
+  {
+    platformAdmin = false, forbiddenShown = false, claimsEnabled = false, opsRoles,
+  }: { platformAdmin?: boolean; forbiddenShown?: boolean; claimsEnabled?: boolean; opsRoles?: MeResponse["opsRoles"] } = {},
 ): { groups: NavGroup[]; footer: NavItem[] } {
-  const listed = (item: NavItem) => forbiddenShown || (canOpen(role, item.href) && (NAV_ROLES[item.href]?.includes(role) ?? true));
+  // The switch does not bring back a feature the API does not have.
+  const listed = (item: NavItem) => (!item.claims || claimsEnabled) && (forbiddenShown || (canOpen(role, item.href) && (NAV_ROLES[item.href]?.includes(role) ?? true)));
   const footer = [HELP_ITEM].filter(listed);
+  if (opensClaimsConsole({ claimsEnabled, opsRoles, platformAdmin })) footer.push(CLAIMS_CONSOLE_ITEM);
   if (platformAdmin) footer.push(ADMIN_ITEM);
   return {
     groups: NAV_GROUPS.map(group => ({ ...group, items: group.items.filter(listed) })).filter(group => group.items.length > 0),

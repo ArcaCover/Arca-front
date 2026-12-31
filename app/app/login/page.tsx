@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { SIGN_IN_NOT_AVAILABLE } from "@/components/app/AppContext";
 import CodeEntry from "@/components/app/CodeEntry";
@@ -10,19 +10,29 @@ import SimulationNotice from "@/components/app/SimulationNotice";
 import { buttonClass, inputClass } from "@/components/app/ui";
 import { ApiError } from "@/lib/api/client";
 import { realAccounts } from "@/lib/app/accounts";
-import { requestCode, signIn } from "@/lib/app/auth";
+import { requestCode, safeNext, signIn } from "@/lib/app/auth";
 
 // Sign-in never creates an account (DN-10 §4.7): accounts come from saving the results of an analysis or from an
 // invitation. With the real accounts it is an emailed code (DN-13 §4.2); in the debug modes, the simulated sign-in.
 export default function LoginPage() {
-  return realAccounts() ? <CodeLogin /> : <SimulatedLogin />;
+  return (
+    <Suspense fallback={null}>
+      <Login />
+    </Suspense>
+  );
+}
+
+function Login() {
+  // The page the person was sent from, such as the claim an email linked to.
+  const next = safeNext(useSearchParams().get("next"));
+  return realAccounts() ? <CodeLogin next={next} /> : <SimulatedLogin next={next} />;
 }
 
 /**
  * Email, then the 6-digit code. Whether Supabase sent a code or refused an email without an account, the page says the
  * same and asks for the code, so it never tells who is a customer (DN-13 §4.2).
  */
-function CodeLogin() {
+function CodeLogin({ next }: { next: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -32,7 +42,7 @@ function CodeLogin() {
     event.preventDefault();
     const address = email.trim();
     setBusy(true);
-    await requestCode(address, "/app");
+    await requestCode(address, next);
     setSentTo(address);
     setBusy(false);
   }
@@ -43,7 +53,7 @@ function CodeLogin() {
       <FunnelCard>
         <h2 className="font-heading text-xl font-semibold tracking-tight">{sentTo ? "Enter your code" : "Your work email"}</h2>
         {sentTo ? (
-          <CodeEntry email={sentTo} next="/app" neutral onVerified={() => router.replace("/app")}>
+          <CodeEntry email={sentTo} next={next} neutral onVerified={() => router.replace(next)}>
             <button type="button" onClick={() => setSentTo(null)} className="text-sm font-semibold underline underline-offset-2">
               Use a different email
             </button>
@@ -71,7 +81,7 @@ function CodeLogin() {
   );
 }
 
-function SimulatedLogin() {
+function SimulatedLogin({ next }: { next: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [platformAdmin, setPlatformAdmin] = useState(false);
@@ -85,7 +95,7 @@ function SimulatedLogin() {
     try {
       const signedIn = platformAdmin ? await signIn(email.trim(), { platformAdmin }) : await signIn(email.trim());
       if (signedIn === "signed_in") {
-        router.replace(platformAdmin ? "/app/admin" : "/app");
+        router.replace(platformAdmin ? "/app/admin" : next);
         return;
       }
       setMessage(SIGN_IN_NOT_AVAILABLE);

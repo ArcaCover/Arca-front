@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, ExternalLink, Info, Minus, Plus, Sparkles } from "lucide-react";
+import { ExternalLink, Info, Minus, Plus, Sparkles } from "lucide-react";
 import type { AnswerValue, RenderedQuestion } from "@arca/contracts";
 import DomainIndicator from "./DomainIndicator";
+import { CheckTick } from "@/components/ui/CheckTick";
 import { answerLabel, safeEvidenceUrl, toggleOption } from "@/lib/assessment";
 
 // The label beside the domain already says a follow-up does not count. The bank's help can say it again.
@@ -197,11 +198,9 @@ export default function QuestionCard({
                   />
                   <span
                     aria-hidden
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center border ${isMulti ? "rounded-md" : "rounded-full"} ${isSelected ? "border-marino bg-marino" : "border-marino/30 bg-white"}`}
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center border transition-colors motion-reduce:transition-none ${isMulti ? "rounded-md" : "rounded-full"} ${isSelected ? "border-marino bg-marino" : "border-marino/30 bg-white"}`}
                   >
-                    {isSelected && (
-                      <Check className="h-3 w-3 text-white" strokeWidth={3} />
-                    )}
+                    <CheckTick checked={isSelected} />
                   </span>
                   <span className="text-[14px] leading-6 text-marino">
                     {option.label}
