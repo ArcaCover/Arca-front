@@ -27,8 +27,8 @@ export type FirmClaim = {
   busy: string | null;
   /** Why the last write was refused; cleared by the next one. */
   problem: string | null;
-  /** Reads the claim again, after an upload for one. A read that fails leaves the claim shown. */
-  reload: () => Promise<void>;
+  /** Reads the claim again, after an upload for one. A read that fails leaves the claim shown, says why, and answers false. */
+  reload: () => Promise<boolean>;
   /** Runs one write that answers the claim as it stands. True when it was saved. One at a time: while there is one, it answers false. */
   act: (name: string, write: (revision: number) => Promise<InsuredClaimView>) => Promise<boolean>;
 };
@@ -57,7 +57,7 @@ export type OpsClaim = {
   problem: string | null;
   /** True once the person assigned the case away and can no longer read it. */
   lost: boolean;
-  reload: () => Promise<void>;
+  reload: () => Promise<boolean>;
   /** Sends one command. True when it was applied. One at a time: while there is one, it answers false. */
   run: (command: OpsClaimCommand) => Promise<boolean>;
 };
@@ -124,9 +124,12 @@ function useRecord<T>(read: () => Promise<T>, fail: (cause: unknown) => string |
     try {
       setClaim(await read());
       setFailure(null);
+      setProblem(null);
+      return true;
     } catch (cause) {
       const message = fail(cause);
       if (message) setProblem(message);
+      return false;
     }
   }, [read, fail]);
 
@@ -142,8 +145,8 @@ function useRecord<T>(read: () => Promise<T>, fail: (cause: unknown) => string |
         return true;
       } catch (cause) {
         if (cause instanceof ApiError && cause.code === "claim_changed") {
-          await reload();
-          setProblem(CLAIM_CHANGED);
+          // Only when the claim on screen really is the one that stands now.
+          if (await reload()) setProblem(CLAIM_CHANGED);
         } else {
           setProblem(fail(cause));
         }

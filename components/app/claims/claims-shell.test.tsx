@@ -7,6 +7,7 @@ import type { MeResponse } from "@arca/contracts";
 
 import AppLayout from "@/app/app/layout";
 import { ORG_ID, notice, testMe, testOrg, uuid } from "@/components/app/claims/fixtures";
+import { ApiError } from "@/lib/api/client";
 import { getMe } from "@/lib/app/client";
 import { listNotices, readNotices } from "@/lib/app/claims-client";
 import { saveAppSession } from "@/lib/app/session";
@@ -38,6 +39,21 @@ beforeEach(() => {
   vi.mocked(listNotices).mockResolvedValue({ notices: [], unread: 0 });
 });
 afterEach(cleanup);
+
+it("keeps the page on screen when /me fails on a later address, so nothing half written is lost", async () => {
+  saveAppSession({ token: "app-token", email: "owner@firm.example", expiresAt: new Date(Date.now() + 3_600_000).toISOString() });
+  vi.mocked(getMe).mockResolvedValueOnce(testMe()).mockRejectedValue(new ApiError("internal_error", "down"));
+  navigation.pathname = "/app/claims/new";
+  const page = <AppLayout><p>page</p></AppLayout>;
+  const { rerender } = render(page);
+  await screen.findByText("page");
+  navigation.pathname = `/app/claims/${uuid(1)}`;
+  rerender(<AppLayout><p>page</p></AppLayout>);
+  await waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
+  await Promise.resolve();
+  expect(screen.getByText("page")).toBeTruthy();
+  expect(screen.queryByText("down")).toBeNull();
+});
 
 // The front ships before the back (DN-15 §11): until /me says claims are on, none of this may show or be asked for.
 describe("while the API does not say claims are on", () => {

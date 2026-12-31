@@ -74,7 +74,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       .catch((cause: unknown) => {
         if (cancelled) return;
         if (cause instanceof ApiError && cause.code === "unauthorized") leave();
-        else setState({ kind: "failed", message: cause instanceof ApiError ? cause.message : "We could not load your account." });
+        else {
+          const message = cause instanceof ApiError ? cause.message : "We could not load your account.";
+          // Asked again on every new address: a page already on screen, with something half written in it, outlives one failed read.
+          setState(current => (current.kind === "ready" ? current : { kind: "failed", message }));
+        }
       });
     return () => {
       cancelled = true;

@@ -40,7 +40,7 @@ export function Tabs<K extends string>({
               onClick={() => onChange(item.key)}
               onKeyDown={event => onKey(event, index)}
               className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold ${
-                selected ? "border-oro text-marino" : "border-transparent text-marino/60 hover:text-marino"
+                selected ? "border-oro text-marino" : "border-transparent text-marino/65 hover:text-marino"
               }`}
             >
               {item.label}

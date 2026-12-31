@@ -62,6 +62,7 @@ export type ApiErrorCode =
   | "gone"
   | "not_configured"
   | "auth_unavailable"
+  | "unavailable"
   | "billing_unavailable"
   | "claim_no_policy"
   | "claim_changed"
@@ -120,6 +121,8 @@ const ERROR_CODES = new Set<string>([
   "not_configured",
   // DN-13 §7.3: the back could not reach Supabase Auth; the same request can be repeated.
   "auth_unavailable",
+  // 503 from the claims routes while the firm's policies cannot be read: the message asks to try again.
+  "unavailable",
   "billing_unavailable",
   // The refusals of insurance claims (DN-15, contracts 0.8.0).
   ...CLAIM_ERROR_CODES,
